@@ -1,7 +1,7 @@
 # Plano de execução — GestaMax
 [Central de documentação](README.md) · [Backlog](../BACKLOG.md) · [Projeto](../README.md)
 
-> P01/P02/P03 gates técnicos aprovados. P04: backend (27/27 SQL + 27/27 HTTP anteriores) e integração cliente implementados; 25/25 JS, 16/16 JUnit JVM, 6/6 estáticos, Chromium 3/3 demo + 3/3 bridge simulada, 14/14 HTTP Kotlin dev. Compilação Android/Keystore em aparelho e e-mail real de cadastro/recuperação pendentes. Sem APK/AAB distribuível.
+> P01/P02/P03 gates técnicos aprovados. P04: backend (27/27 SQL + 27/27 HTTP anteriores) e integração cliente implementados; 25/25 JS, 16/16 JUnit JVM, 6/6 estáticos, Chromium 3/3 demo + 3/3 bridge simulada, 14/14 HTTP Kotlin dev. Compilação Android, testDebugUnitTest e lintDebug aprovados no Codemagic #3 (commit 3949ae9); confirmação de cadastro e recebimento da recuperação reais aprovados. Redefinição/login após recuperação, experiência de retorno, expiração e homologação física/Keystore ainda pendentes. Sem APK/AAB distribuível.
 
 ## Estratégia e acordo de execução
 O desenvolvimento ocorrerá prompt após prompt no repositório GestaMax. Cada incremento deve ler AGENTS.md, esta sequência e BACKLOG, conferir branch/head, selecionar tarefa pendente, implementar somente escopo acordado, testar o que for possível, documentar resultados reais, registrar commit e indicar bloqueios e próximo ID. Um prompt pode exigir divisão adicional se o tamanho/risco justificar; não pular dependências nem fingir aprovação. Sem cronograma de prazo fictício. Manter main consistente, sem force-push; commits identificados por tarefa, mudanças de contrato e migrações explícitas. Não usar dados financeiros reais, nem inserir credenciais no Git. Não introduzir serviço pago sem aprovação.
@@ -42,7 +42,7 @@ Estas são propostas conservadoras, não aprovação formal de requisitos ainda 
 | D11 | Namespace Android, SDK, Gradle, dependências, modalidade de distribuição (privada ou loja), assinatura e destino de build. Revisar documentação oficial antes de escrever configuração. | P02/P23 |
 
 ## Sequência de prompts / unidades de trabalho
-Status atual: P01/P02/P03 gates técnicos aprovados. P04: backend (27/27 SQL + 27/27 HTTP anteriores) e integração cliente implementados; 25/25 JS, 16/16 JUnit JVM, 6/6 estáticos, Chromium 3/3 demo + 3/3 bridge simulada, 14/14 HTTP Kotlin dev. Compilação Android/Keystore em aparelho e e-mail real de cadastro/recuperação pendentes. Sem APK/AAB distribuível.
+Status atual: P01/P02/P03 gates técnicos aprovados. P04: backend (27/27 SQL + 27/27 HTTP anteriores) e integração cliente implementados; 25/25 JS, 16/16 JUnit JVM, 6/6 estáticos, Chromium 3/3 demo + 3/3 bridge simulada, 14/14 HTTP Kotlin dev. Compilação Android, testDebugUnitTest e lintDebug aprovados no Codemagic #3 (commit 3949ae9); confirmação de cadastro e recebimento da recuperação reais aprovados. Redefinição/login após recuperação, experiência de retorno, expiração e homologação física/Keystore ainda pendentes. Sem APK/AAB distribuível.
 
 ### 0.1.0 — Fundação (P01–P05)
 | ID | Escopo | Dependência | Gate de aceite técnico |
@@ -106,7 +106,7 @@ Status atual: P01/P02/P03 gates técnicos aprovados. P04: backend (27/27 SQL + 2
 | Marco | Prompts | Estado | Próximo |
 |---|---|---|---|
 | 0.0.5 | plano | Documentado | P01 entregue |
-| 0.1.0 | P01–P05 | Gates P01/P02 e P03 SQL/HTTP aprovados; P04 backend e cliente implementados, validação Android/e-mail pendente | P04 gate final |
+| 0.1.0 | P01–P05 | Gates P01/P02 e P03 SQL/HTTP aprovados; P04 backend, cliente e CI aprovados; confirmação/recebimento real comprovados; redefinição/retorno/expiração pendentes | P04 gate final |
 | 0.2.0 | P06–P09 | Planejado | — |
 | 0.3.0 | P10–P12 | Planejado | — |
 | 0.4.0 | P13–P14 | Planejado | — |
@@ -139,3 +139,9 @@ P04 gate final: integração nativa implementada; validar Android em Codemagic s
 - Cadastro de teste em GestaMax-dev: solicitação de confirmação registrada pelo Auth, conta ainda não confirmada; entrega na caixa de entrada e recuperação não comprovadas. A identidade temporária será removida após o ciclo de teste.
 - Gradle 8.9 verificado por SHA-256; JDK 17 e SDK 35/build-tools 34 preparados. Ajustado `tools/check-android.sh` para identificar a linha de versão Java mesmo com JAVA_TOOL_OPTIONS. Duas tentativas locais falharam durante resolução do plugin Android 8.7.3 (mesmo com proxy configurado); tarefas testDebugUnitTest/lintDebug não chegaram a executar. GET do POM oficial retornou HTTP 200 por curl, portanto a causa exata do Gradle não está confirmada. Codemagic #3 observado aguardando máquina; não é aprovação. Sem APK/AAB.
 - Próximo: confirmação/recuperação real, CI Android e homologação da sessão; revisar contrato P05, mover migration para migrations somente após o gate P04, testar Data API e desenvolver telas e configurações.
+
+## Atualização P04 — Codemagic e recebimento de recuperação (29/12/2026)
+- [Codemagic #3](https://codemagic.io/app/6b33abaaaa8d15f132d0e86d/build/6b33ea7bd453491484462d7d), commit `3949ae913d4524c1cc050615681da4fd5d38bfbc`: status finished, duração total 4m03s, Gradle BUILD SUCCESSFUL em 2m19s, 35 tarefas executadas. `compileDebugKotlin`, `testDebugUnitTest` e `lintDebug` concluídas, 4 avisos de API obsoleta, sem assemble/bundle. Regressão JS 25/25 + estáticos 6/6. Artefato de relatórios ZIP 34,59 KB. Validação local ainda não resolveu AGP; CI substitui a pendência de compilação técnica, não teste físico.
+- Usuário confirmou recebimento real do e-mail de recuperação após HTTP 200 e registro no Auth. Recebimento comprovado; redefinição da senha e login pós-recuperação NÃO executados ainda. Sem alterações de SMTP, plano, templates ou URL.
+- Preparado diagnóstico HTML local privado (fora do Git por ser restrito à identidade temporária). Recebe o endereço original de recuperação somente no navegador do usuário, fixa endpoint do GestaMax-dev e a identidade descartável, gera senha aleatória em memória, verifica, redefine, valida login e efetua logout global; não exibe credenciais nem usa storage. CORS preflight para quatro rotas do Auth (Origin null) respondeu HTTP 200, sintaxe JS aprovada; simulação de sucesso e identidade divergente (2/2), quatro entradas de link inválidas rejeitadas em cada cenário. O usuário deve executar com o e-mail original; registrar apenas os quatro status. Não é APK, não é funcionalidade de produção e não usa o link ou senha no chat.
+- Próximo gate P04: resultado real da redefinição e login, revisão do retorno (OTP ou callback aprovado), expiracão de sessão e homologação física no marco P24. P05 candidata mantém-se fora das migrations normais e sem deploy até o gate técnico.

@@ -1,5 +1,9 @@
 # Changelog
 
+## P04 — CI e e-mails reais (29/12/2026)
+- Codemagic #3: BUILD SUCCESSFUL, Kotlin, testes Android e lintDebug, frontend 25/25, estáticos 6/6. Sem APK/AAB.
+- Confirmação de cadastro e recebimento do e-mail de recuperação comprovados; redefinição/login real e retorno ainda pendentes. Diagnóstico privado local preparado, sem deploy.
+
 ## P05 — preparação local (29/12/2026)
 - Candidato segregado para administração e ACL, sem deploy; 42/42 testes locais + regressões P03 59/59 e P04 27/27. P04 gate aberto.
 - Corrigida detecção de JDK sob JAVA_TOOL_OPTIONS; resolução AGP 8.7.3 continua bloqueando lint/teste Gradle local; e-mail real ainda não confirmado.

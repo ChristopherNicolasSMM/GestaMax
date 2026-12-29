@@ -23,7 +23,7 @@
 
 **GestaMax** é um gerenciador financeiro colaborativo planejado para uso pessoal, familiar e empresarial. A proposta une contas, receitas, despesas, transferências, recorrências, DRE gerencial, decisões registradas e automação financeira, respeitando permissões individuais e por grupos.
 
-> **Estado da entrega — v0.1.0-dev.P04 (integração cliente):** P01/P02/P03 gates técnicos aprovados. P04: backend (27/27 SQL + 27/27 HTTP anteriores) e integração cliente implementados; 25/25 JS, 16/16 JUnit JVM, 6/6 estáticos, Chromium 3/3 demo + 3/3 bridge simulada, 14/14 HTTP Kotlin dev. Compilação Android/Keystore em aparelho e e-mail real de cadastro/recuperação pendentes. Sem APK/AAB distribuível.
+> **Estado da entrega — v0.1.0-dev.P04 (integração cliente):** P01/P02/P03 gates técnicos aprovados. P04: backend (27/27 SQL + 27/27 HTTP anteriores) e integração cliente implementados; 25/25 JS, 16/16 JUnit JVM, 6/6 estáticos, Chromium 3/3 demo + 3/3 bridge simulada, 14/14 HTTP Kotlin dev. Compilação Android, testDebugUnitTest e lintDebug aprovados no Codemagic #3 (commit 3949ae9); confirmação de cadastro e recebimento da recuperação reais aprovados. Redefinição/login após recuperação, experiência de retorno, expiração e homologação física/Keystore ainda pendentes. Sem APK/AAB distribuível.
 
 ## Por que usar
 
@@ -173,7 +173,13 @@ A contribuição deverá distinguir dados simulados de reais, preservar históri
   Android • Kotlin • Supabase • Codemagic
 </p>
 
-**Próximo passo:** validar compilação Android, configuração publishable, e-mail real de confirmação/recuperação e sessão no aparelho de teste quando autorizado; P05 após gate completo. [P04](docs/P04_AUTH_WORKSPACES.md).
+**Próximo passo:** concluir redefinição e login real pós-recuperação, revisão de retorno e expiração de sessão; P05 após gate técnico. Homologação física no P24. [P04](docs/P04_AUTH_WORKSPACES.md).
 
 ### Preparação P05 (não aplicada)
-Candidato isolado de administração/ACL: 42/42 testes locais, regressões P03/P04 aprovadas. Gate P04 permanece aberto (confirmação/recuperação e Gradle/Android); [contrato e evidências](docs/P05_ADMIN_CANDIDATE.md). Sem APK/AAB.
+Candidato isolado de administração/ACL: 42/42 testes locais, regressões P03/P04 aprovadas. Gate P04 permanece aberto (redefinição/retorno e expiração de sessão; CI Android aprovado); [contrato e evidências](docs/P05_ADMIN_CANDIDATE.md). Sem APK/AAB.
+
+## Atualização P04 — Codemagic e recebimento de recuperação (29/12/2026)
+- [Codemagic #3](https://codemagic.io/app/6b33abaaaa8d15f132d0e86d/build/6b33ea7bd453491484462d7d), commit `3949ae913d4524c1cc050615681da4fd5d38bfbc`: status finished, duração total 4m03s, Gradle BUILD SUCCESSFUL em 2m19s, 35 tarefas executadas. `compileDebugKotlin`, `testDebugUnitTest` e `lintDebug` concluídas, 4 avisos de API obsoleta, sem assemble/bundle. Regressão JS 25/25 + estáticos 6/6. Artefato de relatórios ZIP 34,59 KB. Validação local ainda não resolveu AGP; CI substitui a pendência de compilação técnica, não teste físico.
+- Usuário confirmou recebimento real do e-mail de recuperação após HTTP 200 e registro no Auth. Recebimento comprovado; redefinição da senha e login pós-recuperação NÃO executados ainda. Sem alterações de SMTP, plano, templates ou URL.
+- Preparado diagnóstico HTML local privado (fora do Git por ser restrito à identidade temporária). Recebe o endereço original de recuperação somente no navegador do usuário, fixa endpoint do GestaMax-dev e a identidade descartável, gera senha aleatória em memória, verifica, redefine, valida login e efetua logout global; não exibe credenciais nem usa storage. CORS preflight para quatro rotas do Auth (Origin null) respondeu HTTP 200, sintaxe JS aprovada; simulação de sucesso e identidade divergente (2/2), quatro entradas de link inválidas rejeitadas em cada cenário. O usuário deve executar com o e-mail original; registrar apenas os quatro status. Não é APK, não é funcionalidade de produção e não usa o link ou senha no chat.
+- Próximo gate P04: resultado real da redefinição e login, revisão do retorno (OTP ou callback aprovado), expiracão de sessão e homologação física no marco P24. P05 candidata mantém-se fora das migrations normais e sem deploy até o gate técnico.
