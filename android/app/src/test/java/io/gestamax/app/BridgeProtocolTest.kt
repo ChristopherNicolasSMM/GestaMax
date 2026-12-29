@@ -15,7 +15,7 @@ class BridgeProtocolTest {
         val response = reply(request("app.info"))
         assertTrue(response.getBoolean("ok"))
         assertEquals("test-1", response.getString("id"))
-        assertEquals(setOf("platform","version","mode","bridgeVersion"), response.getJSONObject("result").keys().asSequence().toSet())
+        assertEquals(setOf("platform","version","mode","bridgeVersion","authConfigured"), response.getJSONObject("result").keys().asSequence().toSet())
     }
     @Test fun themeOnlyAcceptsResolvedTheme() {
         assertTrue(reply(request("appearance.set", JSONObject().put("theme","dark"))).getBoolean("ok"))
@@ -41,5 +41,14 @@ class BridgeProtocolTest {
         val response=JSONObject(BridgeProtocol("test") { error("private diagnostic") }.handle(request("appearance.set",JSONObject().put("theme","light"))))
         assertEquals("INTERNAL_ERROR",response.getJSONObject("error").getString("code"))
         assertFalse(response.toString().contains("private diagnostic"))
+    }
+    @Test fun realBridgeDoesNotAcceptCredentialsOrUnknownFields() {
+        val enabled=BridgeProtocol("test",{ method,_ -> JSONObject().put("method",method) },true) {}
+        val malformed=JSONObject(enabled.handle(request("auth.open",JSONObject().put("password","fake"))))
+        assertEquals("INVALID_PARAMS",malformed.getJSONObject("error").getString("code"))
+        val wrong=JSONObject(enabled.handle(request("workspace.create",JSONObject().put("name","A").put("kind","family").put("token","fake"))))
+        assertEquals("INVALID_PARAMS",wrong.getJSONObject("error").getString("code"))
+        assertEquals("auth.snapshot",JSONObject(enabled.handle(request("auth.snapshot"))).getJSONObject("result").getString("method"))
+        assertEquals("DEV_NOT_CONFIGURED",code(request("auth.open")))
     }
 }

@@ -2,7 +2,7 @@
 
 [Voltar ao README](../README.md) · [Backlog](../BACKLOG.md) · [Changelog](../CHANGELOG.md)
 
-> P01: 19/19 JS e Chromium 3/3 viewports; P02: 5/5 estáticos e Codemagic #2 aprovado; P03: 59/59 SQL local, suite dev com rollback e 25/25 HTTP Auth/RLS reais. P04 parcial: backend ambientes/convites, 27/27 SQL local + suite dev e 27/27 HTTP reais. Integração Android, cadastro/recuperação e expiração temporal do JWT pendentes. Sem APK/AAB distribuível.
+> P01/P02/P03 gates técnicos aprovados. P04: backend (27/27 SQL + 27/27 HTTP anteriores) e integração cliente implementados; 25/25 JS, 16/16 JUnit JVM, 6/6 estáticos, Chromium 3/3 demo + 3/3 bridge simulada, 14/14 HTTP Kotlin dev. Compilação Android/Keystore em aparelho e e-mail real de cadastro/recuperação pendentes. Sem APK/AAB distribuível.
 
 ## Manual e experiência
 - [Instalação e atualização](INSTALLATION.md)

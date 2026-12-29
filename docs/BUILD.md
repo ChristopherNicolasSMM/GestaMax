@@ -63,3 +63,6 @@ Disponibilizar Playwright via NODE_PATH se instalado fora do repositório; não 
 P03 CI: `npm ci --prefix tests/p03-deps --ignore-scripts --no-audit --no-fund`; `NODE_PATH="$PWD/tests/p03-deps/node_modules" node tools/test-p03-local.cjs`. Sem conexão remota ou segredos.
 
 P02 Codemagic #2: BUILD SUCCESSFUL, JUnit/lint, 35 tasks. P01 CI timeout no preparo; workflow ajustado para Chrome instalado ou only-shell, ainda não reexecutado; teste local Chromium 3/3 comprovado. [Evidências](VALIDATION.md).
+
+## P04 — configuração do cliente dev
+Para habilitar modo conectado, injetar a variável de build `GESTAMAX_SUPABASE_PUBLISHABLE_KEY` com a chave publishable ativa do GestaMax-dev (não inserir service_role, JWT anon legado ou segredo). Sem variável, tarefa JUnit/lint ainda roda e app demo funciona; não usar APK antes de P23. `gestamax-android-check` continua manual, `testDebugUnitTest :app:lintDebug`, nenhum assemble/bundle/publicação. Não versionar chave ou fixture de teste. [P04](P04_AUTH_WORKSPACES.md).

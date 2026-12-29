@@ -3,9 +3,11 @@ package io.gestamax.app
 import org.json.JSONObject
 import org.json.JSONTokener
 
-/** Contrato somente informativo/visual. Nenhum método genérico, segredo ou dado financeiro. */
+/** Envelope fechado: acesso somente a operações conhecidas, nunca credenciais ou HTTP arbitrário. */
 class BridgeProtocol(
     private val appVersion: String,
+    private val real: ((String, JSONObject) -> JSONObject)? = null,
+    private val authConfigured: Boolean = false,
     private val setTheme: (String) -> Unit
 ) {
     companion object {
@@ -63,7 +65,7 @@ class BridgeProtocol(
                 "app.info" -> {
                     if (params.length() != 0) failure(validId, "INVALID_PARAMS")
                     else success(validId, JSONObject().put("platform", "android")
-                        .put("version", appVersion).put("mode", "demo").put("bridgeVersion", VERSION))
+                        .put("version", appVersion).put("mode", "demo").put("bridgeVersion", VERSION).put("authConfigured",authConfigured))
                 }
                 "appearance.set" -> {
                     val theme = params.opt("theme")
@@ -74,8 +76,23 @@ class BridgeProtocol(
                         success(validId, JSONObject().put("theme", theme))
                     }
                 }
+                "auth.open","auth.snapshot","auth.logout","profile.create","workspace.create","invite.create","invite.accept" -> {
+                    val fields = when(method) {
+                        "profile.create" -> setOf("name")
+                        "workspace.create" -> setOf("name","kind")
+                        "invite.create" -> setOf("workspace","email")
+                        "invite.accept" -> setOf("invite")
+                        else -> emptySet()
+                    }
+                    if (params.keys().asSequence().toSet()!=fields || fields.any { params.opt(it) !is String })
+                        failure(validId,"INVALID_PARAMS")
+                    else if (!authConfigured || real==null) failure(validId,"DEV_NOT_CONFIGURED")
+                    else success(validId,real.invoke(method,params))
+                }
                 else -> failure(validId, "METHOD_NOT_ALLOWED")
             }.toString()
+        } catch (e: AuthFailure) {
+            failure(id,e.code).toString()
         } catch (_: org.json.JSONException) {
             failure(id, "INVALID_MESSAGE").toString()
         } catch (_: Exception) {

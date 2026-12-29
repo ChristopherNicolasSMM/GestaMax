@@ -58,3 +58,7 @@ P03 define segurança servidor e migrations, P04 integra sessão real via contra
 Referências: [WebViewAssetLoader](https://developer.android.com/reference/androidx/webkit/WebViewAssetLoader), [WebViewCompat](https://developer.android.com/reference/androidx/webkit/WebViewCompat), [riscos de acesso a arquivos WebView](https://developer.android.com/privacy-and-security/risks/webview-unsafe-file-inclusion).
 
 P04 incremento 1 não altera esta bridge; o backend real foi validado separadamente. Contrato de integração nativa pendente em [P04](P04_AUTH_WORKSPACES.md).
+
+## P04 incremento 2 — extensão compatível v1
+
+`app.info` inclui `authConfigured`. `auth.open`, `auth.snapshot`, `auth.logout` não aceitam parâmetros. `profile.create` aceita name; `workspace.create` name/kind; `invite.create` workspace/email; `invite.accept` invite. Somente tipos string e campos exatos; sem credenciais/token/URL/HTTP/SQL genérico. Erros sanitizados. AuthActivity não exportada, `FLAG_SECURE`, solicita credenciais/códigos em widgets nativos. Rede exclusivamente no Kotlin com INTERNET e TLS; WebView continua `blockNetworkLoads=true`, CSP connect-src none, origem/frame/página restritos. Worker serial e fila limitada, resposta só à WebView vigente; método financeiro continua proibido. `auth.snapshot` apresenta estado/nomes/tipos/cargos/convites autorizados, não usuário Auth bruto. [P04](P04_AUTH_WORKSPACES.md).

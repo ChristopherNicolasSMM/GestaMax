@@ -10,8 +10,12 @@ android {
         minSdk = 26
         // Distribuição privada de teste; rever API e assinatura antes da publicação.
         targetSdk = 34
-        versionCode = 2
-        versionName = "0.1.0-dev.P02"
+        versionCode = 4
+        versionName = "0.1.0-dev.P04"
+        // Chave pública de cliente, injetada apenas no build; sem service_role ou chaves secretas.
+        val publishable = providers.environmentVariable("GESTAMAX_SUPABASE_PUBLISHABLE_KEY").orElse("").get()
+        require(publishable.isEmpty() || Regex("sb_publishable_[A-Za-z0-9_-]{10,200}").matches(publishable))
+        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"$publishable\"")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -34,7 +38,7 @@ val verifyFrontend by tasks.registering {
     doLast {
         val expected = listOf("index.html", "assets/mark.svg", "css/tokens.css", "css/base.css",
             "css/components.css", "css/layout.css", "js/app.mjs", "js/model.mjs", "js/fixtures.mjs",
-            "js/store.mjs", "js/router.mjs", "js/ui.mjs", "js/pages.mjs", "js/native.mjs")
+            "js/store.mjs", "js/router.mjs", "js/ui.mjs", "js/pages.mjs", "js/native.mjs", "js/real.mjs")
         expected.forEach { check(frontend.resolve(it).isFile) { "Frontend ausente: $it" } }
         val actual = frontend.walkTopDown().filter { it.isFile }
             .map { it.relativeTo(frontend).invariantSeparatorsPath }.toSet()

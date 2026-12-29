@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- P02 offline: nenhuma permissão de internet, SMS, notificações ou arquivos. -->
+    <!-- P04: HTTPS nativo apenas; WebView continua bloqueada à rede. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application android:allowBackup="false" android:usesCleartextTraffic="false"
         android:label="@string/app_name" android:icon="@drawable/ic_gestamax"
         android:theme="@style/AppTheme" android:supportsRtl="true">
+        <activity android:name=".AuthActivity" android:exported="false" android:configChanges="orientation|screenSize" android:windowSoftInputMode="adjustResize"/>
         <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

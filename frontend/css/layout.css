@@ -59,3 +59,10 @@
 }
 @media(max-width:340px){.topbar-actions{gap:0}.topbar .icon-btn{width:34px}.workspace-title strong{font-size:.82rem}.metric-grid{grid-template-columns:1fr}.bottom-nav .nav-link{font-size:.6rem}.period .period-value{min-width:90px}}
 @media(max-width:760px){.topbar .desktop-icon{display:none}}
+
+/* P04: interface conectada não usa o painel publicitário ou fixtures do protótipo. */
+.real-layout {grid-template-columns:minmax(0,1fr);max-width:760px;align-items:start}
+.real-layout .auth-panel {max-width:640px}
+.real-layout .brand {display:flex}
+.real-layout .card-head {flex-wrap:wrap;gap:12px}
+.real-layout .fields .btn {white-space:normal;overflow-wrap:anywhere}

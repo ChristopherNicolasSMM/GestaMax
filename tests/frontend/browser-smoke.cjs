@@ -79,6 +79,49 @@ const server=createServer(async(req,res)=>{
    await page.getByRole('heading',{name:'Página não encontrada'}).waitFor();
    assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
    await page.close();console.log('PASS '+viewport.width+'x'+viewport.height);
+   // Native bridge simulated; this only proves real-mode DOM/navigation, not physical Android.
+   const connected=await browser.newPage({viewport});const realErrors=[];const realOutside=[];
+   connected.on('pageerror',e=>realErrors.push(e.message));
+   connected.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:'))realOutside.push(r.url());});
+   await connected.addInitScript(()=>{
+    let state='signedOut';const id='10000000-0000-4000-8000-000000000001';
+    const workspaces=[{id,name:'Ambiente sintético',kind:'family',role:'owner'}];
+    window.GestaMaxNative={postMessage(raw){
+     const {id:request,method,params}=JSON.parse(raw);let result={};
+     if(method==='app.info')result={platform:'android',mode:'demo',bridgeVersion:1,version:'test',authConfigured:true};
+     if(method==='auth.open'){state='profileRequired';result={opened:true};setTimeout(()=>window.dispatchEvent(new Event('gestamax-auth-return')),100);}
+     if(method==='auth.snapshot')result=state==='ready'?{state,displayName:'Pessoa sintética',workspaces,invites:[]}:{state};
+     if(method==='profile.create'){state='ready';result={created:true};}
+     if(method==='workspace.create'){const id2='10000000-0000-4000-8000-000000000002';workspaces.push({id:id2,name:params.name,kind:params.kind,role:'owner'});result={id:id2};}
+     if(method==='invite.create')result={id:'20000000-0000-4000-8000-000000000001'};
+     if(method==='auth.logout'){state='signedOut';result={remoteRevoked:true};}
+     setTimeout(()=>this.onmessage({data:JSON.stringify({v:1,id:request,ok:true,result})}),10);
+    }};
+   });
+   await connected.goto(origin);
+   await connected.getByRole('button',{name:'GestaMax-dev'}).click();
+   await connected.getByRole('button',{name:'Acessar conta'}).click();
+   await connected.getByRole('heading',{name:'Complete seu perfil'}).waitFor();
+   await connected.locator('#real-profile input').fill('Pessoa sintética');
+   await connected.getByRole('button',{name:'Criar perfil'}).click();
+   await connected.getByRole('heading',{name:'Seus ambientes'}).waitFor();
+   await connected.locator('#real-workspace input').fill('Novo ambiente sintético');
+   await connected.getByRole('button',{name:'Criar ambiente',exact:true}).click();
+   await connected.getByRole('heading',{name:'Novo ambiente sintético'}).waitFor();
+   assert.equal(await connected.getByText('Não há valores fictícios', {exact:false}).count(),1);
+   await connected.locator('#real-invite input').fill('test@example.invalid');
+   await connected.getByRole('button',{name:'Criar convite'}).click();
+   await connected.getByText('Convite disponibilizado na caixa de entrada do destinatário.').waitFor();
+   assert.equal(await connected.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+   await connected.getByRole('button',{name:'Trocar ambiente'}).click();
+   await connected.getByRole('heading',{name:'Seus ambientes'}).waitFor();
+   await connected.getByRole('button',{name:'Sair da conta'}).click();
+   await connected.getByRole('button',{name:'Acessar conta'}).waitFor();
+   await connected.getByRole('link',{name:'Voltar à demonstração'}).click();
+   assert.equal(await connected.getByText('Pessoa sintética').count(),0);
+   assert.deepEqual(realErrors,[]);assert.deepEqual(realOutside,[]);
+   await connected.close();console.log('PASS conectado (bridge simulada) '+viewport.width+'x'+viewport.height);
+
   }
  if(captureDir)await writeFile(path.join(captureDir,'capture-manifest.json'),JSON.stringify({source:'Chromium',browserVersion:browser.version(),commit:process.env.CM_COMMIT||process.env.GESTAMAX_COMMIT||'local-nao-identificado',captures},null,2));
  }finally{if(browser)await browser.close();server.close();}

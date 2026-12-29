@@ -2,7 +2,7 @@
 
 [README](README.md) · [Documentação](docs/README.md)
 
-> P01: 19/19 JS e Chromium 3/3 viewports; P02: 5/5 estáticos e Codemagic #2 aprovado; P03: 59/59 SQL local, suite dev com rollback e 25/25 HTTP Auth/RLS reais. P04 parcial: backend ambientes/convites, 27/27 SQL local + suite dev e 27/27 HTTP reais. Integração Android, cadastro/recuperação e expiração temporal do JWT pendentes. Sem APK/AAB distribuível.
+> P01/P02/P03 gates técnicos aprovados. P04: backend (27/27 SQL + 27/27 HTTP anteriores) e integração cliente implementados; 25/25 JS, 16/16 JUnit JVM, 6/6 estáticos, Chromium 3/3 demo + 3/3 bridge simulada, 14/14 HTTP Kotlin dev. Compilação Android/Keystore em aparelho e e-mail real de cadastro/recuperação pendentes. Sem APK/AAB distribuível.
 
 | Marco | Estado | Gate |
 |---|---|---|
@@ -11,7 +11,7 @@
 | 0.0.3 | Documentado | 42 conceitos de telas e navegação |
 | 0.0.4 | Documentado | Central técnica, padrões, rastreabilidade |
 | 0.0.5 | Documentado | Plano de execução P01–P26, gates e homologação |
-| 0.1.0 | Em execução (P01–P03 gates técnicos; P04 backend verificado) | Fundação, autenticação, ambientes, RLS, configuração Codemagic |
+| 0.1.0 | Em execução (P01–P03 gates técnicos; P04 backend e cliente verificados parcialmente) | Fundação, autenticação, ambientes, RLS, configuração Codemagic |
 | 0.2.0 | Planejado | Contas, categorias, lançamentos, liquidação, auditoria |
 | 0.3.0 | Planejado | Recorrências, parcelamentos, projeções, calendário |
 | 0.4.0 | Planejado | Dashboard, DRE, extratos e relatórios |
@@ -63,3 +63,5 @@ Veja [Validação](docs/VALIDATION.md). A documentação atual não equivale a a
 
 ## Controle de execução
 **P01/P02:** gates técnicos aprovados (Chromium local e Codemagic #2). **P03:** SQL e HTTP real verificados; D01 confirmada. **P04 incremento 1:** backend de ambientes/convites verificado ([detalhes](docs/P04_AUTH_WORKSPACES.md)). **Próximo:** integrar Auth/sessão/ambientes/convites Android, verificar recuperação e expiração real; P05 ainda bloqueada.
+
+**P04 incremento 2:** cliente Kotlin, armazenamento protegido e interface conectada implementados. Testes JVM/HTTP dev e navegação simulada aprovados; compilação Android e canal de e-mail controlado pendentes. Não avançar P05 até fechar gate conforme plano.

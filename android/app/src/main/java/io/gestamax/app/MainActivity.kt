@@ -2,6 +2,12 @@ package io.gestamax.app
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.Intent
+import android.view.WindowManager
+import org.json.JSONObject
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 import android.graphics.Color
 import android.os.Bundle
 import android.view.Gravity
@@ -26,9 +32,13 @@ import java.io.ByteArrayInputStream
 class MainActivity : Activity() {
     private var webView: WebView? = null
     private var bridgeAttached = false
+    private val bridgeWorker = ThreadPoolExecutor(1,1,0,TimeUnit.MILLISECONDS,ArrayBlockingQueue<Runnable>(8))
+    private var authOpening = false
+    private val auth by lazy { AuthRuntime.service(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         openLocalInterface()
     }
 
@@ -39,7 +49,9 @@ class MainActivity : Activity() {
         val loader = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             .build()
-        val protocol = BridgeProtocol(BuildConfig.VERSION_NAME, ::applyTheme)
+        val protocol = BridgeProtocol(BuildConfig.VERSION_NAME, ::realRequest, AuthRuntime.configured()) {
+            theme -> runOnUiThread { if (!isDestroyed) applyTheme(theme) }
+        }
         val view = try { WebView(this) } catch (_: RuntimeException) { showError(); return }
         webView = view
         WebView.setWebContentsDebuggingEnabled(false)
@@ -91,13 +103,49 @@ class MainActivity : Activity() {
                 if (sourceView === webView && LocalOriginPolicy.allowsBridge(
                         sourceOrigin.toString(), isMainFrame, sourceView.url)) {
                     val raw = try { message.data } catch (_: Exception) { null }
-                    reply.postMessage(protocol.handle(raw))
+                    try {
+                        bridgeWorker.execute {
+                            val result=protocol.handle(raw)
+                            runOnUiThread {
+                                if (sourceView===webView && !isDestroyed &&
+                                    LocalOriginPolicy.allowsBridge(sourceOrigin.toString(),isMainFrame,sourceView.url)) {
+                                    try { reply.postMessage(result) } catch (_: RuntimeException) { }
+                                }
+                            }
+                        }
+                    } catch (_: java.util.concurrent.RejectedExecutionException) { /* Cliente limita fila e timeout. */ }
                 }
             }
             bridgeAttached = true
         }
         setContentView(view)
         view.loadUrl(LocalOriginPolicy.ENTRY_URL)
+    }
+
+    private fun realRequest(method: String, params: JSONObject): JSONObject = when(method) {
+        "auth.open" -> {
+            if (auth.hasSession()) throw AuthFailure("SESSION_EXISTS")
+            runOnUiThread {
+                if (!isDestroyed && !isFinishing && !authOpening) {
+                    authOpening=true
+                    startActivity(Intent(this,AuthActivity::class.java))
+                }
+            }
+            JSONObject().put("opened",true)
+        }
+        "auth.snapshot" -> auth.snapshot()
+        "auth.logout" -> JSONObject().put("remoteRevoked",auth.logout())
+        "profile.create" -> { auth.createProfile(params.getString("name")); JSONObject().put("created",true) }
+        "workspace.create" -> JSONObject().put("id",auth.createWorkspace(params.getString("name"),params.getString("kind")))
+        "invite.create" -> JSONObject().put("id",auth.invite(params.getString("workspace"),params.getString("email")))
+        "invite.accept" -> JSONObject().put("id",auth.accept(params.getString("invite")))
+        else -> throw AuthFailure("METHOD_NOT_ALLOWED")
+    }
+
+    override fun onResume() {
+        super.onResume()
+        authOpening=false
+        webView?.evaluateJavascript("window.dispatchEvent(new Event('gestamax-auth-return'))",null)
     }
 
     private fun blocked() = WebResourceResponse("text/plain", "UTF-8", 403, "Blocked",
@@ -141,6 +189,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         disposeWebView()
+        bridgeWorker.shutdownNow()
         super.onDestroy()
     }
 }

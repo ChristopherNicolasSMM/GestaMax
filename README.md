@@ -23,7 +23,7 @@
 
 **GestaMax** é um gerenciador financeiro colaborativo planejado para uso pessoal, familiar e empresarial. A proposta une contas, receitas, despesas, transferências, recorrências, DRE gerencial, decisões registradas e automação financeira, respeitando permissões individuais e por grupos.
 
-> **Estado da entrega — v0.1.0-dev.P04 (backend parcial):** P01: 19/19 JS e Chromium 3/3 viewports; P02: 5/5 estáticos e Codemagic #2 aprovado; P03: 59/59 SQL local, suite dev com rollback e 25/25 HTTP Auth/RLS reais. P04 parcial: backend ambientes/convites, 27/27 SQL local + suite dev e 27/27 HTTP reais. Integração Android, cadastro/recuperação e expiração temporal do JWT pendentes. Sem APK/AAB distribuível.
+> **Estado da entrega — v0.1.0-dev.P04 (integração cliente):** P01/P02/P03 gates técnicos aprovados. P04: backend (27/27 SQL + 27/27 HTTP anteriores) e integração cliente implementados; 25/25 JS, 16/16 JUnit JVM, 6/6 estáticos, Chromium 3/3 demo + 3/3 bridge simulada, 14/14 HTTP Kotlin dev. Compilação Android/Keystore em aparelho e e-mail real de cadastro/recuperação pendentes. Sem APK/AAB distribuível.
 
 ## Por que usar
 
@@ -173,4 +173,4 @@ A contribuição deverá distinguir dados simulados de reais, preservar históri
   Android • Kotlin • Supabase • Codemagic
 </p>
 
-**Próximo passo:** P04 incremento 2, integração Auth nativa, cadastro/recuperação, sessão, ambientes e convites na interface. [P04](docs/P04_AUTH_WORKSPACES.md).
+**Próximo passo:** validar compilação Android, configuração publishable, e-mail real de confirmação/recuperação e sessão no aparelho de teste quando autorizado; P05 após gate completo. [P04](docs/P04_AUTH_WORKSPACES.md).

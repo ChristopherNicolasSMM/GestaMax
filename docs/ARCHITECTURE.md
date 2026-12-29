@@ -50,3 +50,6 @@ Schema de identidade e ACL no dev; Kotlin → Supabase Auth/API preservado. P04 
 
 ## P04 incremento 1
 RPCs de ambientes/convites com wrappers invoker e funções privadas validadas. Backend verificado por HTTP real; bridge e app permanecem offline até integração nativa do Auth. [P04](P04_AUTH_WORKSPACES.md).
+
+## P04 incremento 2
+AuthActivity nativa e AuthService sincronizado (HTTPS com host fixo, JWT apenas nativo e refresh cifrado via Keystore). Bridge com métodos específicos, JS de modo conectado separado do demo. [P04](P04_AUTH_WORKSPACES.md). Cliente testado no JVM/HTTP dev; Android/e-mail real pendente.

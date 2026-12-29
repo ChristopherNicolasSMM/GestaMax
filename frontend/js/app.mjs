@@ -4,6 +4,7 @@ import {shiftMonth} from './model.mjs';
 import {pageTitle,empty,link} from './ui.mjs';
 import * as pages from './pages.mjs';
 import {createNativeClient} from './native.mjs';
+import {createRealController,realPage} from './real.mjs';
 
 const app=document.querySelector('#app'),live=document.querySelector('#live-region');
 const media=matchMedia('(prefers-color-scheme: dark)');
@@ -14,6 +15,7 @@ let activePath=null;
 const native=createNativeClient(globalThis.GestaMaxNative);
 let nativeTheme=null;
 let nativeInfo=null;
+const real=createRealController(native,render);
 // Se o WebView não suportar o listener, a interface continua funcionando como demonstração local.
 async function discoverNative(){
   if(!native.available)return;
@@ -21,7 +23,9 @@ async function discoverNative(){
     try{
       const info=await native.request('app.info');
       if(info.platform==='android'&&info.mode==='demo'&&info.bridgeVersion===1&&typeof info.version==='string'){
-        nativeInfo=info;nativeTheme=null;render();
+        nativeInfo=info;nativeTheme=null;
+        if(location.hash==='#/real'){real.leave();real.enter(info.authConfigured===true);}
+        render();
       }
       return;
     }catch{ /* Tenta novamente se o documento local ainda não havia sido confirmado. */ }
@@ -41,11 +45,20 @@ function navigate(path,{replace=false}={}){
 }
 function render(){
   applyTheme();
-  const state=store.get(),raw=location.hash||'#/start',route=guardRoute(raw,state);
+  const state=store.get(),raw=location.hash||'#/start';
+  if(raw==='#/real'){
+    if(!real.get().active){real.enter(nativeInfo?.authConfigured===true);return;}
+    app.innerHTML=realPage(real.get());
+    if(activePath!=='/real'){activePath='/real';document.querySelector('#main-content')?.focus({preventScroll:true});window.scrollTo(0,0);}
+    document.title='GestaMax · desenvolvimento conectado';
+    return;
+  }
+  if(real.get().active)real.leave();
+  const route=guardRoute(raw,state);
   if(route.path!==raw.replace(/^#/,'').split('?')[0] && route.kind!=='unknown'){history.replaceState(null,'','#'+route.path);}
   let body;
   try {
-    if(route.kind==='public') body=pages.publicPage(route,state);
+    if(route.kind==='public') body=pages.publicPage(route,{...state,nativeInfo});
     else if(route.kind==='session') body=pages.workspacePage(route,state);
     else {
       let page;
@@ -84,6 +97,13 @@ app.addEventListener('click',event=>{
   if(!el)return;
   const value=el.dataset.value;
   switch(el.dataset.action){
+    case 'real-start':store.logout();navigate('/real',{replace:true});break;
+    case 'real-open':real.open();break;
+    case 'real-refresh':real.refresh();break;
+    case 'real-logout':real.logout();break;
+    case 'real-select':real.select(value);break;
+    case 'real-back':real.back();break;
+    case 'real-accept':real.accept(value);break;
     case 'login':store.login();navigate('/workspaces',{replace:true});announce('Sessão fictícia iniciada.');break;
     case 'logout':store.logout();navigate('/start',{replace:true});announce('Demonstração encerrada.');break;
     case 'workspace':if(store.setWorkspace(value)){navigate('/home',{replace:true});announce('Ambiente de demonstração selecionado.');}break;
@@ -99,12 +119,21 @@ app.addEventListener('submit',event=>{
   const form=event.target;
   if(!form.checkValidity())return;
   const values=Object.fromEntries(new FormData(form));
+  if(form.id==='real-profile'){real.profile(values.name);return;}
+  if(form.id==='real-workspace'){real.create(values.name,values.kind);return;}
+  if(form.id==='real-invite'){real.invite(values.email);return;}
   if(form.id==='workspace-form'){
     const id=store.addWorkspace(values.name,values.type); if(id){store.setWorkspace(id);navigate('/home',{replace:true});announce('Ambiente fictício criado nesta sessão.');}else announce('Verifique os dados informados.');
   } else if(form.id==='filter-form'){store.setFilters({query:values.query,type:values.type,status:values.status,account:values.account,reference:values.reference});announce('Filtros aplicados.');}
 });
 document.querySelector('.skip-link').addEventListener('click',event=>{event.preventDefault();document.querySelector('#main-content')?.focus();});
 window.addEventListener('hashchange',render);
+window.addEventListener('gestamax-auth-return',()=>{if(location.hash==='#/real'&&nativeInfo?.authConfigured){real.invalidate();real.refresh();}});
+document.addEventListener('visibilitychange',()=>{
+  if(location.hash==='#/real'&&nativeInfo?.authConfigured){
+    if(document.hidden)real.invalidate();else real.refresh();
+  }
+});
 media.addEventListener?.('change',()=>{if(store.get().theme==='system')applyTheme();});
 store.subscribe(render);
 render();

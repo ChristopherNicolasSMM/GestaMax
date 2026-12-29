@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-dev.P04 — integração cliente (29/12/2026)
+- AuthActivity nativa para credenciais, cadastro, confirmação, recuperação e redefinição; serviço HTTPS Kotlin fixo no dev, refresh token cifrado Android Keystore e sessão em memória.
+- Bridge allowlist de sessão/perfil/ambientes/convites, UI conectada independente dos dados demo; logout e erros sem cache cruzado. Chave publishable injetada via variável de build, ausência mantém demo.
+- 25/25 JS, 16/16 JUnit JVM, 6/6 estáticos, Chromium demo 3/3 e conectado bridge simulada 3/3, Kotlin real HTTPS dev 14/14; fixtures limpos. Validação Android/e-mail real pendente. Sem APK.
+
 ## 0.1.0-dev.P04 — backend parcial (29/12/2026)
 - P03: 25/25 HTTP reais; JWT emitido pelo Auth, D01, isolamento, concessão/revogação imediata, refresh e logout. Expiração temporal não aguardada.
 - P04: migration 20261229165140, criação atômica de ambientes/owner e convites por email confirmado, sem envio de email; 27/27 SQL local, suite dev rollback, 27/27 HTTP reais. Fixtures removidos, contadores zero.

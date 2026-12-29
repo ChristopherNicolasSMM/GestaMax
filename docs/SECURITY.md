@@ -2,7 +2,7 @@
 
 [Central de documentação](README.md) · [Projeto](../README.md)
 
-> P03: RLS SQL e HTTP real verificados; P04: backend de convites verificado. Autenticação no cliente ainda pendente.
+> P03: RLS SQL/HTTP verificados. P04 cliente nativo implementado, JVM/HTTP dev verificados, validação Android/entrega e-mail pendentes.
 
 ## Limite de confiança da WebView P02
 
@@ -33,3 +33,5 @@ Transferência: escrever em ambas as contas; dados completos exigem leitura das 
 [Implementação P03](P03_ACCESS.md).
 
 P04: email confirmado consultado em auth.users, convite não dá acesso antes do aceite e não promove nem reativa membro; tabela privada sem acesso direto. Logout invalida refresh, não necessariamente access token ainda válido; RLS revoga autorização imediatamente. Proteção contra senhas vazadas segue WARN, não alterada. [P04](P04_AUTH_WORKSPACES.md).
+
+P04 incremento 2: INTERNET somente transporte Kotlin, WebView bloqueada; chave publishable de ambiente, sem chave privilegiada. Tokens nunca cruzam bridge. Refresh cifrado AES-GCM/Keystore e JWT em memória, logout limpa estado e indica falha remota; não pressupor revogação instantânea de JWT já emitido. Nenhum template/SMTP/TTL alterado. [P04](P04_AUTH_WORKSPACES.md).

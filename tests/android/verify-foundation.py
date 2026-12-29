@@ -19,14 +19,16 @@ class Foundation(unittest.TestCase):
         expected = gradle.split("val expected = listOf(",1)[1].split(")",1)[0]
         self.assertEqual(actual, set(re.findall(r'"([^"]+)"',expected)))
 
-    def test_manifest_offline_and_xml_valid(self):
+    def test_manifest_native_https_and_xml_valid(self):
         ns = "{http://schemas.android.com/apk/res/android}"
         manifest = ET.parse(APP / "AndroidManifest.xml").getroot()
-        self.assertEqual(manifest.findall("uses-permission"), [])
+        self.assertEqual([p.get(ns+"name") for p in manifest.findall("uses-permission")], ["android.permission.INTERNET"])
         app = manifest.find("application")
         self.assertEqual(app.get(ns+"allowBackup"),"false")
         self.assertEqual(app.get(ns+"usesCleartextTraffic"),"false")
-        self.assertEqual(len(app.findall("activity")),1)
+        self.assertEqual(len(app.findall("activity")),2)
+        auth = next(a for a in app.findall("activity") if a.get(ns+"name")==".AuthActivity")
+        self.assertEqual(auth.get(ns+"exported"),"false")
         for xml in (APP / "res").rglob("*.xml"): ET.parse(xml)
 
     def test_api27_navigation_bar_attribute_is_qualified(self):
@@ -47,6 +49,21 @@ class Foundation(unittest.TestCase):
         self.assertNotRegex(src,r'\.addJavascriptInterface\s*\(')
         self.assertIn("connect-src 'none'",(ROOT/"frontend/index.html").read_text())
         self.assertIn("frame-src 'none'",(ROOT/"frontend/index.html").read_text())
+
+    def test_native_session_and_transport_boundary(self):
+        service = (KOTLIN / "AuthService.kt").read_text()
+        store = (KOTLIN / "SecureRefreshStore.kt").read_text()
+        activity = (KOTLIN / "AuthActivity.kt").read_text()
+        protocol = (KOTLIN / "BridgeProtocol.kt").read_text()
+        for token in ("instanceFollowRedirects = false","HttpsURLConnection","sb_publishable_","/auth/v1/logout?scope=local"):
+            self.assertIn(token,service)
+        for token in ("AndroidKeyStore","AES/GCM/NoPadding","setRandomizedEncryptionRequired(true)"):
+            self.assertIn(token,store)
+        self.assertIn("FLAG_SECURE",activity)
+        self.assertNotIn('"password" to', protocol)
+        self.assertNotIn('"refresh_token"', protocol)
+        self.assertNotIn('addJavascriptInterface(', activity)
+        self.assertIn("GESTAMAX_SUPABASE_PUBLISHABLE_KEY",(ROOT / "android/app/build.gradle.kts").read_text())
 
     def test_ci_no_distributable_artifacts(self):
         yaml = (ROOT / "codemagic.yaml").read_text()

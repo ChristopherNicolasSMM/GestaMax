@@ -2,13 +2,13 @@
 
 [Central de documentação](README.md) · [Projeto](../README.md)
 
-> P01: 19/19 JS e Chromium 3/3 viewports; P02: 5/5 estáticos e Codemagic #2 aprovado; P03: 59/59 SQL local, suite dev com rollback e 25/25 HTTP Auth/RLS reais. P04 parcial: backend ambientes/convites, 27/27 SQL local + suite dev e 27/27 HTTP reais. Integração Android, cadastro/recuperação e expiração temporal do JWT pendentes. Sem APK/AAB distribuível.
+> P01/P02/P03 gates técnicos aprovados. P04: backend (27/27 SQL + 27/27 HTTP anteriores) e integração cliente implementados; 25/25 JS, 16/16 JUnit JVM, 6/6 estáticos, Chromium 3/3 demo + 3/3 bridge simulada, 14/14 HTTP Kotlin dev. Compilação Android/Keystore em aparelho e e-mail real de cadastro/recuperação pendentes. Sem APK/AAB distribuível.
 
 ## Estado
 | Validação | Estado |
 |---|---|
 | Modelagem e inventário de telas | Documentados; aprovação das decisões pendentes |
-| Testes unitários JS/Kotlin | JS: 19/19; Kotlin: 8 casos escritos, task JUnit executada com sucesso no Codemagic #2 (contagem individual não extraída) |
+| Testes unitários JS/Kotlin | JS: 25/25; Kotlin: 16/16 compilados e executados JVM local (Kotlin 2.2.21, JDK 21, alvo JVM17); SDK Android pendente |
 | Testes SQL/RLS | P03 59/59 + P04 27/27 local, suites SQL dev com rollback; HTTP real P03 25/25 e P04 27/27 |
 | CI e APK | P02 #2 aprovado; P01 CI timeout, alternativa local aprovada; sem APK |
 | Captura em Android real | Não testada |
@@ -98,3 +98,10 @@ Codemagic commit c0cd85d: [P02 #2](https://codemagic.io/app/6b33abaaaa8d15f132d0
 - P04 migration 20261229165140_p04_workspace_invites aplicada e histórico confirmado. 27/27 SQL PGlite local; mesma suite PostgreSQL dev rollback sem erro, contadores do fixture zero. 27/27 HTTP real com três usuários pré-confirmados: perfil, criação, convite, isolamento, aceitação, membro, replay, cancelamento e logout. Limpeza: zero usuários, perfis, ambientes, sessões e convites. Nenhum e-mail foi enviado. [P04](P04_AUTH_WORKSPACES.md).
 - Node 24.24.0: regressão JS 19/19; Python 3.12.16: Android estático 5/5. Scripts HTTP sem erro sintático. Nenhum código Android alterado; sem novo build/APK. Gate P04 completo depende da integração nativa, confirmação/cadastro, recuperação, tratamento de expiração e validação de navegação real.
 - Advisor segurança pós-migration: INFO RLS sem policy em tabela privada intencionalmente inacessível; WARN proteção de senha vazada desativada preexistente ([remediação](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection)). Sem alteração do plano ou configuração Auth.
+
+## P04 incremento 2 — 29/12/2026
+
+- JS 25/25; Android estáticos 6/6; compilação das classes Kotlin puras com Kotlin 2.2.21, JDK 21 (target 17), JUnit 4.13.2: 16/16. Não é compilação Android/Keystore.
+- Chromium local real (execução do protótipo): 1366×900, 390×844, 320×640, demo 3/3; modo conectado com transport bridge simulado 3/3: login simulado, perfil, criação, convite, troca, logout, sem requests externos e erros JS. Não é WebView de aparelho.
+- O mesmo cliente Kotlin HTTPS (AuthService/SupabaseTransport) compilado e executado em JVM contra GestaMax-dev, 14/14: login real de dois usuários pré-confirmados, perfil, workspace, convite/aceite, isolamento antes de aceite, papel member, refresh real com rotação após avanço do relógio local e logout. A primeira tentativa falhou por CA do proxy executor; truststore temporário recebeu CAs do executor sem alterar verificação TLS no app. Limpeza confirmada: 0 usuários/perfis/workspaces/sessões/convites. Não foram enviados e-mails. Não aguardamos expiração natural do JWT.
+- Código nativo de cadastro/confirmar/recover/reset testado em mocks (sem SMTP/entrega real), armazenamento AES-GCM Keystore implementado; validação de runtime real somente no Android. Codemagic P04 JUnit/lint pendente. Não gerado APK.
