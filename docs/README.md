@@ -2,7 +2,7 @@
 
 [Voltar ao README](../README.md) · [Backlog](../BACKLOG.md) · [Changelog](../CHANGELOG.md)
 
-> P03: schema/RLS SQL verificado em GestaMax-dev, 59/59 testes locais e suite remota com rollback confirmado; Auth HTTP/JWT real pendente. P01/P02: 19/19 JS, 5/5 estáticos, seis capturas revisadas, D02 base provisória aceita; workflows Codemagic em fila. Nenhum APK/AAB distribuível.
+> P01: 19/19 JS, teste Chromium 3/3 viewports, seis capturas dos dois temas com SHA-256 idêntico à galeria; D02 provisória aceita. P02: 5/5 estáticos, Codemagic #2 BUILD SUCCESSFUL (JUnit/lint/compilação técnica). P03: 59/59 SQL local e suite dev com rollback; HTTP/Auth real pendente. Sem APK/AAB distribuível.
 
 ## Manual e experiência
 - [Instalação e atualização](INSTALLATION.md)

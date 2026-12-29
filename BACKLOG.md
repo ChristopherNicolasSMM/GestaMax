@@ -2,7 +2,7 @@
 
 [README](README.md) · [Documentação](docs/README.md)
 
-> P03: schema/RLS SQL verificado em GestaMax-dev, 59/59 testes locais e suite remota com rollback confirmado; Auth HTTP/JWT real pendente. P01/P02: 19/19 JS, 5/5 estáticos, seis capturas revisadas, D02 base provisória aceita; workflows Codemagic em fila. Nenhum APK/AAB distribuível.
+> P01: 19/19 JS, teste Chromium 3/3 viewports, seis capturas dos dois temas com SHA-256 idêntico à galeria; D02 provisória aceita. P02: 5/5 estáticos, Codemagic #2 BUILD SUCCESSFUL (JUnit/lint/compilação técnica). P03: 59/59 SQL local e suite dev com rollback; HTTP/Auth real pendente. Sem APK/AAB distribuível.
 
 | Marco | Estado | Gate |
 |---|---|---|
@@ -40,9 +40,9 @@ Estrutura: frontend/, tests/frontend/, android/, tools/, tests/android/, codemag
 - [x] Organizar [plano de execução](docs/EXECUTION_PLAN.md) com dependências, prompts e critérios de aceite.
 - [ ] Resolver as decisões pendentes no marco correspondente; próxima unidade P03, após gates P01/P02 e D01.
 - [x] Implementar design system provisório e fundação navegável de demonstração (P01).
-- [ ] Verificar P01 no Chromium, capturar evidências e aprovar identidade D02; sem congelar tokens antes do aceite.
+- [x] P01: Chromium 3/3 e capturas conferidas; base provisória D02 aceita, sem congelar tokens.
 - [x] Implementar fundação Android (P02), namespace provisório, baseline Gradle/SDK e Codemagic manual.
-- [ ] Executar JUnit/lint em ambiente SDK/JDK 17, revisar resultado e fechar gate P02; D11 distribuição/assinatura final pendentes P23.
+- [x] P02: JUnit/lint e compilação técnica Codemagic #2 aprovados. D11 assinatura/distribuição pendente P23.
 - [x] D01 e GestaMax-dev confirmados; produção não provisionada.
 - [x] Schema/migrations/RLS SQL verificados (59/59).
 - [ ] Implementar incrementos testáveis, atualizar docs e CHANGELOG, publicar evidências reais, verificar APK e checksum.
@@ -62,4 +62,4 @@ Estrutura: frontend/, tests/frontend/, android/, tools/, tests/android/, codemag
 Veja [Validação](docs/VALIDATION.md). A documentação atual não equivale a aprovação formal das decisões pendentes.
 
 ## Controle de execução
-**P01/P02:** correções e capturas registradas; CI em fila. **P03:** D01 confirmada, schema e RLS SQL verificados; HTTP Auth pendente. **Próximo:** fechar gates e P04.
+**P01/P02:** gates técnicos aprovados (Chromium local e Codemagic #2). **P03:** SQL verificado; HTTP Auth pendente. **Próximo:** finalizar API Auth e P04.

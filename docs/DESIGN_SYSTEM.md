@@ -58,4 +58,4 @@ Sem npm/bundler para executar o aplicativo. O teste opcional de navegador requer
 Próximo passo: executar `tests/frontend/browser-smoke.cjs` com Chromium disponível, revisar capturas reais dos dois temas e obter aprovação D02. A P02 Android foi implementada sem alterar os tokens; ícone nativo reproduz a marca vetorial provisória.
 
 ## Revisão 29/12/2026
-D02 aceita como base provisória. Seis capturas reais revisadas e hashes conferidos, 320/390/1366px nos dois temas; correção em linha de movimentos na menor tela e semântica do gráfico. Contraste dos tokens aprovado nos testes JS. Não é homologação de acessibilidade ou Android. CI de navegador em fila. [Galeria](screenshots/README.md).
+D02 aceita como base provisória. Seis capturas reais revisadas e hashes conferidos, 320/390/1366px nos dois temas; correção em linha de movimentos na menor tela e semântica do gráfico. Contraste dos tokens aprovado nos testes JS. Não é homologação de acessibilidade ou Android. Regressão interativa Chromium local 3/3 PASS; seis imagens reproduzidas byte a byte. Codemagic timeout na instalação do Chromium; alternativa local validada. [Galeria](screenshots/README.md).

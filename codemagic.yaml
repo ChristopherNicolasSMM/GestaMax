@@ -22,13 +22,19 @@ workflows:
   gestamax-docs-check:
     name: GestaMax - teste interativo P01
     instance_type: mac_mini_m2
-    max_build_duration: 15
+    max_build_duration: 20
     scripts:
       - name: Preparar Playwright e navegador
         script: |
           set -eu
           npm install --prefix .docs-tools --no-save playwright@1.51.1
-          .docs-tools/node_modules/.bin/playwright install chromium
+          # macOS pode disponibilizar Chrome; evita baixar Chromium completo + extras.
+          CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+          if [[ -x "$CHROME" ]]; then
+            printf 'GESTAMAX_CHROMIUM_EXECUTABLE=%s\n' "$CHROME" >> "$CM_ENV"
+          else
+            CI=1 PLAYWRIGHT_DOWNLOAD_CONNECTION_TIMEOUT=60000 .docs-tools/node_modules/.bin/playwright install chromium --only-shell
+          fi
       - name: Regressão de navegador
         script: |
           set -eo pipefail

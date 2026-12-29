@@ -23,7 +23,7 @@
 
 **GestaMax** é um gerenciador financeiro colaborativo planejado para uso pessoal, familiar e empresarial. A proposta une contas, receitas, despesas, transferências, recorrências, DRE gerencial, decisões registradas e automação financeira, respeitando permissões individuais e por grupos.
 
-> **Estado da entrega — v0.1.0-dev.P03:** P03: schema/RLS SQL verificado em GestaMax-dev, 59/59 testes locais e suite remota com rollback confirmado; Auth HTTP/JWT real pendente. P01/P02: 19/19 JS, 5/5 estáticos, seis capturas revisadas, D02 base provisória aceita; workflows Codemagic em fila. Nenhum APK/AAB distribuível.
+> **Estado da entrega — v0.1.0-dev.P03:** P01: 19/19 JS, teste Chromium 3/3 viewports, seis capturas dos dois temas com SHA-256 idêntico à galeria; D02 provisória aceita. P02: 5/5 estáticos, Codemagic #2 BUILD SUCCESSFUL (JUnit/lint/compilação técnica). P03: 59/59 SQL local e suite dev com rollback; HTTP/Auth real pendente. Sem APK/AAB distribuível.
 
 ## Por que usar
 
@@ -111,11 +111,11 @@ flowchart LR
 |---|---|
 | Requisitos, MER/DER, casos de uso e fluxos | Documentados |
 | Conceito de telas e navegação | Documentado |
-| Identidade final, design system e protótipo | P01 implementado; D02 provisória aceita, CI em fila |
+| Identidade final, design system e protótipo | P01 validado em Chromium; D02 provisória aceita |
 | Android/Kotlin, frontend e Supabase | Frontend e fontes Android implementados; schema Supabase dev/RLS verificado |
 | Gestão financeira, relatórios e governança | Planejados |
 | Captura, categorização e DE-PARA | Planejados; SMS condicionado à viabilidade |
-| Build, testes e homologação | JS 19/19, estrutura 5/5, SQL 59/59; CI em fila, Auth HTTP pendente |
+| Build, testes e homologação | JS 19/19, estrutura 5/5, Chromium 3/3, P02 CI aprovada, SQL 59/59; Auth HTTP pendente |
 
 ## Tecnologias
 

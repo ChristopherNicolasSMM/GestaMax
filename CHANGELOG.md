@@ -1,5 +1,9 @@
 # Changelog
 
+## Verificação final P01/P02 — 29/12/2026
+- P02 Codemagic #2 BUILD SUCCESSFUL, JUnit/lint/compilação Kotlin, sem APK; 3 avisos de APIs Kotlin deprecadas.
+- P01 CI timeout no download; corrigido workflow para reutilizar Chrome ou instalar only-shell. Alternativa local Chromium 3/3 PASS, seis capturas idênticas. Gate P01 técnico e P02 técnico aprovados. P03 HTTP pendente.
+
 ## 0.1.0-dev.P03 — fundação de acesso (29/12/2026)
 - D01: leitura administrativa automática no próprio ambiente; membros comuns por titularidade/grant; escrita/comentário não implícitos. D02 provisória aceita.
 - 3 migrations, 8 tabelas RLS, 59/59 testes locais e suite SQL dev concluída com rollback. Tokens HTTP reais ainda não testados.

@@ -2,15 +2,15 @@
 
 [Central de documentação](README.md) · [Projeto](../README.md)
 
-> P03: schema/RLS SQL verificado em GestaMax-dev, 59/59 testes locais e suite remota com rollback confirmado; Auth HTTP/JWT real pendente. P01/P02: 19/19 JS, 5/5 estáticos, seis capturas revisadas, D02 base provisória aceita; workflows Codemagic em fila. Nenhum APK/AAB distribuível.
+> P01: 19/19 JS, teste Chromium 3/3 viewports, seis capturas dos dois temas com SHA-256 idêntico à galeria; D02 provisória aceita. P02: 5/5 estáticos, Codemagic #2 BUILD SUCCESSFUL (JUnit/lint/compilação técnica). P03: 59/59 SQL local e suite dev com rollback; HTTP/Auth real pendente. Sem APK/AAB distribuível.
 
 ## Estado
 | Validação | Estado |
 |---|---|
 | Modelagem e inventário de telas | Documentados; aprovação das decisões pendentes |
-| Testes unitários JS/Kotlin | JS: 19/19; Kotlin: 8 casos escritos, não executados |
+| Testes unitários JS/Kotlin | JS: 19/19; Kotlin: 8 casos escritos, task JUnit executada com sucesso no Codemagic #2 (contagem individual não extraída) |
 | Testes SQL/RLS | 59/59 local, suite SQL dev concluída com rollback; HTTP pendente |
-| CI e APK | P02 inicial falhou; correção e P01 em fila; APK não gerado |
+| CI e APK | P02 #2 aprovado; P01 CI timeout, alternativa local aprovada; sem APK |
 | Captura em Android real | Não testada |
 | Homologação de usuário | Pendente |
 
@@ -86,3 +86,8 @@ O [plano de execução P01–P26](EXECUTION_PLAN.md) define testes progressivos,
 D01 confirmada pelo usuário (owner/admin leitura automática de contas ativas, sem escrita/comentário implícitos). GestaMax-dev autorizado; migrations 20261229134239/20261229134356 já presentes, 20261229140548 aplicada e conferida. Teste PGlite PostgreSQL 17.5, 59/59; SQL no dev com claims simuladas e rollback real: `59 assertions completed; transaction rolled back`, `synthetic_workspace_count=0`. Sem Auth JWT/HTTP real. Advisor segurança: WARN senha vazada desativado; 2 INFO índices sem uso. [P03](P03_ACCESS.md).
 
 Codemagic commit c0cd85d: [P02 #2](https://codemagic.io/app/6b33abaaaa8d15f132d0e86d/build/6b33bda0a615a2b6036d9000) aguardava máquina; [P01](https://codemagic.io/app/6b33abaaaa8d15f132d0e86d/build/6b33be1b3963c971e26f1d79) aguardava vaga. Não afirmar aprovados. Seis capturas recuperadas, revisadas e hashes conferidos na [galeria](screenshots/README.md).
+## Resultado final das verificações P01/P02 (29/12/2026)
+- **P02 Codemagic #2** ([build](https://codemagic.io/app/6b33abaaaa8d15f132d0e86d/build/6b33bda0a615a2b6036d9000)), commit c0cd85d, Mac mini M2, 2m30s; etapa Gradle 1m42s, `BUILD SUCCESSFUL in 1m 27s`, 35 tarefas executadas, `compileDebugKotlin`, `testDebugUnitTest`, `lintDebug` executados. Relatórios ZIP 30,73 KB. Três avisos Kotlin de APIs deprecadas (statusBarColor, navigationBarColor, onBackPressed), não bloqueantes; revisar antes de P23. Sem APK/AAB; não é homologação física.
+- **P01 Codemagic #1** ([build](https://codemagic.io/app/6b33abaaaa8d15f132d0e86d/build/6b33be1b3963c971e26f1d79)): timeout 15m19s, preparo de Playwright 14m39s após baixar 124,1 MiB de Chromium; regressão não iniciou. Workflow corrigido: usa Chrome já instalado quando disponível, ou `chromium --only-shell`, limite 20min. Correção do CI ainda não reexecutada.
+- **P01 ambiente local adequado**: Chromium 158.0.8127.0 via pacote descartável @sparticuz/chromium 158.0.1, Playwright 1.62.1, Node 24.24.0. `GESTAMAX_CHROMIUM_EXECUTABLE=/tmp/chromium GESTAMAX_SCREENSHOTS=test-results/recheck GESTAMAX_COMMIT=c0cd85d4edb4f9412878b90cb1176012dba3f094 node tests/frontend/browser-smoke.cjs` retornou PASS 1366x900, PASS 390x844, PASS 320x640 (exit 0). Navegação, voltar, filtro, tema, vazio, rota inválida, sem erro JS, sem acessos externos e overflow verificados como implementado no teste. As seis capturas de claro/escuro coincidiram byte a byte com as da galeria. P01 gate técnico de navegador aprovado; D02 base provisória aceita, homologação física/acessibilidade integral futura.
+- P02 gate técnico unitário/lint aprovado; P03 gate SQL aprovado, falta API autenticada JWT real e configuração Auth, antes de P04. Não gerar APK.

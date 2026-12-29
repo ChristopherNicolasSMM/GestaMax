@@ -37,4 +37,4 @@ npm ci --prefix tests/p03-deps --ignore-scripts --no-audit --no-fund
 NODE_PATH="$PWD/tests/p03-deps/node_modules" node tools/test-p03-local.cjs
 ```
 
-Nunca aplicar auth_mock.sql no Supabase real. Pendente: testar Data API com JWT real de identidades sintéticas e expiração/revogação, configurar Auth e validar proteção de senhas; depois P04. Sem APK.
+Nunca aplicar auth_mock.sql no Supabase real. P01/P02 gates técnicos verificados (ver VALIDATION.md). Pendente: testar Data API com JWT real de identidades sintéticas e expiração/revogação, configurar Auth e validar proteção de senhas; depois P04. Sem APK.
