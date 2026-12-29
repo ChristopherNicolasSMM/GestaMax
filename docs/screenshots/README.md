@@ -2,7 +2,7 @@
 
 [Central de documentação](../README.md) · [Projeto](../../README.md)
 
-Ainda não existem telas implementadas nem capturas reais. Os conceitos estão em [SCREENS.md](../SCREENS.md); exemplos conceituais anteriores não são evidências de funcionamento.
+O protótipo P01 existe em frontend/, mas não há capturas reais: o executável Chromium não estava disponível no ambiente de teste. A galeria permanece pendente de capturas do frontend executado. Os conceitos estão em [SCREENS.md](../SCREENS.md); exemplos conceituais anteriores não são evidências de funcionamento.
 
 | Captura futura | Origem / gate |
 |---|---|

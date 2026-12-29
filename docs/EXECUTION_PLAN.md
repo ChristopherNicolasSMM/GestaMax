@@ -1,7 +1,7 @@
 # Plano de execução — GestaMax
 [Central de documentação](README.md) · [Backlog](../BACKLOG.md) · [Projeto](../README.md)
 
-> v0.0.5 — plano de desenvolvimento incremental registrado em 29/12/2026. Todos os itens de implementação abaixo estão planejados. Não há código operacional, projeto Supabase provisionado, APK, build ou homologação nesta data.
+> v0.1.0-dev.P01 — plano P01–P26 registrado em 29/12/2026; P01 implementado e verificado em JS/HTTP, teste visual/interativo e aceite D02 pendentes. Não há Supabase, Android, APK ou homologação.
 
 ## Estratégia e acordo de execução
 O desenvolvimento ocorrerá prompt após prompt no repositório GestaMax. Cada incremento deve ler AGENTS.md, esta sequência e BACKLOG, conferir branch/head, selecionar tarefa pendente, implementar somente escopo acordado, testar o que for possível, documentar resultados reais, registrar commit e indicar bloqueios e próximo ID. Um prompt pode exigir divisão adicional se o tamanho/risco justificar; não pular dependências nem fingir aprovação. Sem cronograma de prazo fictício. Manter main consistente, sem force-push; commits identificados por tarefa, mudanças de contrato e migrações explícitas. Não usar dados financeiros reais, nem inserir credenciais no Git. Não introduzir serviço pago sem aprovação.
@@ -42,7 +42,7 @@ Estas são propostas conservadoras, não aprovação formal de requisitos ainda 
 | D11 | Namespace Android, SDK, Gradle, dependências, modalidade de distribuição (privada ou loja), assinatura e destino de build. Revisar documentação oficial antes de escrever configuração. | P02/P23 |
 
 ## Sequência de prompts / unidades de trabalho
-Status inicial de todos P01–P26: planejado, não iniciado. Cada linha é uma unidade de entrega; aprovação de um marco depende de testes/decisões pertinentes, não só criação de arquivos. O roteiro rastreia as 42 telas de SCREENS.md; formulários/abas podem compartilhar componentes. Funcionalidades podem ter scaffolding visual anterior, mas não aparentar dados reais nem sucesso sem backend.
+Status atual: P01 implementado, 12 testes JS e teste HTTP aprovados; gate visual/interativo pendente devido à ausência de Chromium e marca ainda provisória. P02–P26 planejados. Ver [evidências](VALIDATION.md) e [design system](DESIGN_SYSTEM.md). Cada linha é uma unidade de entrega; aprovação de um marco depende de testes/decisões pertinentes, não só criação de arquivos. O roteiro rastreia as 42 telas de SCREENS.md; formulários/abas podem compartilhar componentes. Funcionalidades podem ter scaffolding visual anterior, mas não aparentar dados reais nem sucesso sem backend.
 
 ### 0.1.0 — Fundação (P01–P05)
 | ID | Escopo | Dependência | Gate de aceite técnico |
@@ -105,8 +105,8 @@ Status inicial de todos P01–P26: planejado, não iniciado. Cada linha é uma u
 ## Controle da execução
 | Marco | Prompts | Estado | Próximo |
 |---|---|---|---|
-| 0.0.5 | plano | Documentado | P01 |
-| 0.1.0 | P01–P05 | Planejado | P01 |
+| 0.0.5 | plano | Documentado | P01 entregue |
+| 0.1.0 | P01–P05 | P01 implementado; gate visual/D02 pendente | P02 após gate |
 | 0.2.0 | P06–P09 | Planejado | — |
 | 0.3.0 | P10–P12 | Planejado | — |
 | 0.4.0 | P13–P14 | Planejado | — |
@@ -131,6 +131,6 @@ Usar build de teste, ambiente isolado, duas identidades de teste controladas pel
 10. Listar erros com passos, esperado, observado e captura sanitizada; corrigir e repetir. Homologação só pelo usuário no aparelho, não por captura do navegador.
 
 ## Próximo prompt sugerido
-"Inicie P01 da GestaMax conforme docs/EXECUTION_PLAN.md. Defina o design system, crie a fundação do frontend HTML/CSS/JS responsivo e navegável com dados fictícios claramente identificados, sem integrar Supabase ou compilar APK ainda. Atualize os documentos e registre testes e commit."
+"Valide a P01 da GestaMax no navegador com Chromium, registre evidências e confirme D02. Em seguida, execute P02 conforme docs/EXECUTION_PLAN.md: fundação Android Kotlin/Gradle/WebView local, bridge restrita, scripts e configuração Codemagic, sem integrar Supabase ou gerar APK distribuível. Atualize documentação, testes e commit."
 
-Antes de P03 será necessário definir o projeto Supabase de desenvolvimento/teste (já existente ou novo, sem custo assumido) e autorizar a conexão quando necessário. Não solicitar segredos por chat. Antes de P23, confirmar acesso Codemagic e modo de distribuição, ambiente de teste e assinatura. Necessidade de decisões adicionais não implica bloqueio de P01 sobre tecnologia já decidida, exceto D02: propor identidade e obter aceite para congelar o design.
+Antes de P03 será necessário definir o projeto Supabase de desenvolvimento/teste (já existente ou novo, sem custo assumido) e autorizar a conexão quando necessário. Não solicitar segredos por chat. Antes de P23, confirmar acesso Codemagic e modo de distribuição, ambiente de teste e assinatura. D02 permanece pendente de aceite para congelar identidade e tokens. D11 deverá ser decidida na P02.

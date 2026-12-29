@@ -2,11 +2,12 @@
 
 [Voltar ao README](../README.md) · [Backlog](../BACKLOG.md) · [Changelog](../CHANGELOG.md)
 
-> Fase documental v0.0.5. Os documentos definem o projeto; não há aplicativo operacional, banco criado ou APK compilado.
+> v0.1.0-dev.P01. Frontend demonstrativo implementado; sem banco, aplicativo Android ou APK.
 
 ## Manual e experiência
 - [Instalação e atualização](INSTALLATION.md)
 - [Guia do usuário — fluxos planejados](USER_GUIDE.md)
+- [Design system e protótipo P01](DESIGN_SYSTEM.md)
 - [Arquitetura de telas e navegação (42 conceitos)](SCREENS.md)
 - [Galeria de capturas reais (pendente)](screenshots/README.md)
 - [Perguntas frequentes](FAQ.md)

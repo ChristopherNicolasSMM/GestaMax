@@ -2,10 +2,10 @@
 
 [Central de documentação](README.md) · [Projeto](../README.md)
 
-> Planejamento v0.0.5 · 29/12/2026. Proposta de engenharia; não implementado.
+> v0.1.0-dev.P01 · 29/12/2026. Frontend local disponível; build Android e pipeline planejados.
 
 ## Estado atual
-Não existem fontes Android, frontend, migrations nem codemagic.yaml no repositório. Não há APK para instalar. Este documento define a rotina proposta, não comandos já executáveis.
+Existem fontes frontend/ e tests/frontend/. Não existem fontes Android, migrations ou codemagic.yaml. Não há APK para instalar. Para explorar o frontend: `python3 -m http.server 8080 --directory frontend`; abra `http://localhost:8080`. Ver [Design system](DESIGN_SYSTEM.md) e [Validação](VALIDATION.md). As rotinas Android abaixo ainda são propostas.
 
 ## Referência TermoIO
 Kotlin 2.0.21, AGP 8.7.3, Gradle 8.9, JDK 17, compileSdk 35, minSdk 26, targetSdk 34 eram as versões encontradas na referência. São baseline para avaliação, não versões confirmadas da GestaMax. Validar compatibilidade, requisitos de distribuição e versões antes de fixar build.

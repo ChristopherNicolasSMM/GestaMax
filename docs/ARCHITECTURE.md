@@ -25,6 +25,10 @@ flowchart LR
 Kotlin fará autenticação e acesso à API; frontend empacotado localmente, sem páginas externas com acesso à bridge. Tokens guardados com mecanismos de segurança Android, não localStorage; sem chaves privilegiadas no APK, logs ou Git. App online-first; cache offline, se aprovado, não será fonte de verdade. Ações privilegiadas passam por RPC/servidor com autorização explícita, sem confiar no menu do app. RLS e grants em tabelas expostas; views de relatórios com security_invoker ou endpoints autorizados, índices nas colunas usadas em políticas, testes negativos entre ambientes e contas. Sem dados financeiros reais neste repositório público.
 Referências: https://supabase.com/docs/guides/database/postgres/row-level-security ; https://supabase.com/docs/guides/database/views ; https://docs.codemagic.io/yaml/building-a-native-android-app/
 
+## Fundação frontend P01 (implementada)
+
+HTML estático, módulos ES nativos e CSS por tokens/componentes/layout; caminhos relativos, sem CDN ou bundler. `app.mjs` coordena rotas hash, eventos e renderização; `store.mjs` contém apenas estado temporário e preferências de demonstração; `fixtures.mjs` fornece dados imutáveis; `model.mjs` concentra cálculos puros em centavos; `ui.mjs` define componentes e escape HTML; `pages.mjs` reúne as telas. O único armazenamento persistente é a preferência de tema. CSP bloqueia conexões externas; guardas locais evitam navegação indevida na demo, não constituem segurança ou RLS. P02 deverá encapsular a origem WebView e definir contrato de bridge, mantendo as páginas separadas da futura autoridade financeira. Consulte [Design system](DESIGN_SYSTEM.md).
+
 ## Limites e dependências
 - Interface local, empacotada no Android; Supabase é autoridade financeira. Kotlin intermedeia autenticação e operações do frontend por bridge restrita; nenhum segredo privilegiado no cliente.
 - Operações financeiras críticas, aprovações e auditoria são transações no servidor. A interface nunca confirma operação antes do servidor.

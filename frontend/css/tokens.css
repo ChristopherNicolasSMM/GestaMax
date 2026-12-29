@@ -1,0 +1,20 @@
+/* P01: cores semânticas em vez de valores de paleta nas páginas. Identidade provisória. */
+:root {
+  color-scheme: light;
+  --brand: #115e59; --brand-strong: #0b4b47; --brand-tint: #e1f3f0; --on-brand: #fff;
+  --bg: #f3f6f7; --surface: #fff; --surface-2: #eef3f4; --ink: #152e34; --muted: #52676d; --line: #d5e0e2;
+  --positive: #176a3b; --positive-bg: #e8f4ec; --negative: #a32b31; --negative-bg: #fcebec;
+  --warning: #885315; --warning-bg: #fff2df; --info: #205b9b; --info-bg: #e8f0fd;
+  --focus: #117d90; --hero: #103f43; --hero-muted: #c9e9e5;
+  --shadow: 0 2px 14px #133a4210; --radius: 16px; --radius-small: 10px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px;
+  --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --brand: #73d9c7; --brand-strong: #9beadd; --brand-tint: #203f40; --on-brand: #102e2e;
+  --bg: #101c25; --surface: #182832; --surface-2: #22343e; --ink: #edf6f5; --muted: #b5cbd0; --line: #354b56;
+  --positive: #8de4a8; --positive-bg: #203d30; --negative: #ffaaaa; --negative-bg: #4d292d;
+  --warning: #ffd08a; --warning-bg: #4a3925; --info: #accfff; --info-bg: #263c57;
+  --focus: #8ce6df; --hero: #164c4b; --hero-muted: #d2f2ed; --shadow: 0 2px 14px #0002;
+}

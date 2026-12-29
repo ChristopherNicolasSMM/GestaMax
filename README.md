@@ -3,11 +3,11 @@
 </p>
 <p align="center"><strong>Organize suas finanças. Planeje compromissos. Decida em conjunto.</strong></p>
 <p align="center">
-  <img alt="Versão de documentação 0.0.5" src="https://img.shields.io/badge/documenta%C3%A7%C3%A3o-0.0.5-0D9488">
+  <img alt="Fundação 0.1.0-dev.P01" src="https://img.shields.io/badge/frontend-P01-0D9488">
   <img alt="Android planejado" src="https://img.shields.io/badge/Android-planejado-3DDC84">
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-planejado-7F52FF">
   <img alt="Supabase PostgreSQL" src="https://img.shields.io/badge/Supabase-PostgreSQL-3ECF8E">
-  <img alt="Estado planejamento" src="https://img.shields.io/badge/estado-planejamento-F59E0B">
+  <img alt="Estado protótipo" src="https://img.shields.io/badge/estado-demo-F59E0B">
 </p>
 <p align="center">
   <a href="#visão-geral">Visão geral</a> ·
@@ -23,7 +23,7 @@
 
 **GestaMax** é um gerenciador financeiro colaborativo planejado para uso pessoal, familiar e empresarial. A proposta une contas, receitas, despesas, transferências, recorrências, DRE gerencial, decisões registradas e automação financeira, respeitando permissões individuais e por grupos.
 
-> **Estado da entrega — v0.0.5:** documentação, modelagem e plano de execução incremental. A estrutura foi definida, mas não há aplicativo implementado, banco provisionado, pipeline configurado, APK compilado ou homologação. O banner é uma identidade provisória de documentação, não a identidade visual final.
+> **Estado da entrega — v0.1.0-dev.P01:** fundação frontend de demonstração implementada, com design system provisório, navegação, temas e dados sintéticos. Testes JS e HTTP passaram; teste visual/interativo em Chromium está pendente por ausência do executável. Não há Supabase, estrutura Android, pipeline ou APK.
 
 ## Por que usar
 
@@ -65,7 +65,15 @@ git clone https://github.com/ChristopherNicolasSMM/GestaMax.git
 cd GestaMax
 ```
 
-O conteúdo atual é documentação Markdown, não um aplicativo executável. Leia primeiro a [Central de documentação](docs/README.md), [Requisitos](docs/REQUIREMENTS.md) e [Backlog](BACKLOG.md).
+Para explorar o protótipo, execute na raiz (requer Python 3; não abra por `file://`):
+
+```bash
+python3 -m http.server 8080 --directory frontend
+# Abra http://localhost:8080
+node --test tests/frontend/model.test.mjs
+```
+
+Escolha **Acessar demonstração**, entre com o perfil fictício e selecione um ambiente. Não cadastre dados reais. Para conhecer os requisitos, leia a [Central de documentação](docs/README.md), [Requisitos](docs/REQUIREMENTS.md) e [Backlog](BACKLOG.md).
 
 ### Compilação Android planejada
 
@@ -102,11 +110,11 @@ flowchart LR
 |---|---|
 | Requisitos, MER/DER, casos de uso e fluxos | Documentados |
 | Conceito de telas e navegação | Documentado |
-| Identidade final, design system e protótipo | Planejados |
-| Android/Kotlin, frontend e Supabase | Planejados |
+| Identidade final, design system e protótipo | P01 implementado; identidade e gate visual pendentes |
+| Android/Kotlin, frontend e Supabase | Frontend demo implementado; Android/Supabase planejados |
 | Gestão financeira, relatórios e governança | Planejados |
 | Captura, categorização e DE-PARA | Planejados; SMS condicionado à viabilidade |
-| Build, testes e homologação | Não executados |
+| Build, testes e homologação | JS 12/12, HTTP 13/13; navegador pendente; Android/build não realizados |
 
 ## Tecnologias
 
@@ -131,10 +139,12 @@ GestaMax/
 ├── AGENTS.md                # Diretrizes de engenharia
 ├── BACKLOG.md               # Marcos, decisões e gates
 ├── CHANGELOG.md             # Histórico
+├── frontend/                # HTML/CSS/JS puro, assets locais
+├── tests/frontend/          # Regressão JS e teste opcional de navegador
 └── docs/                    # Central técnica, requisitos, telas e manuais
 ```
 
-Estrutura futura, ainda não criada: `android/`, `frontend/`, `supabase/migrations/`, `supabase/tests/`, `tools/`, `tests/`, `codemagic.yaml`.
+Estrutura futura, ainda não criada: `android/`, `supabase/migrations/`, `supabase/tests/`, `tools/`, `codemagic.yaml`.
 
 ## Documentação e desenvolvimento
 
@@ -159,4 +169,4 @@ A contribuição deverá distinguir dados simulados de reais, preservar históri
   Android • Kotlin • Supabase • Codemagic
 </p>
 
-**Próximo passo:** [P01 — design system e frontend inicial](docs/EXECUTION_PLAN.md). O plano P01–P26 define implementação por incrementos, validações e build final no Codemagic seguido de homologação no telefone do usuário.
+**Próximo passo:** validar visualmente o P01 e confirmar D02 (marca/tokens); então [P02 — Android Kotlin/WebView e preparação Codemagic](docs/EXECUTION_PLAN.md). [Design system](docs/DESIGN_SYSTEM.md). O plano P01–P26 define implementação por incrementos, validações e build final no Codemagic seguido de homologação no telefone do usuário.

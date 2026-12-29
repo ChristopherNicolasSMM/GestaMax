@@ -2,7 +2,7 @@
 
 [README](README.md) · [Documentação](docs/README.md)
 
-> Fase atual: v0.0.5 — plano de execução incremental. Nenhuma funcionalidade de software foi implementada, compilada ou homologada.
+> Fase atual: v0.1.0-dev.P01 — frontend de demonstração implementado; verificação JS/HTTP concluída, visual e aceite D02 pendentes. Nenhum APK ou integração Supabase.
 
 | Marco | Estado | Gate |
 |---|---|---|
@@ -11,7 +11,7 @@
 | 0.0.3 | Documentado | 42 conceitos de telas e navegação |
 | 0.0.4 | Documentado | Central técnica, padrões, rastreabilidade |
 | 0.0.5 | Documentado | Plano de execução P01–P26, gates e homologação |
-| 0.1.0 | Planejado | Fundação, autenticação, ambientes, RLS, configuração Codemagic |
+| 0.1.0 | Em execução (P01 implementado) | Fundação, autenticação, ambientes, RLS, configuração Codemagic |
 | 0.2.0 | Planejado | Contas, categorias, lançamentos, liquidação, auditoria |
 | 0.3.0 | Planejado | Recorrências, parcelamentos, projeções, calendário |
 | 0.4.0 | Planejado | Dashboard, DRE, extratos e relatórios |
@@ -34,12 +34,13 @@
 - 0.6.0: captura financeira autorizada, triagem, DE-PARA, conciliação, prevenção de duplicatas e notificações de usuário; SMS condicionado a permissões e políticas.
 - 0.7.0: homologação funcional, revisão de segurança, backup/restore, manual, APK assinado e versão candidata.
 
-Estrutura futura: android/, frontend/, supabase/migrations/, supabase/tests/, docs/ (README, ARCHITECTURE, DATABASE, USE_CASES, BUILD, VALIDATION, USER_GUIDE), tools/, tests/, codemagic.yaml, AGENTS.md, BACKLOG.md, CHANGELOG.md, README.md. Configurar pipeline inicialmente; build formal e distribuição APK somente após funcionalidades integradas, salvo autorização posterior do usuário; etapas JS, Kotlin, lint, testes banco/RLS em ambiente isolado, APK, checksum, relatórios. Nunca usar produção como cenário de testes. Sem alegações de compilação/homologação até executar.
+Estrutura: frontend/ e tests/frontend/ criados na P01. Futura: android/, supabase/migrations/, supabase/tests/, docs/ (README, ARCHITECTURE, DATABASE, USE_CASES, BUILD, VALIDATION, USER_GUIDE), tools/, tests/, codemagic.yaml, AGENTS.md, BACKLOG.md, CHANGELOG.md, README.md. Configurar pipeline inicialmente; build formal e distribuição APK somente após funcionalidades integradas, salvo autorização posterior do usuário; etapas JS, Kotlin, lint, testes banco/RLS em ambiente isolado, APK, checksum, relatórios. Nunca usar produção como cenário de testes. Sem alegações de compilação/homologação até executar.
 
 ## Prioridades antes da implementação
 - [x] Organizar [plano de execução](docs/EXECUTION_PLAN.md) com dependências, prompts e critérios de aceite.
-- [ ] Resolver as decisões pendentes no marco correspondente; próxima unidade P01.
-- [ ] Definir design system, wireframes e protótipo navegável priorizando autenticação, dashboard e movimentos; design final não aprovado.
+- [ ] Resolver as decisões pendentes no marco correspondente; próxima unidade P02, após validação visual P01 e D02.
+- [x] Implementar design system provisório e fundação navegável de demonstração (P01).
+- [ ] Verificar P01 no Chromium, capturar evidências e aprovar identidade D02; sem congelar tokens antes do aceite.
 - [ ] Definir configuração dev/teste/produção, namespace, versões de dependências, estrutura do repositório, Codemagic e estratégia de assinatura. Validar documentação oficial atual.
 - [ ] Criar schema/migrations, políticas e testes de RLS em ambiente isolado; revisar segurança antes de qualquer dado real.
 - [ ] Implementar incrementos testáveis, atualizar docs e CHANGELOG, publicar evidências reais, verificar APK e checksum.
@@ -59,4 +60,4 @@ Estrutura futura: android/, frontend/, supabase/migrations/, supabase/tests/, do
 Veja [Validação](docs/VALIDATION.md). A documentação atual não equivale a aprovação formal das decisões pendentes.
 
 ## Controle de execução
-**Próxima tarefa: P01 (planejada, não iniciada)** — design system e fundação frontend. [Sequência P01–P26](docs/EXECUTION_PLAN.md). A cada prompt registrar tarefa, estado, commit, verificações executadas, limitações e próximo ID.
+**P01:** implementado, regressão JS e HTTP verificadas, teste visual/interativo pendente pelo executável Chromium ausente. **Próxima tarefa: P02 (planejada)** — Android Kotlin/Gradle/WebView, bridge, scripts e Codemagic, após validação P01/D02 e decisão D11. [Sequência P01–P26](docs/EXECUTION_PLAN.md). A cada prompt registrar tarefa, estado, commit, verificações executadas, limitações e próximo ID.

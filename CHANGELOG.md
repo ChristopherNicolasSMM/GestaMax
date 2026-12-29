@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-dev.P01 — fundação frontend (29/12/2026)
+- Design system provisório (verde-petróleo), temas claro/escuro/sistema e layout adaptativo com cinco raízes.
+- Frontend HTML/CSS/JS puro, navegação local, sessão fictícia, ambientes, dashboard, filtros, contas, extratos e relatórios ilustrativos; demais módulos sinalizados como planejados.
+- Fixtures determinísticas, cálculos em centavos e transferências neutras no consolidado; nenhum dado real ou persistência financeira.
+- 12 testes JS aprovados, checagem de sintaxe e 13 recursos HTTP servidos; Chromium indisponível, teste visual/interativo pendente. Sem Supabase, Kotlin, Codemagic ou APK. Próximo P02 após gate visual/D02.
+
 ## 0.0.5 — plano de execução (29/12/2026)
 - Roteiro P01–P26 com dependências, critérios de aceite e decisões a resolver por etapa; próximo prompt P01.
 - Build APK formal após integração das funcionalidades, seguido de homologação no telefone e ciclo de correções.

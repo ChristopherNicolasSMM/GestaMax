@@ -1,0 +1,91 @@
+import {createStore,resolvedTheme} from './store.mjs';
+import {guardRoute} from './router.mjs';
+import {shiftMonth} from './model.mjs';
+import {pageTitle,empty,link} from './ui.mjs';
+import * as pages from './pages.mjs';
+
+const app=document.querySelector('#app'),live=document.querySelector('#live-region');
+const media=matchMedia('(prefers-color-scheme: dark)');
+let preference='system';
+try { preference=localStorage.getItem('gestamax.theme')||'system'; } catch { /* A preferência também funciona sem armazenamento. */ }
+const store=createStore(preference);
+let activePath=null;
+function applyTheme(){
+  const theme=resolvedTheme(store.get().theme,media.matches);
+  document.documentElement.dataset.theme=theme;
+  document.querySelector('meta[name="theme-color"]').content=theme==='dark'?'#101c25':'#115e59';
+}
+function navigate(path,{replace=false}={}){
+  if(location.hash==='#'+path){render();return;}
+  if(replace){history.replaceState(null,'','#'+path);render();}
+  else location.hash=path;
+}
+function render(){
+  applyTheme();
+  const state=store.get(),raw=location.hash||'#/start',route=guardRoute(raw,state);
+  if(route.path!==raw.replace(/^#/,'').split('?')[0] && route.kind!=='unknown'){history.replaceState(null,'','#'+route.path);}
+  let body;
+  try {
+    if(route.kind==='public') body=pages.publicPage(route,state);
+    else if(route.kind==='session') body=pages.workspacePage(route,state);
+    else {
+      let page;
+      if(route.detail==='entries')page=pages.entryDetail(route,state);
+      else if(route.detail==='accounts')page=pages.accountDetail(route,state);
+      else switch(route.path){
+        case '/home':page=pages.dashboard(state);break;
+        case '/entries':page=pages.movements(state);break;
+        case '/accounts':page=pages.accountsPage(state);break;
+        case '/reports':case '/reports/dre':case '/reports/categories':case '/reports/cashflow':page=pages.reportsPage(route,state);break;
+        case '/more':page=pages.morePage(state);break;
+        case '/profile':page=pages.profilePage(state);break;
+        case '/alerts':page=pages.alertsPage();break;
+        case '/inbox':page=pages.inboxPage(state);break;
+        case '/preview':page=pages.previewPage(raw);break;
+        default:page=pageTitle('Página não encontrada')+empty('Rota inválida','Retorne ao início da demonstração.',link('/home','Ir ao início','btn primary'));
+      }
+      body=pages.shell(route,state,page);
+    }
+  } catch(error){
+    console.error('Falha na renderização do protótipo',error);
+    body='<main id="main-content" class="auth-layout" tabindex="-1"><section class="card"><h1>Não foi possível abrir esta tela</h1><p>O protótipo não gravou nenhuma informação.</p><button type="button" class="btn primary" data-action="retry">Tentar novamente</button><a href="#/start">Retornar</a></section></main>';
+  }
+  const oldFocus=document.activeElement;
+  const focusAction=oldFocus?.dataset?.action;
+  const focusValue=oldFocus?.dataset?.value;
+  app.innerHTML=body;
+  if(activePath!==route.path){activePath=route.path;document.querySelector('#main-content')?.focus({preventScroll:true});window.scrollTo(0,0);}
+  else if(focusAction){[...app.querySelectorAll('[data-action]')].find(el=>el.dataset.action===focusAction&&el.dataset.value===focusValue)?.focus({preventScroll:true});}
+  const title=app.querySelector('h1')?.textContent||'Demonstração';
+  document.title=title+' · GestaMax demo';
+}
+function announce(message){live.textContent=''; requestAnimationFrame(()=>{live.textContent=message;});}
+app.addEventListener('click',event=>{
+  const el=event.target.closest('[data-action]');
+  if(!el)return;
+  const value=el.dataset.value;
+  switch(el.dataset.action){
+    case 'login':store.login();navigate('/workspaces',{replace:true});announce('Sessão fictícia iniciada.');break;
+    case 'logout':store.logout();navigate('/start',{replace:true});announce('Demonstração encerrada.');break;
+    case 'workspace':if(store.setWorkspace(value)){navigate('/home',{replace:true});announce('Ambiente de demonstração selecionado.');}break;
+    case 'theme':store.setTheme(value);try{localStorage.setItem('gestamax.theme',store.get().theme);}catch{}announce('Tema atualizado.');break;
+    case 'hide':store.toggleHidden();announce(store.get().hidden?'Valores ocultados.':'Valores exibidos.');break;
+    case 'month':store.setMonth(shiftMonth(store.get().month,Number(value)));announce('Período alterado.');break;
+    case 'clear-filters':store.resetFilters();announce('Filtros removidos.');break;
+    case 'retry':render();break;
+  }
+});
+app.addEventListener('submit',event=>{
+  event.preventDefault();
+  const form=event.target;
+  if(!form.checkValidity())return;
+  const values=Object.fromEntries(new FormData(form));
+  if(form.id==='workspace-form'){
+    const id=store.addWorkspace(values.name,values.type); if(id){store.setWorkspace(id);navigate('/home',{replace:true});announce('Ambiente fictício criado nesta sessão.');}else announce('Verifique os dados informados.');
+  } else if(form.id==='filter-form'){store.setFilters({query:values.query,type:values.type,status:values.status,account:values.account,reference:values.reference});announce('Filtros aplicados.');}
+});
+document.querySelector('.skip-link').addEventListener('click',event=>{event.preventDefault();document.querySelector('#main-content')?.focus();});
+window.addEventListener('hashchange',render);
+media.addEventListener?.('change',()=>{if(store.get().theme==='system')applyTheme();});
+store.subscribe(render);
+render();
