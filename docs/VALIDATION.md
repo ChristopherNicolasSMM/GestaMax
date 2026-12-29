@@ -2,14 +2,14 @@
 
 [Central de documentação](README.md) · [Projeto](../README.md)
 
-> P01: 19/19 JS, teste Chromium 3/3 viewports, seis capturas dos dois temas com SHA-256 idêntico à galeria; D02 provisória aceita. P02: 5/5 estáticos, Codemagic #2 BUILD SUCCESSFUL (JUnit/lint/compilação técnica). P03: 59/59 SQL local e suite dev com rollback; HTTP/Auth real pendente. Sem APK/AAB distribuível.
+> P01: 19/19 JS e Chromium 3/3 viewports; P02: 5/5 estáticos e Codemagic #2 aprovado; P03: 59/59 SQL local, suite dev com rollback e 25/25 HTTP Auth/RLS reais. P04 parcial: backend ambientes/convites, 27/27 SQL local + suite dev e 27/27 HTTP reais. Integração Android, cadastro/recuperação e expiração temporal do JWT pendentes. Sem APK/AAB distribuível.
 
 ## Estado
 | Validação | Estado |
 |---|---|
 | Modelagem e inventário de telas | Documentados; aprovação das decisões pendentes |
 | Testes unitários JS/Kotlin | JS: 19/19; Kotlin: 8 casos escritos, task JUnit executada com sucesso no Codemagic #2 (contagem individual não extraída) |
-| Testes SQL/RLS | 59/59 local, suite SQL dev concluída com rollback; HTTP pendente |
+| Testes SQL/RLS | P03 59/59 + P04 27/27 local, suites SQL dev com rollback; HTTP real P03 25/25 e P04 27/27 |
 | CI e APK | P02 #2 aprovado; P01 CI timeout, alternativa local aprovada; sem APK |
 | Captura em Android real | Não testada |
 | Homologação de usuário | Pendente |
@@ -91,3 +91,10 @@ Codemagic commit c0cd85d: [P02 #2](https://codemagic.io/app/6b33abaaaa8d15f132d0
 - **P01 Codemagic #1** ([build](https://codemagic.io/app/6b33abaaaa8d15f132d0e86d/build/6b33be1b3963c971e26f1d79)): timeout 15m19s, preparo de Playwright 14m39s após baixar 124,1 MiB de Chromium; regressão não iniciou. Workflow corrigido: usa Chrome já instalado quando disponível, ou `chromium --only-shell`, limite 20min. Correção do CI ainda não reexecutada.
 - **P01 ambiente local adequado**: Chromium 158.0.8127.0 via pacote descartável @sparticuz/chromium 158.0.1, Playwright 1.62.1, Node 24.24.0. `GESTAMAX_CHROMIUM_EXECUTABLE=/tmp/chromium GESTAMAX_SCREENSHOTS=test-results/recheck GESTAMAX_COMMIT=c0cd85d4edb4f9412878b90cb1176012dba3f094 node tests/frontend/browser-smoke.cjs` retornou PASS 1366x900, PASS 390x844, PASS 320x640 (exit 0). Navegação, voltar, filtro, tema, vazio, rota inválida, sem erro JS, sem acessos externos e overflow verificados como implementado no teste. As seis capturas de claro/escuro coincidiram byte a byte com as da galeria. P01 gate técnico de navegador aprovado; D02 base provisória aceita, homologação física/acessibilidade integral futura.
 - P02 gate técnico unitário/lint aprovado; P03 gate SQL aprovado, falta API autenticada JWT real e configuração Auth, antes de P04. Não gerar APK.
+
+## P03 HTTP e P04 backend — 29/12/2026
+
+- GestaMax-dev, PostgreSQL 17.12. P03 HTTPS real: 16 verificações iniciais (4 logins, credencial inválida, anon, 2 ambientes, D01, exclusão e JWT adulterado), 1 teste com grant no JWT já emitido, 8 pós-revogação (mesmo JWT, refresh, logout e refresh negado). Total 25/25. Quatro usuários temporários, duas áreas, três escopos e grant; logout e limpeza: zero usuários, perfis, ambientes e sessões do fixture. Expiração temporal natural do JWT não aguardada, sem mudar TTL global.
+- P04 migration 20261229165140_p04_workspace_invites aplicada e histórico confirmado. 27/27 SQL PGlite local; mesma suite PostgreSQL dev rollback sem erro, contadores do fixture zero. 27/27 HTTP real com três usuários pré-confirmados: perfil, criação, convite, isolamento, aceitação, membro, replay, cancelamento e logout. Limpeza: zero usuários, perfis, ambientes, sessões e convites. Nenhum e-mail foi enviado. [P04](P04_AUTH_WORKSPACES.md).
+- Node 24.24.0: regressão JS 19/19; Python 3.12.16: Android estático 5/5. Scripts HTTP sem erro sintático. Nenhum código Android alterado; sem novo build/APK. Gate P04 completo depende da integração nativa, confirmação/cadastro, recuperação, tratamento de expiração e validação de navegação real.
+- Advisor segurança pós-migration: INFO RLS sem policy em tabela privada intencionalmente inacessível; WARN proteção de senha vazada desativada preexistente ([remediação](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection)). Sem alteração do plano ou configuração Auth.

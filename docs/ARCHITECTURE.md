@@ -47,3 +47,6 @@ HTML estático, módulos ES nativos e CSS por tokens/componentes/layout; caminho
 
 ## P03
 Schema de identidade e ACL no dev; Kotlin → Supabase Auth/API preservado. P04 integra sessão e API autenticada; a bridge atual permanece offline. [P03](P03_ACCESS.md).
+
+## P04 incremento 1
+RPCs de ambientes/convites com wrappers invoker e funções privadas validadas. Backend verificado por HTTP real; bridge e app permanecem offline até integração nativa do Auth. [P04](P04_AUTH_WORKSPACES.md).

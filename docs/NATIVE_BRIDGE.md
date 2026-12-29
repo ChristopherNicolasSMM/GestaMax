@@ -56,3 +56,5 @@ Validação: até 4096 bytes UTF-8 e caracteres, profundidade limitada, ID [A-Za
 P03 define segurança servidor e migrations, P04 integra sessão real via contrato específico versionado, com credenciais/token não armazenados em localStorage e autorização no servidor. Internet e armazenamento seguro só deverão ser adicionados quando necessários e revisados. A bridge atual não autentica usuário nem implementa RLS. Qualquer método financeiro futuro exige validação, autorização/idempotência e testes negativos; nunca expor repositório ou RPC genérico.
 
 Referências: [WebViewAssetLoader](https://developer.android.com/reference/androidx/webkit/WebViewAssetLoader), [WebViewCompat](https://developer.android.com/reference/androidx/webkit/WebViewCompat), [riscos de acesso a arquivos WebView](https://developer.android.com/privacy-and-security/risks/webview-unsafe-file-inclusion).
+
+P04 incremento 1 não altera esta bridge; o backend real foi validado separadamente. Contrato de integração nativa pendente em [P04](P04_AUTH_WORKSPACES.md).

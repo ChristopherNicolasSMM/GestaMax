@@ -37,4 +37,9 @@ npm ci --prefix tests/p03-deps --ignore-scripts --no-audit --no-fund
 NODE_PATH="$PWD/tests/p03-deps/node_modules" node tools/test-p03-local.cjs
 ```
 
-Nunca aplicar auth_mock.sql no Supabase real. P01/P02 gates técnicos verificados (ver VALIDATION.md). Pendente: testar Data API com JWT real de identidades sintéticas e expiração/revogação, configurar Auth e validar proteção de senhas; depois P04. Sem APK.
+Nunca aplicar auth_mock.sql no Supabase real. P01/P02 gates técnicos verificados (ver VALIDATION.md). Gate HTTP validado; ver atualização abaixo. Configuração Auth, expiração temporal e proteção de senhas permanecem na integração P04. Sem APK.
+## Gate HTTP real — 29/12/2026
+
+25/25 verificações no Auth e Data API dev com chave publishable e JWTs emitidos pelo próprio Supabase. Quatro identidades descartáveis pré-confirmadas (seed SQL de teste, sem envio de email), dois ambientes A/B, três escopos. Login correto 200 e incorreto 400; anon/JWT adulterado 401, tentativa admin elevar cargo 403. Membro sem grant recebeu [] (200), admin leu apenas A, externo apenas B. Concessão direta fez exatamente 1 escopo visível com JWT anterior; revogação tornou lista vazia com o mesmo JWT e depois do refresh; logout 204, refresh revogado 400. Logout não torna um JWT não expirado automaticamente inválido; expiração temporal natural não foi aguardada. Limpeza confirmada de todos os fixtures (0 usuários, perfis, ambientes, sessões). Não alteramos TTL ou configuração Auth global.
+
+Script `tools/test-p03-http.mjs` requer fixture privado (users, workspaces, members, scopes, password, key publishable), exclusivamente dev e pré-provisionado: users na ordem owner/admin/member/owner B, emails p03-UUID@example.invalid; workspaces A/B, members na mesma ordem, scopes A1/A2/B1. Execute fase before, conceda leitura de A1 ao membro A via SQL autorizado, execute grant, revogue o grant, execute after, remova todos os IDs sintéticos e arquivos privados. A fase after reutiliza JWT original; nunca versionar tokens. P04 backend prosseguiu: [contrato](P04_AUTH_WORKSPACES.md).

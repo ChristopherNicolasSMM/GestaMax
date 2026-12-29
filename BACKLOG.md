@@ -2,7 +2,7 @@
 
 [README](README.md) · [Documentação](docs/README.md)
 
-> P01: 19/19 JS, teste Chromium 3/3 viewports, seis capturas dos dois temas com SHA-256 idêntico à galeria; D02 provisória aceita. P02: 5/5 estáticos, Codemagic #2 BUILD SUCCESSFUL (JUnit/lint/compilação técnica). P03: 59/59 SQL local e suite dev com rollback; HTTP/Auth real pendente. Sem APK/AAB distribuível.
+> P01: 19/19 JS e Chromium 3/3 viewports; P02: 5/5 estáticos e Codemagic #2 aprovado; P03: 59/59 SQL local, suite dev com rollback e 25/25 HTTP Auth/RLS reais. P04 parcial: backend ambientes/convites, 27/27 SQL local + suite dev e 27/27 HTTP reais. Integração Android, cadastro/recuperação e expiração temporal do JWT pendentes. Sem APK/AAB distribuível.
 
 | Marco | Estado | Gate |
 |---|---|---|
@@ -11,7 +11,7 @@
 | 0.0.3 | Documentado | 42 conceitos de telas e navegação |
 | 0.0.4 | Documentado | Central técnica, padrões, rastreabilidade |
 | 0.0.5 | Documentado | Plano de execução P01–P26, gates e homologação |
-| 0.1.0 | Em execução (P01 e P02 implementados) | Fundação, autenticação, ambientes, RLS, configuração Codemagic |
+| 0.1.0 | Em execução (P01–P03 gates técnicos; P04 backend verificado) | Fundação, autenticação, ambientes, RLS, configuração Codemagic |
 | 0.2.0 | Planejado | Contas, categorias, lançamentos, liquidação, auditoria |
 | 0.3.0 | Planejado | Recorrências, parcelamentos, projeções, calendário |
 | 0.4.0 | Planejado | Dashboard, DRE, extratos e relatórios |
@@ -38,7 +38,7 @@ Estrutura: frontend/, tests/frontend/, android/, tools/, tests/android/, codemag
 
 ## Prioridades antes da implementação
 - [x] Organizar [plano de execução](docs/EXECUTION_PLAN.md) com dependências, prompts e critérios de aceite.
-- [ ] Resolver as decisões pendentes no marco correspondente; próxima unidade P03, após gates P01/P02 e D01.
+- [ ] Resolver as decisões pendentes no marco correspondente; próxima unidade P04 incremento 2; manter P05 bloqueada até o gate P04.
 - [x] Implementar design system provisório e fundação navegável de demonstração (P01).
 - [x] P01: Chromium 3/3 e capturas conferidas; base provisória D02 aceita, sem congelar tokens.
 - [x] Implementar fundação Android (P02), namespace provisório, baseline Gradle/SDK e Codemagic manual.
@@ -62,4 +62,4 @@ Estrutura: frontend/, tests/frontend/, android/, tools/, tests/android/, codemag
 Veja [Validação](docs/VALIDATION.md). A documentação atual não equivale a aprovação formal das decisões pendentes.
 
 ## Controle de execução
-**P01/P02:** gates técnicos aprovados (Chromium local e Codemagic #2). **P03:** SQL verificado; HTTP Auth pendente. **Próximo:** finalizar API Auth e P04.
+**P01/P02:** gates técnicos aprovados (Chromium local e Codemagic #2). **P03:** SQL e HTTP real verificados; D01 confirmada. **P04 incremento 1:** backend de ambientes/convites verificado ([detalhes](docs/P04_AUTH_WORKSPACES.md)). **Próximo:** integrar Auth/sessão/ambientes/convites Android, verificar recuperação e expiração real; P05 ainda bloqueada.

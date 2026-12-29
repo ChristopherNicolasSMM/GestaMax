@@ -23,7 +23,7 @@
 
 **GestaMax** é um gerenciador financeiro colaborativo planejado para uso pessoal, familiar e empresarial. A proposta une contas, receitas, despesas, transferências, recorrências, DRE gerencial, decisões registradas e automação financeira, respeitando permissões individuais e por grupos.
 
-> **Estado da entrega — v0.1.0-dev.P03:** P01: 19/19 JS, teste Chromium 3/3 viewports, seis capturas dos dois temas com SHA-256 idêntico à galeria; D02 provisória aceita. P02: 5/5 estáticos, Codemagic #2 BUILD SUCCESSFUL (JUnit/lint/compilação técnica). P03: 59/59 SQL local e suite dev com rollback; HTTP/Auth real pendente. Sem APK/AAB distribuível.
+> **Estado da entrega — v0.1.0-dev.P04 (backend parcial):** P01: 19/19 JS e Chromium 3/3 viewports; P02: 5/5 estáticos e Codemagic #2 aprovado; P03: 59/59 SQL local, suite dev com rollback e 25/25 HTTP Auth/RLS reais. P04 parcial: backend ambientes/convites, 27/27 SQL local + suite dev e 27/27 HTTP reais. Integração Android, cadastro/recuperação e expiração temporal do JWT pendentes. Sem APK/AAB distribuível.
 
 ## Por que usar
 
@@ -115,7 +115,7 @@ flowchart LR
 | Android/Kotlin, frontend e Supabase | Frontend e fontes Android implementados; schema Supabase dev/RLS verificado |
 | Gestão financeira, relatórios e governança | Planejados |
 | Captura, categorização e DE-PARA | Planejados; SMS condicionado à viabilidade |
-| Build, testes e homologação | JS 19/19, estrutura 5/5, Chromium 3/3, P02 CI aprovada, SQL 59/59; Auth HTTP pendente |
+| Build, testes e homologação | JS 19/19, estrutura 5/5, Chromium 3/3, P02 CI aprovada, SQL 59+27, HTTP 25+27; app Auth pendente |
 
 ## Tecnologias
 
@@ -173,4 +173,4 @@ A contribuição deverá distinguir dados simulados de reais, preservar históri
   Android • Kotlin • Supabase • Codemagic
 </p>
 
-**Próximo passo:** fechar workflows pendentes e acesso autenticado via API; então P04. [P03](docs/P03_ACCESS.md).
+**Próximo passo:** P04 incremento 2, integração Auth nativa, cadastro/recuperação, sessão, ambientes e convites na interface. [P04](docs/P04_AUTH_WORKSPACES.md).

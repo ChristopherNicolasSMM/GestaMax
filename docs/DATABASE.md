@@ -127,3 +127,6 @@ Escopo de captura inicial é privado ao titular, não ao administrador do ambien
 
 ## Implementação P03
 Oito tabelas de identidade e ACL no dev; contas financeiras futuras. D01: owner/admin ativo lê todos os escopos ativos do ambiente; demais por titularidade/grant. [P03](P03_ACCESS.md).
+
+## Implementação P04 (backend parcial)
+Tabela privada workspace_invites com FK do ambiente e emissor (membro), email normalizado, validade, aceite/cancelamento. Não acessível diretamente pelo cliente; RPCs de criação de workspace/owner e convite/aceite/cancelamento, com email confirmado, cargo comum e prevenção de replay. [P04](P04_AUTH_WORKSPACES.md).

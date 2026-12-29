@@ -14,7 +14,9 @@ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
    await pg.exec(read('supabase/migrations/'+file));
    console.log('Migration: '+file);
   }
-  const sql=read('supabase/tests/p03_access_assertions.sql');
+  for(const file of ['p03_access_assertions.sql','p04_workspace_assertions.sql']) {
+  passed=0;
+  const sql=read('supabase/tests/'+file);
   const expected=(sql.match(/select pg_temp\.assert_(true|denied)\(/g)||[]).length;
   await pg.exec(sql,{onNotice:notice=>{
    if(notice.message?.startsWith('PASS:')){passed++;console.log(notice.message);}
@@ -22,6 +24,7 @@ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
   assert.equal(passed,expected,'Todos os casos devem emitir PASS');
   const result=await pg.query('select count(*)::int as n from public.profiles');
   assert.equal(result.rows[0].n,0,'Fixtures devem ser revertidos');
-  console.log('PASS '+passed+'/'+expected+' RLS/constraints; rollback confirmado; Auth simulado');
+  console.log(file+': PASS '+passed+'/'+expected+' RLS/constraints; rollback confirmado; Auth simulado');
+  }
  }finally{await pg.close();}
 })().catch(e=>{console.error(e.message,e.code||'',e.detail||'');process.exitCode=1;});

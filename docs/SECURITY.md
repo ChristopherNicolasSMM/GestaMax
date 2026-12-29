@@ -2,7 +2,7 @@
 
 [Central de documentação](README.md) · [Projeto](../README.md)
 
-> P03: RLS SQL verificada; autenticação cliente/HTTP pendente.
+> P03: RLS SQL e HTTP real verificados; P04: backend de convites verificado. Autenticação no cliente ainda pendente.
 
 ## Limite de confiança da WebView P02
 
@@ -31,3 +31,5 @@ Transferência: escrever em ambas as contas; dados completos exigem leitura das 
 [Modelo relacional](DATABASE.md) · [Automação](AUTOMATION.md) · [Validação](VALIDATION.md)
 
 [Implementação P03](P03_ACCESS.md).
+
+P04: email confirmado consultado em auth.users, convite não dá acesso antes do aceite e não promove nem reativa membro; tabela privada sem acesso direto. Logout invalida refresh, não necessariamente access token ainda válido; RLS revoga autorização imediatamente. Proteção contra senhas vazadas segue WARN, não alterada. [P04](P04_AUTH_WORKSPACES.md).

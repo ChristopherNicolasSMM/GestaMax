@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-dev.P04 — backend parcial (29/12/2026)
+- P03: 25/25 HTTP reais; JWT emitido pelo Auth, D01, isolamento, concessão/revogação imediata, refresh e logout. Expiração temporal não aguardada.
+- P04: migration 20261229165140, criação atômica de ambientes/owner e convites por email confirmado, sem envio de email; 27/27 SQL local, suite dev rollback, 27/27 HTTP reais. Fixtures removidos, contadores zero.
+- Regressão P03 SQL 59/59, JS 19/19, Android estático 5/5. Android permanece demo; integração real das telas e recuperação/sessão segura pendentes. Nenhum APK.
+
 ## Verificação final P01/P02 — 29/12/2026
 - P02 Codemagic #2 BUILD SUCCESSFUL, JUnit/lint/compilação Kotlin, sem APK; 3 avisos de APIs Kotlin deprecadas.
 - P01 CI timeout no download; corrigido workflow para reutilizar Chrome ou instalar only-shell. Alternativa local Chromium 3/3 PASS, seis capturas idênticas. Gate P01 técnico e P02 técnico aprovados. P03 HTTP pendente.

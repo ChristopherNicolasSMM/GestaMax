@@ -1,7 +1,7 @@
 # Plano de execução — GestaMax
 [Central de documentação](README.md) · [Backlog](../BACKLOG.md) · [Projeto](../README.md)
 
-> P01: 19/19 JS, teste Chromium 3/3 viewports, seis capturas dos dois temas com SHA-256 idêntico à galeria; D02 provisória aceita. P02: 5/5 estáticos, Codemagic #2 BUILD SUCCESSFUL (JUnit/lint/compilação técnica). P03: 59/59 SQL local e suite dev com rollback; HTTP/Auth real pendente. Sem APK/AAB distribuível.
+> P01: 19/19 JS e Chromium 3/3 viewports; P02: 5/5 estáticos e Codemagic #2 aprovado; P03: 59/59 SQL local, suite dev com rollback e 25/25 HTTP Auth/RLS reais. P04 parcial: backend ambientes/convites, 27/27 SQL local + suite dev e 27/27 HTTP reais. Integração Android, cadastro/recuperação e expiração temporal do JWT pendentes. Sem APK/AAB distribuível.
 
 ## Estratégia e acordo de execução
 O desenvolvimento ocorrerá prompt após prompt no repositório GestaMax. Cada incremento deve ler AGENTS.md, esta sequência e BACKLOG, conferir branch/head, selecionar tarefa pendente, implementar somente escopo acordado, testar o que for possível, documentar resultados reais, registrar commit e indicar bloqueios e próximo ID. Um prompt pode exigir divisão adicional se o tamanho/risco justificar; não pular dependências nem fingir aprovação. Sem cronograma de prazo fictício. Manter main consistente, sem force-push; commits identificados por tarefa, mudanças de contrato e migrações explícitas. Não usar dados financeiros reais, nem inserir credenciais no Git. Não introduzir serviço pago sem aprovação.
@@ -42,7 +42,7 @@ Estas são propostas conservadoras, não aprovação formal de requisitos ainda 
 | D11 | Namespace Android, SDK, Gradle, dependências, modalidade de distribuição (privada ou loja), assinatura e destino de build. Revisar documentação oficial antes de escrever configuração. | P02/P23 |
 
 ## Sequência de prompts / unidades de trabalho
-Status atual: P01: 19/19 JS, teste Chromium 3/3 viewports, seis capturas dos dois temas com SHA-256 idêntico à galeria; D02 provisória aceita. P02: 5/5 estáticos, Codemagic #2 BUILD SUCCESSFUL (JUnit/lint/compilação técnica). P03: 59/59 SQL local e suite dev com rollback; HTTP/Auth real pendente. Sem APK/AAB distribuível.
+Status atual: P01: 19/19 JS e Chromium 3/3 viewports; P02: 5/5 estáticos e Codemagic #2 aprovado; P03: 59/59 SQL local, suite dev com rollback e 25/25 HTTP Auth/RLS reais. P04 parcial: backend ambientes/convites, 27/27 SQL local + suite dev e 27/27 HTTP reais. Integração Android, cadastro/recuperação e expiração temporal do JWT pendentes. Sem APK/AAB distribuível.
 
 ### 0.1.0 — Fundação (P01–P05)
 | ID | Escopo | Dependência | Gate de aceite técnico |
@@ -106,7 +106,7 @@ Status atual: P01: 19/19 JS, teste Chromium 3/3 viewports, seis capturas dos doi
 | Marco | Prompts | Estado | Próximo |
 |---|---|---|---|
 | 0.0.5 | plano | Documentado | P01 entregue |
-| 0.1.0 | P01–P05 | Gates técnicos P01/P02 aprovados; P03 SQL verificado; HTTP/Auth real pendente | Finalizar gate P03, P04 |
+| 0.1.0 | P01–P05 | Gates P01/P02 e P03 SQL/HTTP aprovados; P04 backend verificado, app pendente | P04 incremento 2 |
 | 0.2.0 | P06–P09 | Planejado | — |
 | 0.3.0 | P10–P12 | Planejado | — |
 | 0.4.0 | P13–P14 | Planejado | — |
@@ -131,4 +131,4 @@ Usar build de teste, ambiente isolado, duas identidades de teste controladas pel
 10. Listar erros com passos, esperado, observado e captura sanitizada; corrigir e repetir. Homologação só pelo usuário no aparelho, não por captura do navegador.
 
 ## Próximo prompt sugerido
-Validar HTTP autenticado, expiração/revogação em P03 com identidades sintéticas e revisar segurança Auth; opcionalmente reexecutar CI P01 corrigida. Depois P04: cadastro, login, recuperação, sessão, ambientes e convites. Sem APK. D11 assinatura/distribuição será revista P23.
+P04 incremento 2: integração nativa de cadastro/login/recuperação, sessão segura/refresh/expiração, seleção/criação de ambientes e caixa de convites, estados de erro e limpeza de cache; testar Android em Codemagic sem assemble. P03 HTTP verificado (revogação, refresh/logout); TTL real não aguardado. Revisar proteção contra senhas vazadas antes de uso real. [Contrato P04](P04_AUTH_WORKSPACES.md). Sem APK; D11 será revista em P23.

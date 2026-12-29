@@ -2,7 +2,7 @@
 
 [Voltar ao README](../README.md) · [Backlog](../BACKLOG.md) · [Changelog](../CHANGELOG.md)
 
-> P01: 19/19 JS, teste Chromium 3/3 viewports, seis capturas dos dois temas com SHA-256 idêntico à galeria; D02 provisória aceita. P02: 5/5 estáticos, Codemagic #2 BUILD SUCCESSFUL (JUnit/lint/compilação técnica). P03: 59/59 SQL local e suite dev com rollback; HTTP/Auth real pendente. Sem APK/AAB distribuível.
+> P01: 19/19 JS e Chromium 3/3 viewports; P02: 5/5 estáticos e Codemagic #2 aprovado; P03: 59/59 SQL local, suite dev com rollback e 25/25 HTTP Auth/RLS reais. P04 parcial: backend ambientes/convites, 27/27 SQL local + suite dev e 27/27 HTTP reais. Integração Android, cadastro/recuperação e expiração temporal do JWT pendentes. Sem APK/AAB distribuível.
 
 ## Manual e experiência
 - [Instalação e atualização](INSTALLATION.md)
@@ -20,6 +20,7 @@
 - [Captura, conciliação e DE-PARA](AUTOMATION.md)
 - [Segurança, permissões e privacidade](SECURITY.md)
 - [P03 — Auth, migrations e RLS](P03_ACCESS.md)
+- [P04 — Auth, ambientes e convites (backend)](P04_AUTH_WORKSPACES.md)
 - [Bridge nativa e política de origem (P02)](NATIVE_BRIDGE.md)
 - [Compilação e artefatos](BUILD.md)
 - [Validação e evidências](VALIDATION.md)
