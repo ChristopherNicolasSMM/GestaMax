@@ -3,7 +3,7 @@
 </p>
 <p align="center"><strong>Organize suas finanças. Planeje compromissos. Decida em conjunto.</strong></p>
 <p align="center">
-  <img alt="Versão de documentação 0.0.4" src="https://img.shields.io/badge/documenta%C3%A7%C3%A3o-0.0.4-0D9488">
+  <img alt="Versão de documentação 0.0.5" src="https://img.shields.io/badge/documenta%C3%A7%C3%A3o-0.0.5-0D9488">
   <img alt="Android planejado" src="https://img.shields.io/badge/Android-planejado-3DDC84">
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-planejado-7F52FF">
   <img alt="Supabase PostgreSQL" src="https://img.shields.io/badge/Supabase-PostgreSQL-3ECF8E">
@@ -23,7 +23,7 @@
 
 **GestaMax** é um gerenciador financeiro colaborativo planejado para uso pessoal, familiar e empresarial. A proposta une contas, receitas, despesas, transferências, recorrências, DRE gerencial, decisões registradas e automação financeira, respeitando permissões individuais e por grupos.
 
-> **Estado da entrega — v0.0.4:** documentação e modelagem. A estrutura foi definida, mas não há aplicativo implementado, banco provisionado, pipeline configurado, APK compilado ou homologação. O banner é uma identidade provisória de documentação, não a identidade visual final.
+> **Estado da entrega — v0.0.5:** documentação, modelagem e plano de execução incremental. A estrutura foi definida, mas não há aplicativo implementado, banco provisionado, pipeline configurado, APK compilado ou homologação. O banner é uma identidade provisória de documentação, não a identidade visual final.
 
 ## Por que usar
 
@@ -148,7 +148,7 @@ Estrutura futura, ainda não criada: `android/`, `frontend/`, `supabase/migratio
 | [Compilação](docs/BUILD.md) | [Segurança](docs/SECURITY.md) |
 | [Central de documentação](docs/README.md) | [Validação](docs/VALIDATION.md) |
 
-[Backlog](BACKLOG.md) · [Changelog](CHANGELOG.md) · [Diretrizes de engenharia](AGENTS.md)
+[Plano de execução](docs/EXECUTION_PLAN.md) · [Backlog](BACKLOG.md) · [Changelog](CHANGELOG.md) · [Diretrizes de engenharia](AGENTS.md)
 
 A contribuição deverá distinguir dados simulados de reais, preservar histórico financeiro e registrar evidências de teste. O projeto não tem licença explícita definida nesta fase.
 
@@ -159,4 +159,4 @@ A contribuição deverá distinguir dados simulados de reais, preservar históri
   Android • Kotlin • Supabase • Codemagic
 </p>
 
-**Próximo passo:** validar decisões de negócio, planejar execução e elaborar design/protótipos antes de iniciar os incrementos de código.
+**Próximo passo:** [P01 — design system e frontend inicial](docs/EXECUTION_PLAN.md). O plano P01–P26 define implementação por incrementos, validações e build final no Codemagic seguido de homologação no telefone do usuário.

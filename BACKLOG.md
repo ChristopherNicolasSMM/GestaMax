@@ -2,7 +2,7 @@
 
 [README](README.md) · [Documentação](docs/README.md)
 
-> Fase atual: v0.0.4 — organização de documentação. Nenhuma funcionalidade de software foi implementada, compilada ou homologada.
+> Fase atual: v0.0.5 — plano de execução incremental. Nenhuma funcionalidade de software foi implementada, compilada ou homologada.
 
 | Marco | Estado | Gate |
 |---|---|---|
@@ -10,7 +10,8 @@
 | 0.0.2 | Documentado | Paridade de ambientes, filtros e captura |
 | 0.0.3 | Documentado | 42 conceitos de telas e navegação |
 | 0.0.4 | Documentado | Central técnica, padrões, rastreabilidade |
-| 0.1.0 | Planejado | Fundação, autenticação, ambientes, RLS, Codemagic |
+| 0.0.5 | Documentado | Plano de execução P01–P26, gates e homologação |
+| 0.1.0 | Planejado | Fundação, autenticação, ambientes, RLS, configuração Codemagic |
 | 0.2.0 | Planejado | Contas, categorias, lançamentos, liquidação, auditoria |
 | 0.3.0 | Planejado | Recorrências, parcelamentos, projeções, calendário |
 | 0.4.0 | Planejado | Dashboard, DRE, extratos e relatórios |
@@ -24,7 +25,8 @@
 - 0.0.2: paridade de ambientes, filtros, consulta integral de séries, captura automática, fila de categorização, regras DE-PARA e avisos.
 - 0.0.3: conceito de telas, mapa de navegação e fluxos de experiência (documentado).
 - 0.0.4: documentação modular e padrão de engenharia (documentado).
-- 0.1.0: estrutura GitHub, Android/HTML/CSS/JS, Supabase local/teste, Auth, ambientes, grupos, RLS e Codemagic; APK experimental.
+- 0.0.5: plano de execução incremental e manual de homologação.
+- 0.1.0: estrutura GitHub, Android/HTML/CSS/JS, Supabase local/teste, Auth, ambientes, grupos, RLS e configuração Codemagic; sem entrega de APK antecipada.
 - 0.2.0: contas, categorias versionadas, lançamentos avulsos, transferências, liquidação e auditoria.
 - 0.3.0: recorrências, parcelamento, projeções e edição por ocorrência.
 - 0.4.0: DRE, gastos por categoria, extrato, filtros e relatórios.
@@ -32,10 +34,11 @@
 - 0.6.0: captura financeira autorizada, triagem, DE-PARA, conciliação, prevenção de duplicatas e notificações de usuário; SMS condicionado a permissões e políticas.
 - 0.7.0: homologação funcional, revisão de segurança, backup/restore, manual, APK assinado e versão candidata.
 
-Estrutura futura: android/, frontend/, supabase/migrations/, supabase/tests/, docs/ (README, ARCHITECTURE, DATABASE, USE_CASES, BUILD, VALIDATION, USER_GUIDE), tools/, tests/, codemagic.yaml, AGENTS.md, BACKLOG.md, CHANGELOG.md, README.md. Build manual no início para controlar consumo; etapas JS, Kotlin, lint, testes banco/RLS em ambiente isolado, APK, checksum, relatórios. Nunca usar produção como cenário de testes. Sem alegações de compilação/homologação até executar.
+Estrutura futura: android/, frontend/, supabase/migrations/, supabase/tests/, docs/ (README, ARCHITECTURE, DATABASE, USE_CASES, BUILD, VALIDATION, USER_GUIDE), tools/, tests/, codemagic.yaml, AGENTS.md, BACKLOG.md, CHANGELOG.md, README.md. Configurar pipeline inicialmente; build formal e distribuição APK somente após funcionalidades integradas, salvo autorização posterior do usuário; etapas JS, Kotlin, lint, testes banco/RLS em ambiente isolado, APK, checksum, relatórios. Nunca usar produção como cenário de testes. Sem alegações de compilação/homologação até executar.
 
 ## Prioridades antes da implementação
-- [ ] Aprovar pendências abaixo e organizar plano de execução com dependências e critérios de aceite.
+- [x] Organizar [plano de execução](docs/EXECUTION_PLAN.md) com dependências, prompts e critérios de aceite.
+- [ ] Resolver as decisões pendentes no marco correspondente; próxima unidade P01.
 - [ ] Definir design system, wireframes e protótipo navegável priorizando autenticação, dashboard e movimentos; design final não aprovado.
 - [ ] Definir configuração dev/teste/produção, namespace, versões de dependências, estrutura do repositório, Codemagic e estratégia de assinatura. Validar documentação oficial atual.
 - [ ] Criar schema/migrations, políticas e testes de RLS em ambiente isolado; revisar segurança antes de qualquer dado real.
@@ -54,3 +57,6 @@ Estrutura futura: android/, frontend/, supabase/migrations/, supabase/tests/, do
 
 ## Critérios de aceite
 Veja [Validação](docs/VALIDATION.md). A documentação atual não equivale a aprovação formal das decisões pendentes.
+
+## Controle de execução
+**Próxima tarefa: P01 (planejada, não iniciada)** — design system e fundação frontend. [Sequência P01–P26](docs/EXECUTION_PLAN.md). A cada prompt registrar tarefa, estado, commit, verificações executadas, limitações e próximo ID.

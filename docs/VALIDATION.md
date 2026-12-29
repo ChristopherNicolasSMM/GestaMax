@@ -2,7 +2,7 @@
 
 [Central de documentação](README.md) · [Projeto](../README.md)
 
-> Fase documental v0.0.4. Nenhum teste funcional, integração, compilação ou homologação foi executado.
+> Fase documental v0.0.5. Nenhum teste funcional, integração, compilação ou homologação foi executado.
 
 ## Estado
 | Validação | Estado |
@@ -28,7 +28,7 @@ Testes de aceite essenciais: isolamento entre ambientes; concessões por conta, 
 ## Gates por entrega
 | Gate | Evidência exigida |
 |---|---|
-| Fundação | APK abre, sessão válida/expirada, ambiente isolado, acesso revogado; testes RLS negativos |
+| Fundação | Sessão válida/expirada, ambiente isolado, acesso revogado, testes RLS negativos; compilação técnica quando disponível e abertura do APK a confirmar na homologação final |
 | Financeiro | cálculos em centavos, pagamentos/estornos/transferências atômicos, sem duplicação, auditoria |
 | Planejamento | séries com âncora 31, finais finitos/indeterminados, materialização idempotente e alterações futuras |
 | Relatórios | competência/caixa separados, total autorizado, filtros e navegação, reconciliação com extrato |
@@ -37,3 +37,5 @@ Testes de aceite essenciais: isolamento entre ambientes; concessões por conta, 
 | Produção | testes cumulativos, revisão de segurança, backup/restore, APK assinado, checksum, manual e homologação |
 
 Registrar para cada execução: versão/commit, ambiente (sintético/local/aparelho físico), dispositivo e Android quando aplicável, comando, resultado, arquivo de evidência, defeitos e responsável. Não declarar sucesso de testes não executados. Capturas de navegador não provam instalação Android. Não testar com dados financeiros pessoais em logs ou repositório público.
+
+O [plano de execução P01–P26](EXECUTION_PLAN.md) define testes progressivos, build formal após integração e roteiro físico de aceite. Nenhum teste de aplicativo executado nesta revisão documental.

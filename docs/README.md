@@ -2,7 +2,7 @@
 
 [Voltar ao README](../README.md) · [Backlog](../BACKLOG.md) · [Changelog](../CHANGELOG.md)
 
-> Fase documental v0.0.4. Os documentos definem o projeto; não há aplicativo operacional, banco criado ou APK compilado.
+> Fase documental v0.0.5. Os documentos definem o projeto; não há aplicativo operacional, banco criado ou APK compilado.
 
 ## Manual e experiência
 - [Instalação e atualização](INSTALLATION.md)
@@ -22,6 +22,7 @@
 - [Validação e evidências](VALIDATION.md)
 
 ## Gestão do projeto
+- [Plano de execução incremental P01–P26 e homologação](EXECUTION_PLAN.md)
 - [Diretrizes permanentes de engenharia](../AGENTS.md)
 - [Roadmap, decisões e gates](../BACKLOG.md)
 - [Histórico de versões](../CHANGELOG.md)

@@ -8,3 +8,5 @@
 - Não executar migrations ou testes contra produção sem autorização específica. Usar dados sintéticos. Distinguir planejado, implementado, compilado, testado e homologado; não declarar testes não executados como sucesso.
 - Atualizar README, docs/README, documentos afetados, BACKLOG, CHANGELOG e evidências de testes em cada entrega. Capturas devem vir do software real, identificando origem e versão; não usar mockups/imagens geradas como evidência.
 - Antes de publicar release, verificar assinatura, checksum, regressão, RLS, backup/restore, validação do usuário e decisões pendentes. Repositório público: não expor informações pessoais. Não acrescentar licença sem autorização do titular.
+
+- Em cada prompt, consultar [plano de execução](docs/EXECUTION_PLAN.md), selecionar próximo ID pendente, respeitar dependências e registrar evidências/limitações e próximo passo. Configurar CI durante fundação; não iniciar build distribuível formal até integração das etapas, salvo autorização expressa do usuário. A homologação física depende de execução e aceite no telefone do usuário.

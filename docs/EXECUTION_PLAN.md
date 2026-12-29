@@ -1,0 +1,136 @@
+# Plano de execução — GestaMax
+[Central de documentação](README.md) · [Backlog](../BACKLOG.md) · [Projeto](../README.md)
+
+> v0.0.5 — plano de desenvolvimento incremental registrado em 29/12/2026. Todos os itens de implementação abaixo estão planejados. Não há código operacional, projeto Supabase provisionado, APK, build ou homologação nesta data.
+
+## Estratégia e acordo de execução
+O desenvolvimento ocorrerá prompt após prompt no repositório GestaMax. Cada incremento deve ler AGENTS.md, esta sequência e BACKLOG, conferir branch/head, selecionar tarefa pendente, implementar somente escopo acordado, testar o que for possível, documentar resultados reais, registrar commit e indicar bloqueios e próximo ID. Um prompt pode exigir divisão adicional se o tamanho/risco justificar; não pular dependências nem fingir aprovação. Sem cronograma de prazo fictício. Manter main consistente, sem force-push; commits identificados por tarefa, mudanças de contrato e migrações explícitas. Não usar dados financeiros reais, nem inserir credenciais no Git. Não introduzir serviço pago sem aprovação.
+A entrega e instalação formal do APK no telefone ocorrerá somente após todas as funcionalidades do escopo e testes de integração possíveis, conforme solicitação do usuário. Verificações estáticas, unitárias, SQL/RLS e compilação técnica de validação local quando disponível não equivalem a APK homologado. Não disparar builds distribuíveis no Codemagic antecipadamente sem aprovação. Configurar pipeline durante fundação; executar build formal no marco final. Se ambiente impedir teste, registrar pendência, nunca declarar aprovado.
+
+## Dependências
+```mermaid
+flowchart TD
+    P[0.0.5 Plano] --> A[0.1 Fundação e interface]
+    A --> B[0.2 Núcleo financeiro]
+    B --> C[0.3 Recorrências e parcelas]
+    C --> D[0.4 Dashboard e relatórios]
+    D --> E[0.5 Governança]
+    E --> F[0.6 Automação e alertas]
+    F --> G[0.7 Integração e segurança]
+    G --> H[Build Codemagic]
+    H --> I[APK e homologação Android]
+    I --> J{Aprovado?}
+    J -->|Não| K[Correção e regressão]
+    K --> G
+    J -->|Sim| L[1.0 Release]
+```
+
+## Decisões antes dos respectivos módulos
+Estas são propostas conservadoras, não aprovação formal de requisitos ainda abertos. Para reduzir bloqueios, decidir cada questão antes do incremento que dela depende.
+| DEC | Proposta para discussão e aceitação | Até |
+|---|---|---|
+| D01 | Ambientes isolados com mesmos módulos; administrador gerencia acessos sem ler conta privada implicitamente; concessão a si mesmo requer consentimento do titular ou política explícita aprovada. | P03 |
+| D02 | Design system responsivo Android: verde-petróleo como base provisória, claro/escuro, alto contraste e navegação por cinco raízes; confirmar marca e telas antes de congelar tokens. | P01 |
+| D03 | BRL, precisão decimal/centavos, fuso por ambiente, competência/vencimento/liquidação separados; saldos de conta não editáveis diretamente após movimento, ajuste auditado. | P06 |
+| D04 | Cartão de crédito/fatura e compra parcelada: definir se entra no escopo formal inicial; se aprovado, modelar obrigação e pagamento sem dupla contagem antes do núcleo financeiro. | P06 |
+| D05 | Pagamento parcial e estorno no núcleo, juros/descontos com ajuste registrado se aprovados; sem alterar pagamento histórico. | P08 |
+| D06 | Regra de competência da parcela versus compra inteira, resultado de competência e fluxo de caixa claramente separados, previsão não soma mais de uma vez. | P10 |
+| D07 | Âncora 31 retorna ao dia 31 em meses longos, horizonte padrão 12 meses expansível, término por data/quantidade, edição futura versionada e política explícita para pendências ao encerrar. | P10 |
+| D08 | Investimentos: aporte/resgate como movimentação entre contas, rendimentos realizados separados; decidir cotação/marcação a mercado, integração externa e cartão/fatura conforme escopo. | P06/P14 |
+| D09 | Atas: acesso por escopo e vínculos, publicação e retificação versionada; decidir se haverá aprovação formal/assinatura. | P15 |
+| D10 | Captura em modo sugestão inicialmente; automação somente com regra explícita e inequívoca, fontes financeiras consentidas, SMS condicionado a autorização e distribuição. OFX/CSV e integração bancária são decisões adicionais, não promessas. | P17 |
+| D11 | Namespace Android, SDK, Gradle, dependências, modalidade de distribuição (privada ou loja), assinatura e destino de build. Revisar documentação oficial antes de escrever configuração. | P02/P23 |
+
+## Sequência de prompts / unidades de trabalho
+Status inicial de todos P01–P26: planejado, não iniciado. Cada linha é uma unidade de entrega; aprovação de um marco depende de testes/decisões pertinentes, não só criação de arquivos. O roteiro rastreia as 42 telas de SCREENS.md; formulários/abas podem compartilhar componentes. Funcionalidades podem ter scaffolding visual anterior, mas não aparentar dados reais nem sucesso sem backend.
+
+### 0.1.0 — Fundação (P01–P05)
+| ID | Escopo | Dependência | Gate de aceite técnico |
+|---|---|---|---|
+| P01 | Design system + frontend navegável de demonstração, cinco raízes e componentes; primeiro conjunto T01–T07/T42 | D02 | tokens e layouts responsivos claro/escuro, navegação/voltar e estados vazios/erro; fixtures rotuladas, sem gravar finanças reais, teste de regressão JS |
+| P02 | Estrutura Android Kotlin/Gradle/WebView local, bridge com contratos, scripts e configuração Codemagic | P01/D11 | frontend empacotado, origem confiável, bloqueio de páginas externas, validação de argumentos, testes Kotlin e lint/compilação técnica quando possível, pipeline documentada sem disparar APK formal |
+| P03 | Supabase Auth, dev/teste isolados, migrations iniciais profiles/workspaces/members/groups/grants, RLS e testes negativos | P02/D01 | dois ambientes isolados, usuário sem grant negado, revogação efetiva via API; sem usar produção ou criar projeto pago sem aprovação |
+| P04 | Integrar T01–T06: sessão, cadastro/login/recuperação, seleção/criação de ambiente e convites | P03 | estados de sessão, troca de ambiente sem vazamento/cache cruzado; erros e expiração; integração real em dev, sem secrets no APK |
+| P05 | T39/T40 administração, T42 configurações, shell do dashboard T07 sem métricas inventadas e controle de menus | P04 | grupos, ler/escrever/comentar, acesso direto/herdado, revogação e trilha de concessões; perfil, logout e preferências; tests positivos e negativos |
+ 
+### 0.2.0 — Núcleo financeiro (P06–P09)
+| ID | Escopo | Dependência | Gate |
+|---|---|---|---|
+| P06 | contas T18/T19/T20; categorias e versões T27/T28; decidir cartão/investimento e competência primeiro | P05/D03/04/08 | saldo inicial e data-base, categoria inativa preservada, vigências sem sobreposição, contas autorizadas exclusivamente |
+| P07 | lançamentos avulsos T08/T09/T10/T11, tipo e filtros, CRUD e status | P06 | entradas/saídas/transferências válidas, prevista não muda saldo; filtros combináveis, detalhe e retorno preservado; escrita protegida |
+| P08 | liquidação, reversão, cancelamento T12/T13; movimentos de saldo, transferências atômicas, idempotência | P07/D05 | operação repetida não duplica, pagamento parcial se aprovado, estorno reverso, centavos exatos e data efetiva; conta origem/destino protegidas |
+| P09 | auditoria financeira T41, extrato integrado, comentários de lançamentos e histórico T11 | P08 | before/after sem segredos, comentários sem direito de editar valor; concorrência detectada; totais e extrato reconciliados; regressão 0.1/0.2 |
+
+### 0.3.0 — Recorrências e planejamento (P10–P12)
+| ID | Escopo | Dependência | Gate |
+|---|---|---|---|
+| P10 | modelar série/versões/ocorrências, agendador idempotente e T14/T15 | P09/D06/07 | diária, semanal, mensal, anual e N unidades; término por quantidade/data/indefinido; âncora fim de mês e diferenciação previsto/efetivo |
+| P11 | parcelamentos e detalhe da série T16; edição ocorrência/futuras, pausar/encerrar e resolver futuros pendentes | P10 | soma de centavos exata, parcelas pagas/parciais/vencidas/restantes, término previsto, histórico pago imutável e sem informações ocultas |
+| P12 | calendário T17, projeções materializadas e virtuais, filtros por mês/situação | P11 | navegar para movimentos, filtrar com permissões, não duplicar previsão ou incluir caixa inexistente, cenários de fim de mês e mudança de regra |
+
+### 0.4.0 — Dashboard e relatórios (P13–P14)
+| ID | Escopo | Dependência | Gate |
+|---|---|---|---|
+| P13 | relatórios T21/T22/T23/T24/T25: DRE gerencial, despesas, fluxo caixa, pagar/receber | P12 | competência/caixa separados, realizado/previsto, transferências fora da DRE consolidada, filtros combináveis e drill-down coerentes com extrato |
+| P14 | patrimônio/projeções T26, dashboard T07 com dados reais do ambiente dev e indicadores clicáveis | P13/D08 | totais apenas do escopo permitido, saldos financeiros reconciliados, sem misturar ganho de mercado não registrado, regressão dos relatórios e séries |
+
+### 0.5.0 — Atas e colaboração (P15–P16)
+| ID | Escopo | Dependência | Gate |
+|---|---|---|---|
+| P15 | temas, atas T29/T30/T31, participantes e vínculos de contas/movimentos | P14/D09 | rascunho/registro, tema/histórico, vincular apenas objetos autorizados |
+| P16 | T32 revisões, comentários e histórico, retificação, acesso a atas e busca | P15 | publicar versão imutável; comentário não altera decisão; link e trilha não revelam entidade privada |
+
+### 0.6.0 — Automações (P17–P21)
+| ID | Escopo | Dependência | Gate |
+|---|---|---|---|
+| P17 | schema capture_sources/events/candidates, consentimento, T37 e parser local para fontes financeiras autorizadas | P16/D10 | amostras sintéticas versionadas; descartar pessoal/OTP; dados mínimos, sem capturar por padrão ou compartilhar inbox privada |
+| P18 | T33/T34 triagem privada, sugestão, correção, vínculo/novo/ignorar, estados e conciliação | P17 | classificação incompleta não afeta caixa, conta/categoria validadas, possível duplicata não é prova; mesmos valor/data legítimos não excluídos |
+| P19 | T35/T36 motor de regras DE-PARA, priority/vigência/versionamento, teste seco, histórico e reprocessamento explícito | P18 | regra em conflito exige revisão; autorização vigente; histórico não reescrito; automático só com campos inequívocos e opção habilitada |
+| P20 | integrar listener nativo de notificações financeiras, persistência idempotente e avaliar SMS nas condições autorizadas | P19 | testes com fixtures, flags de permissão/revogação, sem burlar restrições SMS; capacidade SMS física/loja fica condicional a viabilidade e aceite; sem promessa universal |
+| P21 | alertas próprios T38, preferências, vencimento, captura pendente, falha e encerramento de parcela | P20 | autorização distinta da captura, sem duplicata/spam, tela bloqueada privada, deep-link respeita acesso; SMS/push condicionado às capacidades escolhidas |
+
+### 0.7.0 — Integração, build e homologação (P22–P25)
+| ID | Escopo | Dependência | Gate |
+|---|---|---|---|
+| P22 | integração cumulativa, matriz de testes, RLS/views/RPC, concorrência, auditoria, backup/restore em dev, revisão de segurança | P21 | regressão dos módulos, permissões diretas/herdadas, dados sintéticos restauráveis; corrigir bloqueios críticos; decisões pendentes resolvidas ou exclusões explicitamente aprovadas |
+| P23 | preparar release candidata, pipeline, configuração de ambiente, assinatura e versão; executar build formal Codemagic após gates de implementação | P22/D11 | testes e lint registrados, APK autêntico, SHA-256, commit, logs, versão e ambiente de teste; se falhar corrigir e repetir, não declarar sucesso/fornecer APK inexistente |
+| P24 | instalar APK no telefone do usuário, homologação manual com dados fictícios e cenários de captura permitida | P23 | usuário executa roteiro e informa resultado, modelo/Android e defeitos; não alegar teste físico remoto; validar notificações/revogação e SMS se viável |
+| P25 | corrigir erros/UX encontrados, repetir regressão, recompilar e repetir cenários no telefone | P24 | defeitos críticos/altos corrigidos, documentação, evidências e aceite explícito. Pode repetir P25 conforme necessário |
+
+### 1.0.0 — Release (P26)
+| ID | Escopo | Dependência | Gate |
+|---|---|---|---|
+| P26 | consolidar versão estável, documentação, APK assinado confiável/canal escolhido e plano de uso com dados reais | P25 | aprovação explícita do usuário, todos os gates obrigatórios e testes físicos aplicáveis concluídos, backup/restore e política de privacidade; nunca rotular estável se funcionalidade obrigatória falhou |
+
+## Controle da execução
+| Marco | Prompts | Estado | Próximo |
+|---|---|---|---|
+| 0.0.5 | plano | Documentado | P01 |
+| 0.1.0 | P01–P05 | Planejado | P01 |
+| 0.2.0 | P06–P09 | Planejado | — |
+| 0.3.0 | P10–P12 | Planejado | — |
+| 0.4.0 | P13–P14 | Planejado | — |
+| 0.5.0 | P15–P16 | Planejado | — |
+| 0.6.0 | P17–P21 | Planejado | — |
+| 0.7.0 | P22–P25 | Planejado | — |
+| 1.0.0 | P26 | Planejado | — |
+
+Cada entrega atualiza [BACKLOG](../BACKLOG.md), [CHANGELOG](../CHANGELOG.md), README/centrais se houver mudanças, documentação afetada e [VALIDATION](VALIDATION.md) com evidências. Registrar estado: planejado, em execução, implementado (sem prova automática), verificado (nome/ambiente de teste), compilado (commit/artefato), homologado (resultado do usuário), bloqueado (motivo/próxima ação). Não converter unidade em concluída sem evidência exigida. Se decisão tem impacto financeiro/privacidade, não presumir aprovação; trabalhar módulo independente em caso de bloqueio, registrando mudança de ordem.
+
+## Homologação no telefone — roteiro de aceitação
+Usar build de teste, ambiente isolado, duas identidades de teste controladas pelo titular e dados sintéticos. Registrar versão, commit, APK/SHA-256, modelo/Android, data e resultados. Testes:
+1. Instalação, abertura, sessão expirada, Login/cadastro/recuperação, troca de ambiente e logout.
+2. Criar ambientes pessoal/familiar/empresarial com mesmos recursos; usuários/grupos, conceder/revogar leitura/escrita/comentário, confirmar que acesso direto API não revela conta restrita (testes CI complementares).
+3. Cadastrar contas com saldo conhecido, categoria versionada, receitas, saídas e transferência; realizar pagamento parcial/estorno quando aprovado; verificar saldo e DRE.
+4. Criar parcela com centavos, recorrência 31/jan, mudança de valor apenas futura, série sem fim e finita; conferir próxima data, total/restante, calendário, encerramento e edição.
+5. Filtrar mês/ano/status/conta/categoria, navegar entre dashboard, extrato, DRE/fluxo e detalhes; reconciliação de totais.
+6. Criar ata, vincular movimento, comentar, retificar e consultar auditoria; testar acesso restrito.
+7. Autorizar fonte própria de teste, capturar evento financeiro autorizado, categorizar/conciliar, criar/testar regra, testar duplicata, conflito e revogação; simular ausência de fonte e caso SMS inviável; nunca utilizar OTP real.
+8. Alertas, privacidade na tela bloqueada, retomada após fechar aplicativo, indisponibilidade/reconexão, tema claro/escuro e uso com teclado/voltar.
+9. Verificar logs sem dados pessoais e evidências de teste/backup/restore, duplicação de toque, falhas parciais e atualização/migração quando aplicável.
+10. Listar erros com passos, esperado, observado e captura sanitizada; corrigir e repetir. Homologação só pelo usuário no aparelho, não por captura do navegador.
+
+## Próximo prompt sugerido
+"Inicie P01 da GestaMax conforme docs/EXECUTION_PLAN.md. Defina o design system, crie a fundação do frontend HTML/CSS/JS responsivo e navegável com dados fictícios claramente identificados, sem integrar Supabase ou compilar APK ainda. Atualize os documentos e registre testes e commit."
+
+Antes de P03 será necessário definir o projeto Supabase de desenvolvimento/teste (já existente ou novo, sem custo assumido) e autorizar a conexão quando necessário. Não solicitar segredos por chat. Antes de P23, confirmar acesso Codemagic e modo de distribuição, ambiente de teste e assinatura. Necessidade de decisões adicionais não implica bloqueio de P01 sobre tecnologia já decidida, exceto D02: propor identidade e obter aceite para congelar o design.
