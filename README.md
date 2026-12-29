@@ -1,6 +1,6 @@
 # GestaMax — Gerenciador financeiro
 
-**Fase 0.0.2 — revisão de requisitos e modelagem para validação (29/12/2026).**
+**Fase 0.0.3 — arquitetura de telas e navegação proposta (29/12/2026).**
 Nenhum aplicativo, banco de dados, migration ou build foi implementado nesta fase.
 
 Repositório oficial: https://github.com/ChristopherNicolasSMM/GestaMax.git
@@ -327,4 +327,4 @@ Escopo de captura inicial é privado ao titular, não ao administrador do ambien
 - Avisos configuráveis, sem conteúdo sensível na tela bloqueada, sem repetição excessiva, testar restrições Android/instalador/Google Play antes de habilitar SMS.
 
 ## 16. Próxima fase — conceito de telas
-No próximo ciclo elaborar arquitetura de informação, mapa de navegação, finalidade e conteúdo de cada tela, ações, filtros, estados vazios/erro/carregamento, permissões, jornada e interações; sem construir telas ou código ainda. Incluir dashboard, ambientes, contas, lançamentos, detalhes da série, calendário, relatórios/DRE, atas, categorias, usuários/grupos, notificações, caixa de categorização, regras DE-PARA e configurações de captura/privacidade.
+Arquitetura de informação proposta em [docs/SCREENS.md](docs/SCREENS.md): 42 conceitos de telas e estados (incluindo formulários, abas e diálogos), hierarquia de menus, rotas conceituais, campos, permissões, fluxos e critérios transversais. Próxima fase: aprovar relação de telas, decidir pendências e elaborar identidade visual/wireframes; sem construir telas ou código ainda. Incluir dashboard, ambientes, contas, lançamentos, detalhes da série, calendário, relatórios/DRE, atas, categorias, usuários/grupos, notificações, caixa de categorização, regras DE-PARA e configurações de captura/privacidade.
