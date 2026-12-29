@@ -1,0 +1,15 @@
+# Android / desenvolvimento local
+.gradle/
+**/build/
+android/local.properties
+*.jks
+*.keystore
+*.apk
+*.aab
+.env
+.env.*
+!.env.example
+node_modules/
+.docs-tools/
+test-results/
+*.log

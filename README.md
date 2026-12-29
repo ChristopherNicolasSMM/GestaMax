@@ -3,9 +3,9 @@
 </p>
 <p align="center"><strong>Organize suas finanças. Planeje compromissos. Decida em conjunto.</strong></p>
 <p align="center">
-  <img alt="Fundação 0.1.0-dev.P01" src="https://img.shields.io/badge/frontend-P01-0D9488">
-  <img alt="Android planejado" src="https://img.shields.io/badge/Android-planejado-3DDC84">
-  <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-planejado-7F52FF">
+  <img alt="Fundação 0.1.0-dev.P02" src="https://img.shields.io/badge/fundação-P02-0D9488">
+  <img alt="Android fontes" src="https://img.shields.io/badge/Android-fontes-3DDC84">
+  <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-fontes-7F52FF">
   <img alt="Supabase PostgreSQL" src="https://img.shields.io/badge/Supabase-PostgreSQL-3ECF8E">
   <img alt="Estado protótipo" src="https://img.shields.io/badge/estado-demo-F59E0B">
 </p>
@@ -23,7 +23,7 @@
 
 **GestaMax** é um gerenciador financeiro colaborativo planejado para uso pessoal, familiar e empresarial. A proposta une contas, receitas, despesas, transferências, recorrências, DRE gerencial, decisões registradas e automação financeira, respeitando permissões individuais e por grupos.
 
-> **Estado da entrega — v0.1.0-dev.P01:** fundação frontend de demonstração implementada, com design system provisório, navegação, temas e dados sintéticos. Testes JS e HTTP passaram; teste visual/interativo em Chromium está pendente por ausência do executável. Não há Supabase, estrutura Android, pipeline ou APK.
+> **Estado da entrega — v0.1.0-dev.P02:** frontend demonstrativo e fundação Android Kotlin/Gradle/WebView local implementados, bridge v1 restrita e configuração Codemagic manual sem APK. Testes JS 19/19, estrutura estática 4/4, HTTP 14/14. Chromium indisponível (download bloqueado), SDK Android ausente e build/lint/JUnit nativos não executados. Identidade provisória (D02); sem Supabase, APK ou homologação.
 
 ## Por que usar
 
@@ -70,20 +70,21 @@ Para explorar o protótipo, execute na raiz (requer Python 3; não abra por `fil
 ```bash
 python3 -m http.server 8080 --directory frontend
 # Abra http://localhost:8080
-node --test tests/frontend/model.test.mjs
+bash tools/prepare-frontend.sh
+python3 tests/android/verify-foundation.py
 ```
 
 Escolha **Acessar demonstração**, entre com o perfil fictício e selecione um ambiente. Não cadastre dados reais. Para conhecer os requisitos, leia a [Central de documentação](docs/README.md), [Requisitos](docs/REQUIREMENTS.md) e [Backlog](BACKLOG.md).
 
-### Compilação Android planejada
+### Fundação Android (P02)
 
-A estratégia seguirá o padrão do [TermoIO](https://github.com/ChristopherNicolasSMM/TermoIO), adaptado a uma aplicação financeira. O [Codemagic](https://codemagic.io/) será usado após a implementação da estrutura inicial.
+A fundação segue o padrão do [TermoIO](https://github.com/ChristopherNicolasSMM/TermoIO), adaptado para uma aplicação financeira offline de demonstração. O `codemagic.yaml` está versionado, sem disparo automático. Em máquina com SDK Android e JDK 17, `bash tools/check-android.sh` executará testes unitários e lint, sem assemble, APK ou publicação.
 
-| Workflow proposto | Artefatos |
+| Workflow | Artefatos |
 |---|---|
-| gestamax-android | APK, testes JS/Kotlin, lint e SHA-256 |
-| gestamax-db | Testes de migrations e RLS em ambiente isolado |
-| gestamax-docs | Capturas reais e manifesto de evidências |
+| gestamax-android-check | Regressão JS, testes Kotlin, lint; sem APK |
+| gestamax-db (futuro P03) | Testes de migrations e RLS em ambiente isolado |
+| gestamax-docs-check | Teste interativo Chromium, capturas reais e manifesto se executado |
 
 [Compilação](docs/BUILD.md) · [Instalação](docs/INSTALLATION.md) · [Validação](docs/VALIDATION.md)
 
@@ -111,10 +112,10 @@ flowchart LR
 | Requisitos, MER/DER, casos de uso e fluxos | Documentados |
 | Conceito de telas e navegação | Documentado |
 | Identidade final, design system e protótipo | P01 implementado; identidade e gate visual pendentes |
-| Android/Kotlin, frontend e Supabase | Frontend demo implementado; Android/Supabase planejados |
+| Android/Kotlin, frontend e Supabase | Frontend e fontes Android implementados; Supabase planejado |
 | Gestão financeira, relatórios e governança | Planejados |
 | Captura, categorização e DE-PARA | Planejados; SMS condicionado à viabilidade |
-| Build, testes e homologação | JS 12/12, HTTP 13/13; navegador pendente; Android/build não realizados |
+| Build, testes e homologação | JS 19/19, estrutura 4/4, HTTP 14/14; navegador e SDK ausentes; CI não disparada |
 
 ## Tecnologias
 
@@ -129,7 +130,7 @@ flowchart LR
 | Build | Gradle, JDK, Codemagic |
 | Versionamento | GitHub |
 
-Baseline de versões encontrado no TermoIO em [Build](docs/BUILD.md); compatibilidade será revista antes de programar.
+Versões P02 e justificativas em [Build](docs/BUILD.md); compatibilidade técnica ainda depende da execução Gradle, e target/assinatura serão revistos antes de distribuição.
 
 ## Estrutura do projeto
 
@@ -140,11 +141,14 @@ GestaMax/
 ├── BACKLOG.md               # Marcos, decisões e gates
 ├── CHANGELOG.md             # Histórico
 ├── frontend/                # HTML/CSS/JS puro, assets locais
-├── tests/frontend/          # Regressão JS e teste opcional de navegador
+├── android/                 # Kotlin, Gradle, WebView e JUnit
+├── tools/                   # Preparação e verificação sem APK
+├── tests/                   # Regressão frontend e estrutura Android
+├── codemagic.yaml            # Workflows manuais de validação
 └── docs/                    # Central técnica, requisitos, telas e manuais
 ```
 
-Estrutura futura, ainda não criada: `android/`, `supabase/migrations/`, `supabase/tests/`, `tools/`, `codemagic.yaml`.
+Estrutura futura: `supabase/migrations/`, `supabase/tests/`.
 
 ## Documentação e desenvolvimento
 
@@ -169,4 +173,4 @@ A contribuição deverá distinguir dados simulados de reais, preservar históri
   Android • Kotlin • Supabase • Codemagic
 </p>
 
-**Próximo passo:** validar visualmente o P01 e confirmar D02 (marca/tokens); então [P02 — Android Kotlin/WebView e preparação Codemagic](docs/EXECUTION_PLAN.md). [Design system](docs/DESIGN_SYSTEM.md). O plano P01–P26 define implementação por incrementos, validações e build final no Codemagic seguido de homologação no telefone do usuário.
+**Próximo passo:** fechar pendências visuais P01/D02 e execução nativa P02 em ambiente adequado; então [P03 — Supabase Auth, migrations e RLS em dev/teste](docs/EXECUTION_PLAN.md), mediante definição D01 e ambiente autorizado. [Contrato da bridge](docs/NATIVE_BRIDGE.md).

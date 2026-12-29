@@ -1,28 +1,61 @@
-# Compilação e artefatos
+# Compilação e artefatos — GestaMax
 
-[Central de documentação](README.md) · [Projeto](../README.md)
+[Documentação](README.md) · [Projeto](../README.md) · [Validação](VALIDATION.md)
 
-> v0.1.0-dev.P01 · 29/12/2026. Frontend local disponível; build Android e pipeline planejados.
+> v0.1.0-dev.P02: fontes Android, scripts e configuração Codemagic versionados. Não compilado, nenhum APK/AAB, nenhum workflow disparado, nenhum Supabase.
 
-## Estado atual
-Existem fontes frontend/ e tests/frontend/. Não existem fontes Android, migrations ou codemagic.yaml. Não há APK para instalar. Para explorar o frontend: `python3 -m http.server 8080 --directory frontend`; abra `http://localhost:8080`. Ver [Design system](DESIGN_SYSTEM.md) e [Validação](VALIDATION.md). As rotinas Android abaixo ainda são propostas.
+## Baseline em relação ao TermoIO
 
-## Referência TermoIO
-Kotlin 2.0.21, AGP 8.7.3, Gradle 8.9, JDK 17, compileSdk 35, minSdk 26, targetSdk 34 eram as versões encontradas na referência. São baseline para avaliação, não versões confirmadas da GestaMax. Validar compatibilidade, requisitos de distribuição e versões antes de fixar build.
+| Parâmetro | GestaMax P02 | Referência TermoIO |
+|---|---|---|
+| Namespace / applicationId | io.gestamax.app (provisório) | io.termoio.app |
+| Kotlin | 2.2.21 | 2.0.21 |
+| AGP | 8.7.3 | 8.7.3 |
+| Gradle | 8.9 | 8.9 |
+| JDK | 17 | 17 |
+| SDK compile / min / target | 35 / 26 / 34 | 35 / 26 / 34 |
+| AndroidX WebKit | 1.12.1 | 1.12.1 |
+| JUnit | 4.13.2 | 4.13.2 |
 
-## Codemagic (proposto)
-| Workflow | Etapas / artefatos |
-|---|---|
-| gestamax-android | Preparar frontend, regressão JS, SDK, JUnit, lint, assembleDebug, APK e SHA256SUMS.txt |
-| gestamax-db | Testes migrations e RLS em ambiente isolado, relatório SQL |
-| gestamax-docs | Capturas reais do frontend, manifesto e galeria, sem dados pessoais |
+Kotlin foi atualizado em relação à referência para faixa oficialmente suportada pelo AGP 8.7.3 e Gradle 8.9; não é alegação de compilação. O alvo 34 replica a distribuição privada de teste TermoIO, evitando adotar exigências de interface Android 15 antes de validação. Não é suficiente para submissão atual de novo app ao Google Play (API 36); revisar SDK, distribuição, segurança, assinatura e dependências no P23/D11. Android 8+ é requisito configurado, não compatibilidade homologada.
 
-Criar codemagic.yaml na raiz na fundação, sem disparar build distribuível formal antes do P23 conforme [plano de execução](EXECUTION_PLAN.md), fixar versões e checksums, usar build manual inicialmente e revisar franquia/custos antes de aumentar automação. Release assinado depende de keystore protegida e gate de segurança. Não versionar segredo de Supabase ou assinatura. Publicação do APK debug não significa homologação.
+Fontes oficiais consultadas em 29/12/2026: [AGP/Gradle](https://developer.android.com/build/releases/about-agp), [JDK](https://developer.android.com/build/jdks), [Kotlin](https://kotlinlang.org/docs/gradle-configure-project.html), [WebKit](https://developer.android.com/jetpack/androidx/releases/webkit), [target Google Play](https://developer.android.com/google/play/requirements/target-sdk), [Codemagic](https://docs.codemagic.io/yaml/building-a-native-android-app/), [checksums Gradle](https://gradle.org/release-checksums/).
 
-## Etapas previstas de execução
-1. Aprovar arquitetura de módulos e telas; definir namespace e SDK.
-2. Criar estrutura Android/WebView, frontend HTML/CSS/JS puro, bridge e testes; preparar ambiente Supabase de desenvolvimento isolado.
-3. Configurar scripts e pipeline, validar testes localmente e no CI, registrar resultados e relatório técnico; executar build distribuível somente após integração e gate P23, salvo autorização expressa.
-4. Registrar instalação e experiência real, corrigir falhas, repetir testes.
+## Execução local de verificações (sem APK)
 
-[Documentação Android nativo no Codemagic](https://docs.codemagic.io/yaml/building-a-native-android-app/) · [Validação](VALIDATION.md)
+Na raiz, Node e Python 3:
+
+```bash
+bash tools/prepare-frontend.sh
+python3 tests/android/verify-foundation.py
+python3 -m http.server 8080 --directory frontend
+```
+
+Para Android: instalar JDK 17, Android SDK platform 35 e build-tools 34.0.0 (ou sdkmanager e licenças aceitas); definir JAVA_HOME/PATH e ANDROID_SDK_ROOT. Executar:
+
+```bash
+bash tools/check-android.sh
+```
+
+O script prepara SDK, valida JDK, obtém Gradle 8.9 via HTTPS e compara SHA-256 fixo publicado no site Gradle (não baixa checksum junto com distribuição), extrai temporariamente e roda :app:testDebugUnitTest e :app:lintDebug. Nenhum assemble/bundle/install/publicação. Não há wrapper JAR no repositório, seguindo bootstrap TermoIO. É possível indicar ZIP local já obtido via GESTAMAX_GRADLE_ZIP (ainda verificado). SDK local ignorado no Git. A fonte frontend é empacotada diretamente por sourceSets, com verificação de lista de assets no preBuild.
+
+## Codemagic (configuração P02)
+
+| Workflow | Execução | Artefatos |
+|---|---|---|
+| gestamax-android-check | Manual, Java 17; JS, verificação estática, JUnit e lint | Relatórios testes e lint, não APK/AAB |
+| gestamax-docs-check | Manual; Playwright Chromium, regressão e capturas | Log e screenshots reais com manifesto se bem-sucedido |
+| gestamax-db | Futuro P03 | Testes RLS/migrations isolados |
+| gestamax-android distribuível | Futuro P23 | APK, SHA256, testes e evidências |
+
+O arquivo `codemagic.yaml` não contém triggering, assinatura ou publicação. O serviço não foi acionado ou conectado nesta entrega. Confirmar acesso, franquia e custos antes de iniciar workflow; não usar produção. Primeiro build formal depois das funcionalidades e gate P23, salvo autorização expressa. Ver [roteiro](EXECUTION_PLAN.md). O teste local foi interrompido por ausência de SDK; não considerar a compilação confirmada.
+
+## Capturas
+
+Em ambiente com Chromium/Playwright já instalados, executar:
+
+```bash
+GESTAMAX_SCREENSHOTS=test-results/screenshots GESTAMAX_COMMIT=$(git rev-parse HEAD) node tests/frontend/browser-smoke.cjs
+```
+
+Disponibilizar Playwright via NODE_PATH se instalado fora do repositório; não é dependência de runtime. Capturas são evidência do navegador, não da instalação Android; revisar temas e responsividade para D02.

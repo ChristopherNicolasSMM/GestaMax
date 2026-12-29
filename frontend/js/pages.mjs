@@ -88,6 +88,7 @@ export function morePage(state){
 export function profilePage(state){
   return back('/more')+pageTitle('Meu perfil','Perfil local de demonstração')+
   card('Identidade','<div class="row-link"><span class="tile-icon">'+icon('user')+'</span><span class="item-main"><strong>Usuário demo</strong><small>Nenhuma conta real vinculada</small></span></div>')+
+  card('Execução','<p>'+esc(state.nativeInfo?'Android · '+state.nativeInfo.version+' · bridge v1 (demo)':'Demonstração local · bridge não confirmada')+'</p>')+
   card('Aparência',themeButtons(state))+
   card('Sessão',notice('A sessão é local e descartada ao recarregar. Apenas a preferência de tema pode ser mantida neste navegador.')+'<div class="form-actions">'+action('logout','Sair da demonstração','btn','logout')+'</div>');
 }

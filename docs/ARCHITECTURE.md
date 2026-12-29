@@ -27,7 +27,15 @@ Referências: https://supabase.com/docs/guides/database/postgres/row-level-secur
 
 ## Fundação frontend P01 (implementada)
 
-HTML estático, módulos ES nativos e CSS por tokens/componentes/layout; caminhos relativos, sem CDN ou bundler. `app.mjs` coordena rotas hash, eventos e renderização; `store.mjs` contém apenas estado temporário e preferências de demonstração; `fixtures.mjs` fornece dados imutáveis; `model.mjs` concentra cálculos puros em centavos; `ui.mjs` define componentes e escape HTML; `pages.mjs` reúne as telas. O único armazenamento persistente é a preferência de tema. CSP bloqueia conexões externas; guardas locais evitam navegação indevida na demo, não constituem segurança ou RLS. P02 deverá encapsular a origem WebView e definir contrato de bridge, mantendo as páginas separadas da futura autoridade financeira. Consulte [Design system](DESIGN_SYSTEM.md).
+HTML estático, módulos ES nativos e CSS por tokens/componentes/layout; caminhos relativos, sem CDN ou bundler. `app.mjs` coordena rotas hash, eventos e renderização; `store.mjs` contém apenas estado temporário e preferências de demonstração; `fixtures.mjs` fornece dados imutáveis; `model.mjs` concentra cálculos puros em centavos; `ui.mjs` define componentes e escape HTML; `pages.mjs` reúne as telas. O único armazenamento persistente é a preferência de tema. CSP bloqueia conexões externas; guardas locais evitam navegação indevida na demo, não constituem segurança ou RLS. P02 encapsula a origem WebView e define contrato de bridge, mantendo as páginas separadas da futura autoridade financeira. Consulte [Design system](DESIGN_SYSTEM.md).
+
+## Fundação Android P02 (fontes implementadas)
+
+- Namespace/applicationId provisório `io.gestamax.app`; Kotlin, Gradle, Android WebView, sem dependência remota de frontend. O mesmo diretório frontend/ é fonte de assets, sem cópia divergente.
+- WebViewAssetLoader em HTTPS reservado, lista fechada de assets, sem navegação externa, sem acesso a arquivos/content, rede ou permissões do sistema. MIME JS explícito para .mjs, bloqueio de frames e ausência de fallback de rede.
+- Cliente `native.mjs` opcional; recebe informações públicas da aplicação e sincroniza tema das barras do Android. Nenhum token ou dado financeiro atravessa a bridge no P02.
+- Bridge por WebMessageListener disponível somente em origem e frame confiáveis; valida envelope e parâmetros, não expõe interface genérica. Veja [Contrato e limites](NATIVE_BRIDGE.md).
+- P02 não comprova execução nativa: SDK ausente no executor, JUnit/lint pendentes. A UI e o design system permanecem provisórios.
 
 ## Limites e dependências
 - Interface local, empacotada no Android; Supabase é autoridade financeira. Kotlin intermedeia autenticação e operações do frontend por bridge restrita; nenhum segredo privilegiado no cliente.

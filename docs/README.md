@@ -2,7 +2,7 @@
 
 [Voltar ao README](../README.md) · [Backlog](../BACKLOG.md) · [Changelog](../CHANGELOG.md)
 
-> v0.1.0-dev.P01. Frontend demonstrativo implementado; sem banco, aplicativo Android ou APK.
+> v0.1.0-dev.P02. Fontes Android e frontend demonstrativo disponíveis; sem execução nativa comprovada, Supabase ou APK.
 
 ## Manual e experiência
 - [Instalação e atualização](INSTALLATION.md)
@@ -19,6 +19,7 @@
 - [Casos de uso](USE_CASES.md)
 - [Captura, conciliação e DE-PARA](AUTOMATION.md)
 - [Segurança, permissões e privacidade](SECURITY.md)
+- [Bridge nativa e política de origem (P02)](NATIVE_BRIDGE.md)
 - [Compilação e artefatos](BUILD.md)
 - [Validação e evidências](VALIDATION.md)
 

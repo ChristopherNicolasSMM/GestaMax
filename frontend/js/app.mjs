@@ -3,6 +3,7 @@ import {guardRoute} from './router.mjs';
 import {shiftMonth} from './model.mjs';
 import {pageTitle,empty,link} from './ui.mjs';
 import * as pages from './pages.mjs';
+import {createNativeClient} from './native.mjs';
 
 const app=document.querySelector('#app'),live=document.querySelector('#live-region');
 const media=matchMedia('(prefers-color-scheme: dark)');
@@ -10,10 +11,28 @@ let preference='system';
 try { preference=localStorage.getItem('gestamax.theme')||'system'; } catch { /* A preferência também funciona sem armazenamento. */ }
 const store=createStore(preference);
 let activePath=null;
+const native=createNativeClient(globalThis.GestaMaxNative);
+let nativeTheme=null;
+let nativeInfo=null;
+// Se o WebView não suportar o listener, a interface continua funcionando como demonstração local.
+async function discoverNative(){
+  if(!native.available)return;
+  for(let attempt=0;attempt<2;attempt++){
+    try{
+      const info=await native.request('app.info');
+      if(info.platform==='android'&&info.mode==='demo'&&info.bridgeVersion===1&&typeof info.version==='string'){
+        nativeInfo=info;nativeTheme=null;render();
+      }
+      return;
+    }catch{ /* Tenta novamente se o documento local ainda não havia sido confirmado. */ }
+  }
+}
+window.addEventListener('load',discoverNative,{once:true});
 function applyTheme(){
   const theme=resolvedTheme(store.get().theme,media.matches);
   document.documentElement.dataset.theme=theme;
   document.querySelector('meta[name="theme-color"]').content=theme==='dark'?'#101c25':'#115e59';
+  if(native.available&&nativeTheme!==theme){nativeTheme=theme;native.request('appearance.set',{theme}).catch(()=>{});}
 }
 function navigate(path,{replace=false}={}){
   if(location.hash==='#'+path){render();return;}
@@ -38,7 +57,7 @@ function render(){
         case '/accounts':page=pages.accountsPage(state);break;
         case '/reports':case '/reports/dre':case '/reports/categories':case '/reports/cashflow':page=pages.reportsPage(route,state);break;
         case '/more':page=pages.morePage(state);break;
-        case '/profile':page=pages.profilePage(state);break;
+        case '/profile':page=pages.profilePage({...state,nativeInfo});break;
         case '/alerts':page=pages.alertsPage();break;
         case '/inbox':page=pages.inboxPage(state);break;
         case '/preview':page=pages.previewPage(raw);break;

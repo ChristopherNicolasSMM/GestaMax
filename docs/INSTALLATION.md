@@ -2,10 +2,10 @@
 
 [Central de documentação](README.md) · [Projeto](../README.md)
 
-> Nenhum APK disponível nesta fase documental.
+> Nenhum APK disponível. P02 contém fontes Android, sem compilação/instalação.
 
 ## Situação
-A instalação será detalhada após o primeiro APK verificável. Não há links de download nem build operacional neste momento.
+A instalação será detalhada após o primeiro APK verificável. Não há links de download nem build verificado neste momento. O frontend demonstrativo pode ser aberto localmente por servidor HTTP conforme [README](../README.md).
 
 ## Procedimento futuro
 - Obter o artefato da execução Codemagic/release oficial, identificar versão, commit e checksum SHA-256; verificar integridade e origem.

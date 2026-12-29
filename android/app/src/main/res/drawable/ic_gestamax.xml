@@ -1,0 +1,8 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp"
+    android:viewportWidth="48" android:viewportHeight="48">
+    <!-- Mesmo símbolo da marca provisória frontend/assets/mark.svg. -->
+    <path android:fillColor="#115E59" android:pathData="M12,0L36,0Q48,0 48,12L48,36Q48,48 36,48L12,48Q0,48 0,36L0,12Q0,0 12,0Z"/>
+    <path android:strokeColor="#CCFBF1" android:strokeWidth="3" android:strokeLineCap="round"
+        android:strokeLineJoin="round" android:fillColor="#00000000"
+        android:pathData="M10,34L38,34 M13,29L21,20L27,25L37,13 M30,13L37,13L37,20"/>
+</vector>

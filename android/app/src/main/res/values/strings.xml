@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">GestaMax</string>
+    <string name="local_error">Não foi possível abrir a interface local da GestaMax. Nenhum dado financeiro foi salvo.</string>
+    <string name="retry">Tentar novamente</string>
+</resources>

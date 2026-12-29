@@ -1,0 +1,58 @@
+# Fundação Android e contrato da bridge — P02
+
+[Documentação](README.md) · [Build](BUILD.md) · [Segurança](SECURITY.md) · [Validação](VALIDATION.md)
+
+> Implementado nas fontes, com teste cliente JS e verificações estáticas; JUnit/lint e integração WebView real não executados. Modo offline de demonstração. Nenhum dado real, Supabase ou APK.
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+    F[frontend/ assets únicos] --> W[WebViewAssetLoader HTTPS local]
+    W --> J[JavaScript: native.mjs]
+    J <-->|JSON v1| B[WebMessageListener]
+    B --> O[LocalOriginPolicy]
+    O --> P[BridgeProtocol]
+    P --> A[app.info / appearance.set]
+    O --> X[Bloquear origem/frame/rota inválida]
+```
+
+- Entry URL: `https://appassets.androidplatform.net/assets/index.html`; rota hash mantém mesma página. `LocalOriginPolicy` limita a origem exata, sem porta explícita, query, userinfo nem caminhos ambíguos, e somente assets enumerados.
+- Gradle empacota **frontend/** diretamente, com lista de arquivos revisada. Recursos não permitidos ou ausentes bloqueados, sem fallback de rede; módulo ES servido como text/javascript.
+- WebView sem file/content, acesso universal, mixed content, novas janelas, depuração ou rede; manifest sem permissões. SSL cancelado; falha da página principal ou renderer aciona erro nativo e tentativa manual. Voltar usa histórico WebView; ciclo de vida destrói a instância. Sessão demo em memória, descartada ao recriar a Activity; tema salvo localmente pelo frontend.
+- Listener registrado via AndroidX `addWebMessageListener` com regra de origem única e conferência adicional de origem, frame principal e URL corrente. Se indisponível, demo continua sem bridge, sem addJavascriptInterface. CSP limita frames e conexões.
+
+## Protocolo v1
+
+Objeto injetado: `GestaMaxNative`. Cliente `createNativeClient` opera opcionalmente no navegador; envia JSON textual, recebe resposta via onmessage e correlaciona id. Limite de 8 requisições pendentes e timeout padrão 1,5 s.
+
+```json
+{"v":1,"id":"p02-1","method":"app.info","params":{}}
+```
+
+```json
+{"v":1,"id":"p02-1","ok":true,"result":{"platform":"android","version":"0.1.0-dev.P02","mode":"demo","bridgeVersion":1}}
+```
+
+```json
+{"v":1,"id":"p02-2","method":"appearance.set","params":{"theme":"dark"}}
+```
+
+```json
+{"v":1,"id":"p02-2","ok":true,"result":{"theme":"dark"}}
+```
+
+| Método permitido | Parâmetros | Efeito |
+|---|---|---|
+| app.info | objeto vazio | versão pública, modo demo e versão contrato |
+| appearance.set | theme light ou dark (resolvido no frontend) | cor das barras Android, sem operação financeira |
+
+O frontend só exibe Android/bridge v1 em Perfil após resposta válida; caso contrário, modo local sem bridge confirmada. Formato de erro: `{"v":1,"id":"p02-2","ok":false,"error":{"code":"INVALID_PARAMS"}}`. ID nulo se não puder ser validado; não reflete payload, stack trace, token ou valor do usuário. Código: INVALID_MESSAGE, INVALID_REQUEST, UNSUPPORTED_VERSION, INVALID_PARAMS, METHOD_NOT_ALLOWED, INTERNAL_ERROR; cliente acrescenta BRIDGE_UNAVAILABLE, BRIDGE_TIMEOUT, BRIDGE_BUSY e BRIDGE_TRANSPORT_ERROR.
+
+Validação: até 4096 bytes UTF-8 e caracteres, profundidade limitada, ID [A-Za-z0-9_-] de 1–64, chaves exigidas, versão inteira, método em allowlist, tipos/parâmetros exatos. Parser org.json pode ser tolerante quanto à sintaxe; a autorização depende do esquema/método, nunca da forma textual. Sem comandos dinâmicos, SQL, intents, navegação arbitrária, segredos, abertura de arquivos ou operações de finanças.
+
+## Evolução
+
+P03 define segurança servidor e migrations, P04 integra sessão real via contrato específico versionado, com credenciais/token não armazenados em localStorage e autorização no servidor. Internet e armazenamento seguro só deverão ser adicionados quando necessários e revisados. A bridge atual não autentica usuário nem implementa RLS. Qualquer método financeiro futuro exige validação, autorização/idempotência e testes negativos; nunca expor repositório ou RPC genérico.
+
+Referências: [WebViewAssetLoader](https://developer.android.com/reference/androidx/webkit/WebViewAssetLoader), [WebViewCompat](https://developer.android.com/reference/androidx/webkit/WebViewCompat), [riscos de acesso a arquivos WebView](https://developer.android.com/privacy-and-security/risks/webview-unsafe-file-inclusion).

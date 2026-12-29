@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-dev.P02 — fundação Android (29/12/2026)
+- Android Kotlin/Gradle, WebViewAssetLoader HTTPS local, lista fechada de assets, MIME explícito para módulos ES, ausência de permissões de rede/arquivos/SMS, navegação restrita e tratamento de falha local.
+- Bridge v1 via WebMessageListener com escopo de origem/frame/página, mensagens limitadas, schemas de parâmetros, respostas correlacionadas e somente app.info/appearance.set; sem fallback inseguro. Cliente JS opcional, perfil mostra execução Android somente após resposta.
+- Scripts Gradle 8.9 com SHA-256 fixado, preparação SDK, verificação frontend/estrutura e Codemagic manual (testes/lint/capturas, nenhum APK/AAB).
+- 19/19 testes JS (inclui contraste dos tokens), 4/4 testes estáticos da fundação, 14/14 HTTP; YAML/XML e sintaxe verificados. 8 casos JUnit escritos, não executados (SDK inexistente, JDK disponível 21 em vez de 17). Chromium ausente, tentativa de download 403; visual e D02 pendentes. Sem Supabase, APK, CI disparada ou homologação.
+
 ## 0.1.0-dev.P01 — fundação frontend (29/12/2026)
 - Design system provisório (verde-petróleo), temas claro/escuro/sistema e layout adaptativo com cinco raízes.
 - Frontend HTML/CSS/JS puro, navegação local, sessão fictícia, ambientes, dashboard, filtros, contas, extratos e relatórios ilustrativos; demais módulos sinalizados como planejados.

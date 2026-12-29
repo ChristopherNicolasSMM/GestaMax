@@ -2,15 +2,15 @@
 
 [Central de documentação](README.md) · [Projeto](../README.md)
 
-> v0.1.0-dev.P01 — testes do frontend demonstrativo executados; sem integração, compilação Android ou homologação.
+> v0.1.0-dev.P02 — fontes Android implementadas e verificações frontend/estáticas executadas. Sem validação nativa, integração, APK ou homologação.
 
 ## Estado
 | Validação | Estado |
 |---|---|
 | Modelagem e inventário de telas | Documentados; aprovação das decisões pendentes |
-| Testes unitários JS/Kotlin | JS: 12/12; Kotlin: não implementado |
+| Testes unitários JS/Kotlin | JS: 19/19; Kotlin: 8 casos escritos, não executados |
 | Testes SQL/RLS | Não implementados |
-| CI e APK | Não configurados / não compilado |
+| CI e APK | YAML manual versionado, não disparado / APK não gerado |
 | Captura em Android real | Não testada |
 | Homologação de usuário | Pendente |
 
@@ -28,6 +28,25 @@ Ambiente executor Linux local, Node v24.24.0, Python 3.12.16; dados exclusivamen
 | Supabase, Android, Codemagic, APK | Fora do escopo, não executados. |
 
 Teste de navegador versionado para 1366×900, 390×844 e 320×640: navegação, overflow, filtros, voltar, tema, ambiente vazio e rota inválida. Em ambiente com Node e navegador, instalar Playwright em diretório de testes descartável ou disponibilizá-lo via NODE_PATH; executar `npx playwright install chromium` nesse ambiente, depois `node tests/frontend/browser-smoke.cjs`. Sem alteração de dependências do app. Revisar visualmente temas, contraste, foco e textos em ambos os layouts para fechar P01/D02. Nenhuma captura fabricada; galeria pendente.
+
+## Evidências P02 — 29/12/2026
+
+Executor Linux; Node 24.24.0, Python 3.12.16, Java 21.0.13; nenhum SDK Android, Gradle ou JDK 17 disponível/confirmado. Dados exclusivamente sintéticos. Evidência referente ao commit desta entrega.
+
+| Verificação | Resultado observado |
+|---|---|
+| `bash tools/prepare-frontend.sh` | **19/19** JS (12 regressão P01, 5 bridge simulada, 2 contraste por tema); sintaxe aprovada. |
+| `python3 tests/android/verify-foundation.py` | **4/4** estáticos: assets/lista Gradle, manifest/XML, restrições WebView e ausência de APK/gatilhos CI. Não substituem execução. |
+| HTTP Python local | **14/14** recursos retornam 200, bytes idênticos; MIME .mjs JavaScript. |
+| YAML PyYAML e `bash -n` (3 scripts) | Sintaxe OK; 2 workflows reconhecidos pelo parser local, não validados no serviço Codemagic. |
+| `node tests/frontend/browser-smoke.cjs` com Playwright do executor | Bloqueado antes da página: executável chromium_headless_shell-1234 ausente. Tentativa `playwright install chromium --only-shell` retornou HTTP 403 pelo ambiente de rede. Sem capturas ou cliques validados. |
+| `bash tools/check-android.sh` | Interrompido antes de baixar/executar Gradle: SDK Android não encontrado em /usr/local/share/android-sdk; JDK disponível 21 (baseline exige 17). |
+| JUnit Kotlin (3 origem + 5 contrato), lint e compilação técnica | **Não executados**. Casos versionados e aguardando SDK/JDK 17. |
+| Codemagic, Supabase, APK/AAB e aparelho real | Não disparado, não integrado, não gerado, não homologado. |
+
+A identidade D02 permanece provisória. Teste de contraste estático inclui 16 pares de texto, 2 de foco e branco/hero por tema; não comprova acessibilidade visual/renderizada. O script de browser agora exporta capturas somente se `GESTAMAX_SCREENSHOTS` for informado, com manifesto identificando origem, viewport e commit. Em ambiente adequado, executar workflow manual `gestamax-docs-check` (se autorizado) ou localmente; revisar captura antes de congelar tokens.
+
+Para o gate P02, executar `bash tools/check-android.sh` em SDK/JDK17 ou workflow manual `gestamax-android-check`, confirmar JUnit, lint e verificar posteriormente a comunicação real em WebView no APK final. Não confundir testes simulados/estáticos com teste de integração nativa. A política e o contrato estão em [NATIVE_BRIDGE](NATIVE_BRIDGE.md).
 
 ## Roteiro de aceite
 Testes de aceite essenciais: isolamento entre ambientes; concessões por conta, grupo e revogação; comentários sem escrita; transferências sem dupla contagem e sem vazamento de contraparte; idempotência e edição recorrente; centavos em parcelas; datas de vigência de categoria; reversão auditada; competência versus caixa; relatórios restritos; atualizações concorrentes sem sobrescrita silenciosa.

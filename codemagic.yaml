@@ -1,0 +1,38 @@
+workflows:
+  gestamax-android-check:
+    name: GestaMax P02 - verificações sem APK
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      java: 17
+    # Manual: sem gatilho push, agendamento, assinatura ou publicação.
+    scripts:
+      - name: Regressão frontend
+        script: |
+          set -eo pipefail
+          bash tools/prepare-frontend.sh | tee frontend-test-report.txt
+          python3 tests/android/verify-foundation.py
+      - name: Testes Android e lint (sem assemble)
+        script: |
+          bash tools/check-android.sh
+    artifacts:
+      - frontend-test-report.txt
+      - android/app/build/reports/**/*
+      - android/app/build/test-results/**/*
+  gestamax-docs-check:
+    name: GestaMax - teste interativo P01
+    instance_type: mac_mini_m2
+    max_build_duration: 15
+    scripts:
+      - name: Preparar Playwright e navegador
+        script: |
+          set -eu
+          npm install --prefix .docs-tools --no-save playwright@1.51.1
+          .docs-tools/node_modules/.bin/playwright install chromium
+      - name: Regressão de navegador
+        script: |
+          set -eo pipefail
+          GESTAMAX_SCREENSHOTS="$PWD/test-results/screenshots" NODE_PATH="$PWD/.docs-tools/node_modules" node tests/frontend/browser-smoke.cjs | tee browser-test-report.txt
+    artifacts:
+      - browser-test-report.txt
+      - test-results/screenshots/**/*
