@@ -29,6 +29,13 @@ class Foundation(unittest.TestCase):
         self.assertEqual(len(app.findall("activity")),1)
         for xml in (APP / "res").rglob("*.xml"): ET.parse(xml)
 
+    def test_api27_navigation_bar_attribute_is_qualified(self):
+        base = (APP / "res/values/styles.xml").read_text()
+        qualified = (APP / "res/values-v27/styles.xml").read_text()
+        self.assertNotIn("windowLightNavigationBar", base)
+        self.assertIn('name="android:windowLightNavigationBar"', qualified)
+        self.assertIn('parent="AppTheme.Base"', qualified)
+
     def test_local_webview_and_no_privileged_interface(self):
         src = (KOTLIN / "MainActivity.kt").read_text()
         for setting in ("allowFileAccess = false","allowContentAccess = false",

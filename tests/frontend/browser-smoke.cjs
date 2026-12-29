@@ -16,7 +16,7 @@ const server=createServer(async(req,res)=>{
  const captures=[];
  try{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-  browser=await chromium.launch({headless:true});
+  browser=await chromium.launch({headless:true,...(process.env.GESTAMAX_CHROMIUM_EXECUTABLE?{executablePath:process.env.GESTAMAX_CHROMIUM_EXECUTABLE}:{})});
   if(captureDir)await mkdir(captureDir,{recursive:true});
   for(const viewport of [{width:1366,height:900},{width:390,height:844},{width:320,height:640}]){
    const page=await browser.newPage({viewport});
@@ -35,6 +35,11 @@ const server=createServer(async(req,res)=>{
     await page.screenshot({path:path.join(captureDir,name),fullPage:true});
     captures.push({file:name,viewport,label});
    };
+   if(viewport.width<=340){
+    const row=page.locator('.entry-link').first();
+    assert.equal(await row.evaluate(el=>getComputedStyle(el).display),'grid');
+    assert.ok(await row.locator('.item-main').evaluate(el=>el.getBoundingClientRect().width>=120));
+   }
    await capture('dashboard-inicial');
    const nav=page.locator(viewport.width<=760?'nav.bottom-nav':'nav.side-nav');
    for(const [name,heading] of [['Movimentos','Movimentos'],['Contas','Contas'],['Relatórios','Relatórios'],['Mais','Mais'],['Início','Visão geral']]){
@@ -75,6 +80,6 @@ const server=createServer(async(req,res)=>{
    assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
    await page.close();console.log('PASS '+viewport.width+'x'+viewport.height);
   }
- if(captureDir)await writeFile(path.join(captureDir,'capture-manifest.json'),JSON.stringify({source:'Chromium',commit:process.env.CM_COMMIT||process.env.GESTAMAX_COMMIT||'local-nao-identificado',captures},null,2));
+ if(captureDir)await writeFile(path.join(captureDir,'capture-manifest.json'),JSON.stringify({source:'Chromium',browserVersion:browser.version(),commit:process.env.CM_COMMIT||process.env.GESTAMAX_COMMIT||'local-nao-identificado',captures},null,2));
  }finally{if(browser)await browser.close();server.close();}
 })().catch(e=>{console.error(e.message);process.exitCode=1;});

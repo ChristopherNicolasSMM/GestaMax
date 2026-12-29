@@ -73,3 +73,11 @@ Testes de aceite essenciais: isolamento entre ambientes; concessões por conta, 
 Registrar para cada execução: versão/commit, ambiente (sintético/local/aparelho físico), dispositivo e Android quando aplicável, comando, resultado, arquivo de evidência, defeitos e responsável. Não declarar sucesso de testes não executados. Capturas de navegador não provam instalação Android. Não testar com dados financeiros pessoais em logs ou repositório público.
 
 O [plano de execução P01–P26](EXECUTION_PLAN.md) define testes progressivos, build formal após integração e roteiro físico de aceite. A regressão P01 é local e não prova integração financeira, controle de acesso real ou instalação nativa.
+
+## Verificação adicional — 29/12/2026
+
+- Regressão local: 19/19 JS, 5/5 estáticos Android; sem falhas. O ambiente local não tem SDK/JDK 17 nem Chromium executável nesta sessão.
+- Codemagic P02 build 1 ([log](https://codemagic.io/app/6b33abaaaa8d15f132d0e86d/build/6b33b829a615a2b6036d8c98?open-step=build-step-3)), commit `0796e92`: falhou em lint por `windowLightNavigationBar` exigir API 27 (min 26); 1 erro, 4 avisos. Correção: atributo somente em `values-v27`, estilo base compartilhado, regressão estática adicionada. Segunda execução pendente.
+- Design: arquivos de captura pré-existentes no workspace (Chromium 158.0.8127.0, 1366×900, 390×844, 320×640, claro/escuro); hashes das imagens e dos arquivos frontend conferidos. Ajuste de layout em 320px e semântica; revisão visual parcial sem overflow aparente nas capturas examinadas. Nova execução interativa necessária para validar o commit; identidade D02 aprovada como base provisória, não congelada.
+- P03: projeto GestaMax-dev identificado e autorizado pelo usuário para desenvolvimento, mas D01 foi rejeitada na proposta original e aguarda nova definição. Não executar migrations, provisionar recursos, alterar configuração ou usar produção até confirmação da política. O SQL preliminar foi testado localmente com Auth simulado (55/55), não indica aceite da política nem teste via API real.
+- Nenhum APK/AAB distribuível gerado nesta execução.

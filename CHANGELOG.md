@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-dev.P02 — revisão técnica (29/12/2026)
+- Corrige atributo Android API 27 em recurso qualificado e inclui teste estático; ajustes responsivos/semânticos para tela estreita.
+- 19/19 JS, 5/5 estrutura estática; Codemagic build 1 falhou por NewApi; reexecução pendente. D02 base provisória aceita. D01 ainda não aprovada; nenhuma alteração Supabase nesta execução.
+
 ## 0.1.0-dev.P02 — fundação Android (29/12/2026)
 - Android Kotlin/Gradle, WebViewAssetLoader HTTPS local, lista fechada de assets, MIME explícito para módulos ES, ausência de permissões de rede/arquivos/SMS, navegação restrita e tratamento de falha local.
 - Bridge v1 via WebMessageListener com escopo de origem/frame/página, mensagens limitadas, schemas de parâmetros, respostas correlacionadas e somente app.info/appearance.set; sem fallback inseguro. Cliente JS opcional, perfil mostra execução Android somente após resposta.
