@@ -1,0 +1,34 @@
+# Arquitetura GestaMax
+
+[Central de documentação](README.md) · [Projeto](../README.md)
+
+> Planejamento v0.0.4 · 29/12/2026. Proposta de engenharia; não implementado.
+
+## Arquitetura e padrão de entrega
+TermoIO usa Kotlin 2.0.21, AGP 8.7.3, Gradle 8.9, Java 17, compileSdk 35, minSdk 26, targetSdk 34, Android WebView, HTML/CSS/JS puro e NativeBridge, SQLite, JUnit e lint. Codemagic executa scripts de preparação, testes JS, testes Kotlin, lint, assembleDebug e SHA256. A GestaMax preservará o padrão, revisando versões/compatibilidade antes do build e substituindo a autoridade SQLite pela nuvem. Sem BLE, firmware ou modo quiosque.
+
+```mermaid
+flowchart LR
+    U[Usuário] --> W[Android WebView: HTML CSS JS]
+    W <-->|Bridge restrita| K[Kotlin: sessão e repositórios]
+    K <-->|HTTPS JWT| A[Supabase Auth e Data API]
+    A <--> P[(PostgreSQL: RLS e operações atômicas)]
+    J[Agendador no servidor] --> P
+    N[Notificações financeiras Android autorizadas e SMS quando permitido] --> K
+    K --> I[Parser local e minimização]
+    I --> A
+    P --> L[Motor de regras e fila de revisão]
+    L --> P
+    G[GitHub] --> C[Codemagic: testes lint APK checksum]
+```
+
+Kotlin fará autenticação e acesso à API; frontend empacotado localmente, sem páginas externas com acesso à bridge. Tokens guardados com mecanismos de segurança Android, não localStorage; sem chaves privilegiadas no APK, logs ou Git. App online-first; cache offline, se aprovado, não será fonte de verdade. Ações privilegiadas passam por RPC/servidor com autorização explícita, sem confiar no menu do app. RLS e grants em tabelas expostas; views de relatórios com security_invoker ou endpoints autorizados, índices nas colunas usadas em políticas, testes negativos entre ambientes e contas. Sem dados financeiros reais neste repositório público.
+Referências: https://supabase.com/docs/guides/database/postgres/row-level-security ; https://supabase.com/docs/guides/database/views ; https://docs.codemagic.io/yaml/building-a-native-android-app/
+
+## Limites e dependências
+- Interface local, empacotada no Android; Supabase é autoridade financeira. Kotlin intermedeia autenticação e operações do frontend por bridge restrita; nenhum segredo privilegiado no cliente.
+- Operações financeiras críticas, aprovações e auditoria são transações no servidor. A interface nunca confirma operação antes do servidor.
+- O serviço de captura é opcional, individual e revogável. Consulte [Automação](AUTOMATION.md).
+- O menu e as rotas seguem [Arquitetura de telas](SCREENS.md). A escolha de bibliotecas e versões será verificada na fase de execução, antes de instalar dependências.
+
+[Modelo relacional](DATABASE.md) · [Segurança](SECURITY.md) · [Compilação](BUILD.md)

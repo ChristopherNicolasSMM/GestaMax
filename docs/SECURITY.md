@@ -1,0 +1,27 @@
+# Segurança, autenticação e privacidade
+
+[Central de documentação](README.md) · [Projeto](../README.md)
+
+> Planejamento v0.0.4 · 29/12/2026. Proposta de engenharia; não implementado.
+
+## Autorização
+Proposta de concessões aditivas por membro e grupos ativos, sem acesso por padrão. Escrita/comentário exigem leitura. Revogar uma concessão não remove outras concedidas por grupos; interface mostra origem de cada acesso. Proprietário administra ambiente e convites; acesso financeiro a contas deve ser concedido explicitamente, inclusive para administrador (decisão a validar; nunca permitir autoelevação silenciosa). Direito de gerir categorias/atas e acesso é separado de escrever lançamentos.
+| Perfil exemplificativo | Ler | Escrever | Comentar | Gerenciar acesso |
+|---|---|---|---|---|
+| Proprietário/administrador | conforme conta | conforme conta | conforme conta | sim, auditado |
+| Editor | sim | sim | conforme concessão | não |
+| Colaborador | sim | não | sim | não |
+| Observador | sim | não | não | não |
+| Sem autorização | não | não | não | não |
+
+Transferência: escrever em ambas as contas; dados completos exigem leitura das duas. Extrato/saldo de conta autorizada exibe apenas a própria perna e rótulo genérico quando a contraparte é restrita; jamais revelar nome, descrição sensível ou total das contas ocultas. Relatórios e exportações aplicam o mesmo filtro. Atas vinculadas a contas/lançamentos exigem acesso a todos os vínculos para visualizar conteúdo (ou criação de versão pública explicitamente separada, futura). Auditoria sensível com escopo equivalente; sem acesso genérico a JSON antes/depois. Não excluir membro com história.
+
+## Requisitos transversais
+- Autenticação Supabase, sessão armazenada com proteção Android; expiração, revogação, validação de sessão e privilégios no servidor, inclusive via links diretos. Não confiar em metadata editável pelo usuário ou no frontend.
+- RLS em todas as tabelas expostas, grants mínimos, políticas SELECT/INSERT/UPDATE coerentes, checagem de escopo e permissões de ambas as contas em transferência; relatórios não revelam contas ocultas. Views expostas devem respeitar permissões do leitor (security_invoker quando compatível); funções privilegiadas apenas quando indispensáveis, auditadas e com autorização explícita.
+- Chave publishable no cliente; nunca service_role, tokens, senhas, keystore ou chaves de assinatura no Git. Segredos no ambiente CI/administrativo; separar dev/teste/produção.
+- Captura previamente consentida pelo titular do dispositivo, fontes permitidas, processamento local, minimização e prazo de retenção a definir. Nunca guardar mensagens pessoais, senhas, OTP ou extratos brutos; não usar APIs alternativas para contornar restrição de SMS. Caixa não atribuída é privada. Alertas sem conteúdo sensível na tela bloqueada por padrão.
+- Bridge limitada à origem local confiável, operações enumeradas, validação de argumentos e retorno do servidor, sem acesso para páginas externas.
+- Auditoria sem edição comum e sem segredos. Testes negativos de isolamento, revogação, ações diretas na API, concorrência e relatórios antes do uso com finanças reais. Backup, restauração e gestão de retenção deverão ser planejados/testados antes de produção.
+
+[Modelo relacional](DATABASE.md) · [Automação](AUTOMATION.md) · [Validação](VALIDATION.md)
