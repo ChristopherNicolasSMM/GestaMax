@@ -128,4 +128,73 @@ revoke all on function gestamax_private.manage_access(uuid,text,uuid,uuid,uuid,t
 grant execute on function gestamax_private.manage_access(uuid,text,uuid,uuid,uuid,text,text,boolean,boolean,boolean,boolean,bigint),
  public.manage_access(uuid,text,uuid,uuid,uuid,text,text,boolean,boolean,boolean,boolean,bigint),
  gestamax_private.read_access_audit(uuid,bigint,integer),public.read_access_audit(uuid,bigint,integer) to authenticated;
+-- Listagens mínimas para a interface futura; nenhum e-mail de membros.
+create function gestamax_private.admin_roster(p_workspace uuid,p_after uuid,p_limit integer)
+returns table(member_id uuid,display_name text,member_role text,member_status text)
+language sql stable security definer set search_path='' as $$
+ select m.id,p.display_name,m.role,m.status
+ from public.members m join public.profiles p on p.id=m.profile_id
+ where m.workspace_id=p_workspace and gestamax_private.verified_email() is not null
+   and gestamax_private.can_administer(p_workspace)
+   and (p_after is null or m.id>p_after)
+ order by m.id limit greatest(1,least(coalesce(p_limit,50),100))
+$$;
+create function public.admin_roster(p_workspace uuid,p_after uuid default null,p_limit integer default 50)
+returns table(member_id uuid,display_name text,member_role text,member_status text)
+language sql stable security invoker set search_path='' as $$
+ select * from gestamax_private.admin_roster(p_workspace,p_after,p_limit)
+$$;
+-- Apenas convites ainda acionáveis; o e-mail é necessário para identificar o convite.
+create function gestamax_private.admin_pending_invites(p_workspace uuid,p_after uuid,p_limit integer)
+returns table(invite_id uuid,invited_email text,expires_at timestamptz)
+language sql stable security definer set search_path='' as $$
+ select i.id,i.invited_email,i.expires_at from gestamax_private.workspace_invites i
+ where i.workspace_id=p_workspace and gestamax_private.verified_email() is not null
+   and gestamax_private.can_administer(p_workspace) and i.accepted_at is null
+   and i.cancelled_at is null and i.expires_at>now() and (p_after is null or i.id>p_after)
+ order by i.id limit greatest(1,least(coalesce(p_limit,50),100))
+$$;
+create function public.admin_pending_invites(p_workspace uuid,p_after uuid default null,p_limit integer default 50)
+returns table(invite_id uuid,invited_email text,expires_at timestamptz)
+language sql stable security invoker set search_path='' as $$
+ select * from gestamax_private.admin_pending_invites(p_workspace,p_after,p_limit)
+$$;
+-- Somente titular pode consultar alvos ativos de concessão: nomes mínimos, sem perfil/e-mail.
+create function gestamax_private.grant_targets(p_workspace uuid,p_account uuid,p_kind text,p_after uuid,p_limit integer)
+returns table(subject_id uuid,display_name text,group_revision bigint)
+language sql stable security definer set search_path='' as $$
+ select t.id,t.name,t.revision from (
+   select m.id,p.display_name as name,null::bigint as revision
+   from public.members m join public.profiles p on p.id=m.profile_id
+   where p_kind='member' and m.workspace_id=p_workspace and m.status='active'
+   union all
+   select g.id,g.name,g.membership_revision from public.groups g
+   where p_kind='group' and g.workspace_id=p_workspace and g.active
+ ) t
+ where gestamax_private.verified_email() is not null and gestamax_private.is_holder(p_workspace,p_account)
+   and (p_after is null or t.id>p_after)
+ order by t.id limit greatest(1,least(coalesce(p_limit,50),100))
+$$;
+create function public.grant_targets(p_workspace uuid,p_account uuid,p_kind text,p_after uuid default null,p_limit integer default 50)
+returns table(subject_id uuid,display_name text,group_revision bigint)
+language sql stable security invoker set search_path='' as $$
+ select * from gestamax_private.grant_targets(p_workspace,p_account,p_kind,p_after,p_limit)
+$$;
+-- Sem consultar outro usuário: funções P03 são a fonte dos direitos efetivos.
+create function public.my_account_permissions(p_workspace uuid,p_account uuid)
+returns table(can_read boolean,can_write boolean,can_comment boolean,is_holder boolean,is_admin boolean)
+language sql stable security invoker set search_path='' as $$
+ select true,gestamax_private.has_account_permission(p_workspace,p_account,'write'),
+   gestamax_private.has_account_permission(p_workspace,p_account,'comment'),
+   gestamax_private.is_holder(p_workspace,p_account),gestamax_private.can_administer(p_workspace)
+ where gestamax_private.has_account_permission(p_workspace,p_account,'read')
+$$;
+revoke all on function gestamax_private.admin_roster(uuid,uuid,integer),public.admin_roster(uuid,uuid,integer),
+ gestamax_private.admin_pending_invites(uuid,uuid,integer),public.admin_pending_invites(uuid,uuid,integer),
+ gestamax_private.grant_targets(uuid,uuid,text,uuid,integer),public.grant_targets(uuid,uuid,text,uuid,integer),
+ public.my_account_permissions(uuid,uuid) from public,anon,authenticated,service_role;
+grant execute on function gestamax_private.admin_roster(uuid,uuid,integer),public.admin_roster(uuid,uuid,integer),
+ gestamax_private.admin_pending_invites(uuid,uuid,integer),public.admin_pending_invites(uuid,uuid,integer),
+ gestamax_private.grant_targets(uuid,uuid,text,uuid,integer),public.grant_targets(uuid,uuid,text,uuid,integer),
+ public.my_account_permissions(uuid,uuid) to authenticated;
 commit;

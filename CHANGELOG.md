@@ -1,5 +1,9 @@
 # Changelog
 
+## P04/P05 — CI e consultas administrativas candidatas (29/12/2026)
+- Codemagic #4 aprovado, sem APK. Templates OTP indisponíveis sem SMTP próprio/Pro/hook; nenhuma configuração alterada.
+- P05 candidata inclui roster, convites acionáveis, seletor de concessões e direitos próprios efetivos. Testes locais 61/61 (+19) e regressões P03/P04 59/59 e 27/27. Sem deploy.
+
 ## P04 — proteção de vínculo de identidade (29/12/2026)
 - Confirmar/reset: e-mail retornado pelo Auth precisa corresponder ao selecionado; divergência revoga sessão temporária.
 - JUnit 19/19, Kotlin Android compilado com stubs, JS 25/25, estáticos 6/6. Replay real pendente; novo recover limitado HTTP 429, sem configuração alterada.
