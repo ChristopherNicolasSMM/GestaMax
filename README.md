@@ -174,3 +174,6 @@ A contribuição deverá distinguir dados simulados de reais, preservar históri
 </p>
 
 **Próximo passo:** validar compilação Android, configuração publishable, e-mail real de confirmação/recuperação e sessão no aparelho de teste quando autorizado; P05 após gate completo. [P04](docs/P04_AUTH_WORKSPACES.md).
+
+### Preparação P05 (não aplicada)
+Candidato isolado de administração/ACL: 42/42 testes locais, regressões P03/P04 aprovadas. Gate P04 permanece aberto (confirmação/recuperação e Gradle/Android); [contrato e evidências](docs/P05_ADMIN_CANDIDATE.md). Sem APK/AAB.

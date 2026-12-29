@@ -4,7 +4,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 # Verifica ambiente antes de consumir rede. P02 não executa assemble, bundle ou publicação.
 bash tools/prepare-android-sdk.sh
-JAVA_VERSION="$(java -version 2>&1 | head -n 1)"
+JAVA_VERSION="$(java -version 2>&1 | grep -m1 -E '^(openjdk|java) version')"
 if ! [[ "$JAVA_VERSION" =~ \"17([.\"]|$) ]]; then
   echo "Use JDK 17 (encontrado: $JAVA_VERSION)." >&2
   exit 1

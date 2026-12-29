@@ -1,5 +1,9 @@
 # Changelog
 
+## P05 — preparação local (29/12/2026)
+- Candidato segregado para administração e ACL, sem deploy; 42/42 testes locais + regressões P03 59/59 e P04 27/27. P04 gate aberto.
+- Corrigida detecção de JDK sob JAVA_TOOL_OPTIONS; resolução AGP 8.7.3 continua bloqueando lint/teste Gradle local; e-mail real ainda não confirmado.
+
 ## 0.1.0-dev.P04 — integração cliente (29/12/2026)
 - AuthActivity nativa para credenciais, cadastro, confirmação, recuperação e redefinição; serviço HTTPS Kotlin fixo no dev, refresh token cifrado Android Keystore e sessão em memória.
 - Bridge allowlist de sessão/perfil/ambientes/convites, UI conectada independente dos dados demo; logout e erros sem cache cruzado. Chave publishable injetada via variável de build, ausência mantém demo.

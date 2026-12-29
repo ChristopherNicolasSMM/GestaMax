@@ -132,3 +132,10 @@ Usar build de teste, ambiente isolado, duas identidades de teste controladas pel
 
 ## Próximo prompt sugerido
 P04 gate final: integração nativa implementada; validar Android em Codemagic sem assemble, confirmar canal de e-mail real, sessão/Keystore e expiração. P05 depois do gate. P03 HTTP verificado (revogação, refresh/logout); TTL real não aguardado. Revisar proteção contra senhas vazadas antes de uso real. [Contrato P04](P04_AUTH_WORKSPACES.md). Sem APK; D11 será revista em P23.
+
+## Incremento preparatório P05 — 29/12/2026
+- **Não aplicado no Supabase.** A migration candidata está em `supabase/pending/`, fora do diretório de migrations normais. P04 permanece aberta.
+- Regressão local (PostgreSQL WASM/PGlite, Auth simulado, banco descartável): P03 59/59, P04 27/27, P05 42/42, rollback confirmado; nenhuma conta financeira real.
+- Cadastro de teste em GestaMax-dev: solicitação de confirmação registrada pelo Auth, conta ainda não confirmada; entrega na caixa de entrada e recuperação não comprovadas. A identidade temporária será removida após o ciclo de teste.
+- Gradle 8.9 verificado por SHA-256; JDK 17 e SDK 35/build-tools 34 preparados. Ajustado `tools/check-android.sh` para identificar a linha de versão Java mesmo com JAVA_TOOL_OPTIONS. Duas tentativas locais falharam durante resolução do plugin Android 8.7.3 (mesmo com proxy configurado); tarefas testDebugUnitTest/lintDebug não chegaram a executar. GET do POM oficial retornou HTTP 200 por curl, portanto a causa exata do Gradle não está confirmada. Codemagic #3 observado aguardando máquina; não é aprovação. Sem APK/AAB.
+- Próximo: confirmação/recuperação real, CI Android e homologação da sessão; revisar contrato P05, mover migration para migrations somente após o gate P04, testar Data API e desenvolver telas e configurações.
