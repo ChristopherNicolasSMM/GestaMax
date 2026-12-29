@@ -17,8 +17,8 @@ class AuthServiceTest {
     private class Fake(val handler:(String,String,String?,JSONObject?)->Any?) : DevTransport {
         override fun call(path:String,method:String,token:String?,body:JSONObject?)=handler(path,method,token,body)
     }
-    private fun session(refresh:String="refresh-one",access:String="access-one",id:String=uid,seconds:Long=3600)=
-        JSONObject().put("access_token",access).put("refresh_token",refresh).put("expires_in",seconds).put("user",JSONObject().put("id",id))
+    private fun session(refresh:String="refresh-one",access:String="access-one",id:String=uid,seconds:Long=3600,email:String="test@example.invalid")=
+        JSONObject().put("access_token",access).put("refresh_token",refresh).put("expires_in",seconds).put("user",JSONObject().put("id",id).put("email",email))
     private fun deny(code:String,execute:()->Unit){
         try{execute();fail("expected "+code)}catch(e:AuthFailure){assertEquals(code,e.code)}
     }
@@ -84,6 +84,33 @@ class AuthServiceTest {
         }},store)
         service.reset("test@example.invalid","123456","new-password")
         assertNull(store.token);assertFalse(service.hasSession())
+    }
+    @Test fun recoveryRejectsMismatchedIdentityBeforePasswordChange(){
+        val store=Memory()
+        var calls=0;var logout=false
+        val service=AuthService(Fake{path,_,token,_->when{
+            path.endsWith("/verify")->session(email="other@example.invalid")
+            path.endsWith("logout?scope=local")->{assertEquals("access-one",token);logout=true;null}
+            else->{calls++;error("password mutation or unrelated request")}
+        }},store)
+        deny("VERIFICATION_IDENTITY_MISMATCH"){service.reset("test@example.invalid","123456","new-password")}
+        assertEquals(0,calls);assertTrue(logout);assertNull(store.token);assertFalse(service.hasSession())
+    }
+    @Test fun confirmationRejectsMismatchedIdentityAndDoesNotPersist(){
+        val store=Memory();var logout=false
+        val service=AuthService(Fake{path,_,token,_->when{
+            path.endsWith("/verify")->session(email="other@example.invalid")
+            path.endsWith("logout?scope=local")->{assertEquals("access-one",token);logout=true;null}
+            else->error("unexpected")
+        }},store)
+        deny("VERIFICATION_IDENTITY_MISMATCH"){service.confirm("test@example.invalid","123456")}
+        assertTrue(logout);assertNull(store.token);assertFalse(service.hasSession())
+    }
+    @Test fun confirmationMatchesNormalizedAddress(){
+        val store=Memory()
+        val service=AuthService(Fake{path,_,_,_->assertTrue(path.endsWith("/verify"));session(email="TEST@example.invalid")},store)
+        service.confirm(" Test@Example.Invalid ","123456")
+        assertEquals("refresh-one",store.token)
     }
     @Test fun signupWithoutSessionAndRejectUnsafeLink(){
         val store=Memory()

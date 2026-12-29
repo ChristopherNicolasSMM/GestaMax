@@ -141,6 +141,7 @@ class AuthActivity : Activity() {
                         "INVALID_EMAIL" -> "Informe um e-mail válido."
                         "INVALID_PASSWORD" -> "Verifique a senha. Novas senhas precisam de pelo menos 8 caracteres."
                         "INVALID_CODE" -> "Código ou link inválido para este projeto e operação."
+                        "VERIFICATION_IDENTITY_MISMATCH" -> "O código ou link não corresponde ao e-mail informado."
                         "NETWORK_ERROR","SERVICE_UNAVAILABLE" -> "Serviço indisponível. Verifique a conexão e tente novamente."
                         "RATE_LIMIT" -> "Muitas tentativas. Aguarde antes de tentar novamente."
                         "SESSION_EXISTS" -> "Já existe uma sessão. Volte e saia antes de entrar novamente."

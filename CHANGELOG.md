@@ -1,5 +1,9 @@
 # Changelog
 
+## P04 — proteção de vínculo de identidade (29/12/2026)
+- Confirmar/reset: e-mail retornado pelo Auth precisa corresponder ao selecionado; divergência revoga sessão temporária.
+- JUnit 19/19, Kotlin Android compilado com stubs, JS 25/25, estáticos 6/6. Replay real pendente; novo recover limitado HTTP 429, sem configuração alterada.
+
 ## P04 — CI e e-mails reais (29/12/2026)
 - Codemagic #3: BUILD SUCCESSFUL, Kotlin, testes Android e lintDebug, frontend 25/25, estáticos 6/6. Sem APK/AAB.
 - Confirmação de cadastro e recebimento do e-mail de recuperação comprovados; redefinição/login real e retorno ainda pendentes. Diagnóstico privado local preparado, sem deploy.

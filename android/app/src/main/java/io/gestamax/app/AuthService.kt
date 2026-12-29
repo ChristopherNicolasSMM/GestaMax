@@ -170,9 +170,24 @@ internal class AuthService(
         if (data.opt("access_token") is String && data.optString("access_token").isNotBlank()) { save(tokenResponse(data)); return true }
         return false
     }
+    /** Links de recuperação/hash não incluem o e-mail na verificação remota. Vincular a
+     * identidade retornada ao endereço escolhido antes de persistir a sessão ou trocar senha. */
+    private fun verificationSession(email: String, value: String, recovery: Boolean): Session {
+        val expected = AuthInput.email(email)
+        val data = obj(transport.call("/auth/v1/verify","POST",body=AuthInput.verification(expected,value,recovery)))
+        val temporary = tokenResponse(data)
+        val actual = try { AuthInput.email(data.optJSONObject("user")?.optString("email").orEmpty()) }
+                     catch (_: AuthFailure) { null }
+        if (actual != expected) {
+            // Revoga somente a sessão recém-emitida; não altera senha ou outras sessões.
+            try { transport.call("/auth/v1/logout?scope=local","POST",temporary.access) } catch (_: Exception) {}
+            throw AuthFailure("VERIFICATION_IDENTITY_MISMATCH")
+        }
+        return temporary
+    }
     @Synchronized fun confirm(email: String, value: String) {
         if (hasSession()) throw AuthFailure("SESSION_EXISTS")
-        save(tokenResponse(transport.call("/auth/v1/verify","POST",body=AuthInput.verification(email,value,false))))
+        save(verificationSession(email,value,false))
     }
     @Synchronized fun recover(email: String) {
         if (hasSession()) throw AuthFailure("SESSION_EXISTS")
@@ -182,7 +197,7 @@ internal class AuthService(
         if (hasSession()) throw AuthFailure("SESSION_EXISTS")
         val newPassword = AuthInput.password(password,true)
         // A sessão de recuperação não é persistida nem utilizada para acessar o app.
-        val temporary = tokenResponse(transport.call("/auth/v1/verify","POST",body=AuthInput.verification(email,code,true)))
+        val temporary = verificationSession(email,code,true)
         try { transport.call("/auth/v1/user","PUT",temporary.access,JSONObject().put("password",newPassword)) }
         finally { try { transport.call("/auth/v1/logout?scope=local","POST",temporary.access) } catch (_: Exception) {} }
     }
