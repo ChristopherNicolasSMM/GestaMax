@@ -44,3 +44,6 @@ HTML estático, módulos ES nativos e CSS por tokens/componentes/layout; caminho
 - O menu e as rotas seguem [Arquitetura de telas](SCREENS.md). A escolha de bibliotecas e versões será verificada na fase de execução, antes de instalar dependências.
 
 [Modelo relacional](DATABASE.md) · [Segurança](SECURITY.md) · [Compilação](BUILD.md)
+
+## P03
+Schema de identidade e ACL no dev; Kotlin → Supabase Auth/API preservado. P04 integra sessão e API autenticada; a bridge atual permanece offline. [P03](P03_ACCESS.md).

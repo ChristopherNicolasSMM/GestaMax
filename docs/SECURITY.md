@@ -2,17 +2,17 @@
 
 [Central de documentação](README.md) · [Projeto](../README.md)
 
-> v0.1.0-dev.P02. Fundação de segurança local implementada em fontes; autenticação, RLS e segurança de dados continuam planejadas.
+> P03: RLS SQL verificada; autenticação cliente/HTTP pendente.
 
 ## Limite de confiança da WebView P02
 
 Apenas assets locais em origem HTTPS reservada e lista fechada, sem rede no manifest; CSP bloqueia conexões e frames, sem acesso file/content, mixed content, janelas externas ou depuração WebView. Listener de mensagens restrito à origem, frame principal e página index.html, sem fallback por addJavascriptInterface. Os únicos métodos são informações públicas e tema; nenhum comando, SQL, token, permissão ou dado financeiro. Veja [contrato detalhado](NATIVE_BRIDGE.md). Testes estáticos e simulados passaram; JUnit/lint e verificação nativa permanecem pendentes. Isso não substitui RLS e autorização futura no servidor.
 
 ## Autorização
-Proposta de concessões aditivas por membro e grupos ativos, sem acesso por padrão. Escrita/comentário exigem leitura. Revogar uma concessão não remove outras concedidas por grupos; interface mostra origem de cada acesso. Proprietário administra ambiente e convites; acesso financeiro a contas deve ser concedido explicitamente, inclusive para administrador (decisão a validar; nunca permitir autoelevação silenciosa). Direito de gerir categorias/atas e acesso é separado de escrever lançamentos.
+Proposta de concessões aditivas por membro e grupos ativos, sem acesso por padrão. Escrita/comentário exigem leitura. Revogar uma concessão não remove outras concedidas por grupos; interface mostra origem de cada acesso. D01 aprovada: proprietário/administrador ativo lê todas as contas ativas do próprio ambiente; membros comuns acessam apenas por titularidade ou concessão. Escrita/comentário não implícitos; nunca permitir autoelevação silenciosa. Direito de gerir categorias/atas e acesso é separado de escrever lançamentos.
 | Perfil exemplificativo | Ler | Escrever | Comentar | Gerenciar acesso |
 |---|---|---|---|---|
-| Proprietário/administrador | conforme conta | conforme conta | conforme conta | sim, auditado |
+| Proprietário/administrador | todas as contas ativas do ambiente | conforme conta | conforme conta | sim, auditado |
 | Editor | sim | sim | conforme concessão | não |
 | Colaborador | sim | não | sim | não |
 | Observador | sim | não | não | não |
@@ -29,3 +29,5 @@ Transferência: escrever em ambas as contas; dados completos exigem leitura das 
 - Auditoria sem edição comum e sem segredos. Testes negativos de isolamento, revogação, ações diretas na API, concorrência e relatórios antes do uso com finanças reais. Backup, restauração e gestão de retenção deverão ser planejados/testados antes de produção.
 
 [Modelo relacional](DATABASE.md) · [Automação](AUTOMATION.md) · [Validação](VALIDATION.md)
+
+[Implementação P03](P03_ACCESS.md).

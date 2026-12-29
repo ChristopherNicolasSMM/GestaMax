@@ -2,7 +2,7 @@
 
 [README](README.md) · [Documentação](docs/README.md)
 
-> Fase atual: v0.1.0-dev.P02 — fontes Android/WebView, bridge e CI manual implementados; JS/estrutura/HTTP verificados. Gate visual P01/D02 e execução nativa P02 pendentes. Sem Supabase ou APK.
+> P03: schema/RLS SQL verificado em GestaMax-dev, 59/59 testes locais e suite remota com rollback confirmado; Auth HTTP/JWT real pendente. P01/P02: 19/19 JS, 5/5 estáticos, seis capturas revisadas, D02 base provisória aceita; workflows Codemagic em fila. Nenhum APK/AAB distribuível.
 
 | Marco | Estado | Gate |
 |---|---|---|
@@ -43,12 +43,12 @@ Estrutura: frontend/, tests/frontend/, android/, tools/, tests/android/, codemag
 - [ ] Verificar P01 no Chromium, capturar evidências e aprovar identidade D02; sem congelar tokens antes do aceite.
 - [x] Implementar fundação Android (P02), namespace provisório, baseline Gradle/SDK e Codemagic manual.
 - [ ] Executar JUnit/lint em ambiente SDK/JDK 17, revisar resultado e fechar gate P02; D11 distribuição/assinatura final pendentes P23.
-- [ ] Definir ambiente Supabase dev/teste/produção e D01 antes das migrations.
-- [ ] Criar schema/migrations, políticas e testes de RLS em ambiente isolado; revisar segurança antes de qualquer dado real.
+- [x] D01 e GestaMax-dev confirmados; produção não provisionada.
+- [x] Schema/migrations/RLS SQL verificados (59/59).
 - [ ] Implementar incrementos testáveis, atualizar docs e CHANGELOG, publicar evidências reais, verificar APK e checksum.
 
 ## Gates e questões de validação
-1. Ambientes pessoais/familiares/empresariais, isolamento e acessos explícitos mesmo para administrador? O administrador pode conceder a si mesmo acesso, com auditoria, ou precisa de consentimento do titular?
+1. Ambientes pessoais/familiares/empresariais, isolamento e acessos explícitos mesmo para administrador? D01: administrador lê todas as contas ativas do ambiente; escrita/comentário não automáticos.
 2. Cartão de crédito/fatura, compra parcelada e pagamento sem duplicar a despesa: incluir na primeira versão ou etapa seguinte?
 3. DRE por competência, fluxo de caixa por liquidação, e previsto separado? Aprovar regra de competência efetiva (por ocorrência/parcela, ou compra integral para compromissos).
 4. Pagamento parcial, juros, descontos e estornos: MVP ou evolução? Modelo admite várias liquidações; descontos/juros requerem regra explícita.
@@ -62,4 +62,4 @@ Estrutura: frontend/, tests/frontend/, android/, tools/, tests/android/, codemag
 Veja [Validação](docs/VALIDATION.md). A documentação atual não equivale a aprovação formal das decisões pendentes.
 
 ## Controle de execução
-**P01:** implementado; contraste estático e regressão aprovados, Chromium ausente/download 403, D02 não aprovado. **P02:** fontes, bridge e CI manual implementadas; verificações estáticas aprovadas, SDK/JDK17 e execução nativa pendentes. **Próximo P03 (planejado):** Auth/migrations/RLS e testes negativos, após gates pertinentes e decisão D01. [Sequência P01–P26](docs/EXECUTION_PLAN.md).
+**P01/P02:** correções e capturas registradas; CI em fila. **P03:** D01 confirmada, schema e RLS SQL verificados; HTTP Auth pendente. **Próximo:** fechar gates e P04.

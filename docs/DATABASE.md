@@ -124,3 +124,6 @@ Escopo de captura inicial é privado ao titular, não ao administrador do ambien
 - Unicidade da ocorrência por série, da chave idempotente de operação e dos identificadores externos que sejam realmente únicos. Eventos similares são candidatos de revisão, não duplicatas por definição.
 - Versões de categoria e série sem sobreposição de vigência; relatórios não reclassificam passado silenciosamente. Índices em FKs e colunas filtradas por RLS e período, a validar com testes/planos de execução.
 - Não há DDL executável nesta fase. A schema migration será elaborada e testada em ambiente isolado antes de produção.
+
+## Implementação P03
+Oito tabelas de identidade e ACL no dev; contas financeiras futuras. D01: owner/admin ativo lê todos os escopos ativos do ambiente; demais por titularidade/grant. [P03](P03_ACCESS.md).

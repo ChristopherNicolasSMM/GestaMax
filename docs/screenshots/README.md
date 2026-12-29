@@ -1,14 +1,11 @@
-# Galeria da interface
+# Galeria de capturas reais
 
-[Central de documentação](../README.md) · [Projeto](../../README.md)
+Seis capturas Chromium 158.0.8127.0 recuperadas do workspace, hashes conferidos, frontend correspondente à correção `c0cd85d`. Revisão visual em três larguras e dois temas. Menu fixo aparece na posição do viewport em PNG fullPage. Dados exclusivamente fictícios. CI de navegador ainda em fila.
 
-O protótipo P01 existe em frontend/, mas não há capturas reais: o executável Chromium não estava disponível no ambiente de teste. A P02 repetiu o teste e tentou instalar o navegador: o download foi bloqueado por HTTP 403. A galeria permanece pendente de capturas do frontend executado. O teste versionado pode gerar PNGs + manifesto de origem/viewport/commit com GESTAMAX_SCREENSHOTS, ou pelo workflow manual gestamax-docs-check (não disparado). Não congelar design antes da revisão D02. Os conceitos estão em [SCREENS.md](../SCREENS.md); exemplos conceituais anteriores não são evidências de funcionamento.
+| Viewport | Claro | Escuro |
+|---|---|---|
+| 1366×900 | [PNG](p03/1366x900-dashboard-claro.png) | [PNG](p03/1366x900-dashboard-escuro.png) |
+| 390×844 | [PNG](p03/390x844-dashboard-claro.png) | [PNG](p03/390x844-dashboard-escuro.png) |
+| 320×640 | [PNG](p03/320x640-dashboard-claro.png) | [PNG](p03/320x640-dashboard-escuro.png) |
 
-| Captura futura | Origem / gate |
-|---|---|
-| Login, dashboard e navegação | Software real, estado identificado |
-| Lançamentos, recorrência e parcelas | Dados sintéticos, sem informações pessoais |
-| Relatórios e categorias | Software real, cenários controlados |
-| Atas, permissões e automação | Software real; dados financeiros fictícios |
-
-O futuro workflow de docs deverá capturar a interface real, produzir PNGs e manifesto contendo versão, commit, tamanho de viewport e origem (Chromium, emulador ou aparelho físico). Não apresentar mockups ou imagens geradas como evidência. Capturas do Chromium não comprovam instalação ou comportamento nativo Android.
+[Manifesto SHA-256](p03/capture-manifest.json). Não prova instalação Android.

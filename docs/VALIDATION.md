@@ -2,15 +2,15 @@
 
 [Central de documentação](README.md) · [Projeto](../README.md)
 
-> v0.1.0-dev.P02 — fontes Android implementadas e verificações frontend/estáticas executadas. Sem validação nativa, integração, APK ou homologação.
+> P03: schema/RLS SQL verificado em GestaMax-dev, 59/59 testes locais e suite remota com rollback confirmado; Auth HTTP/JWT real pendente. P01/P02: 19/19 JS, 5/5 estáticos, seis capturas revisadas, D02 base provisória aceita; workflows Codemagic em fila. Nenhum APK/AAB distribuível.
 
 ## Estado
 | Validação | Estado |
 |---|---|
 | Modelagem e inventário de telas | Documentados; aprovação das decisões pendentes |
 | Testes unitários JS/Kotlin | JS: 19/19; Kotlin: 8 casos escritos, não executados |
-| Testes SQL/RLS | Não implementados |
-| CI e APK | YAML manual versionado, não disparado / APK não gerado |
+| Testes SQL/RLS | 59/59 local, suite SQL dev concluída com rollback; HTTP pendente |
+| CI e APK | P02 inicial falhou; correção e P01 em fila; APK não gerado |
 | Captura em Android real | Não testada |
 | Homologação de usuário | Pendente |
 
@@ -81,3 +81,8 @@ O [plano de execução P01–P26](EXECUTION_PLAN.md) define testes progressivos,
 - Design: arquivos de captura pré-existentes no workspace (Chromium 158.0.8127.0, 1366×900, 390×844, 320×640, claro/escuro); hashes das imagens e dos arquivos frontend conferidos. Ajuste de layout em 320px e semântica; revisão visual parcial sem overflow aparente nas capturas examinadas. Nova execução interativa necessária para validar o commit; identidade D02 aprovada como base provisória, não congelada.
 - P03: projeto GestaMax-dev identificado e autorizado pelo usuário para desenvolvimento, mas D01 foi rejeitada na proposta original e aguarda nova definição. Não executar migrations, provisionar recursos, alterar configuração ou usar produção até confirmação da política. O SQL preliminar foi testado localmente com Auth simulado (55/55), não indica aceite da política nem teste via API real.
 - Nenhum APK/AAB distribuível gerado nesta execução.
+
+## P03 — atualização 29/12/2026
+D01 confirmada pelo usuário (owner/admin leitura automática de contas ativas, sem escrita/comentário implícitos). GestaMax-dev autorizado; migrations 20261229134239/20261229134356 já presentes, 20261229140548 aplicada e conferida. Teste PGlite PostgreSQL 17.5, 59/59; SQL no dev com claims simuladas e rollback real: `59 assertions completed; transaction rolled back`, `synthetic_workspace_count=0`. Sem Auth JWT/HTTP real. Advisor segurança: WARN senha vazada desativado; 2 INFO índices sem uso. [P03](P03_ACCESS.md).
+
+Codemagic commit c0cd85d: [P02 #2](https://codemagic.io/app/6b33abaaaa8d15f132d0e86d/build/6b33bda0a615a2b6036d9000) aguardava máquina; [P01](https://codemagic.io/app/6b33abaaaa8d15f132d0e86d/build/6b33be1b3963c971e26f1d79) aguardava vaga. Não afirmar aprovados. Seis capturas recuperadas, revisadas e hashes conferidos na [galeria](screenshots/README.md).

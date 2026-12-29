@@ -23,7 +23,7 @@
 
 **GestaMax** é um gerenciador financeiro colaborativo planejado para uso pessoal, familiar e empresarial. A proposta une contas, receitas, despesas, transferências, recorrências, DRE gerencial, decisões registradas e automação financeira, respeitando permissões individuais e por grupos.
 
-> **Estado da entrega — v0.1.0-dev.P02:** frontend demonstrativo e fundação Android Kotlin/Gradle/WebView local implementados, bridge v1 restrita e configuração Codemagic manual sem APK. Testes JS 19/19, estrutura estática 4/4, HTTP 14/14. Chromium indisponível (download bloqueado), SDK Android ausente e build/lint/JUnit nativos não executados. Identidade provisória (D02); sem Supabase, APK ou homologação.
+> **Estado da entrega — v0.1.0-dev.P03:** P03: schema/RLS SQL verificado em GestaMax-dev, 59/59 testes locais e suite remota com rollback confirmado; Auth HTTP/JWT real pendente. P01/P02: 19/19 JS, 5/5 estáticos, seis capturas revisadas, D02 base provisória aceita; workflows Codemagic em fila. Nenhum APK/AAB distribuível.
 
 ## Por que usar
 
@@ -54,7 +54,7 @@ O inventário inicial inclui **42 conceitos de telas**, entre páginas, formulá
 | Automações | Captura autorizada, lançamentos a categorizar, regras e conciliação |
 | Administração | Usuários, grupos, permissões e auditoria |
 
-[Mapa de navegação e campos por tela](docs/SCREENS.md) · [Galeria de capturas reais (pendente)](docs/screenshots/README.md)
+[Mapa de navegação e campos por tela](docs/SCREENS.md) · [Galeria de capturas reais](docs/screenshots/README.md)
 
 ## Início rápido
 
@@ -83,7 +83,7 @@ A fundação segue o padrão do [TermoIO](https://github.com/ChristopherNicolasS
 | Workflow | Artefatos |
 |---|---|
 | gestamax-android-check | Regressão JS, testes Kotlin, lint; sem APK |
-| gestamax-db (futuro P03) | Testes de migrations e RLS em ambiente isolado |
+| gestamax-db | Testes de migrations e RLS em ambiente isolado |
 | gestamax-docs-check | Teste interativo Chromium, capturas reais e manifesto se executado |
 
 [Compilação](docs/BUILD.md) · [Instalação](docs/INSTALLATION.md) · [Validação](docs/VALIDATION.md)
@@ -111,11 +111,11 @@ flowchart LR
 |---|---|
 | Requisitos, MER/DER, casos de uso e fluxos | Documentados |
 | Conceito de telas e navegação | Documentado |
-| Identidade final, design system e protótipo | P01 implementado; identidade e gate visual pendentes |
-| Android/Kotlin, frontend e Supabase | Frontend e fontes Android implementados; Supabase planejado |
+| Identidade final, design system e protótipo | P01 implementado; D02 provisória aceita, CI em fila |
+| Android/Kotlin, frontend e Supabase | Frontend e fontes Android implementados; schema Supabase dev/RLS verificado |
 | Gestão financeira, relatórios e governança | Planejados |
 | Captura, categorização e DE-PARA | Planejados; SMS condicionado à viabilidade |
-| Build, testes e homologação | JS 19/19, estrutura 4/4, HTTP 14/14; navegador e SDK ausentes; CI não disparada |
+| Build, testes e homologação | JS 19/19, estrutura 5/5, SQL 59/59; CI em fila, Auth HTTP pendente |
 
 ## Tecnologias
 
@@ -148,7 +148,7 @@ GestaMax/
 └── docs/                    # Central técnica, requisitos, telas e manuais
 ```
 
-Estrutura futura: `supabase/migrations/`, `supabase/tests/`.
+Estrutura P03: `supabase/migrations/`, `supabase/tests/` e `tests/p03-deps/`. [P03](docs/P03_ACCESS.md).
 
 ## Documentação e desenvolvimento
 
@@ -173,4 +173,4 @@ A contribuição deverá distinguir dados simulados de reais, preservar históri
   Android • Kotlin • Supabase • Codemagic
 </p>
 
-**Próximo passo:** fechar pendências visuais P01/D02 e execução nativa P02 em ambiente adequado; então [P03 — Supabase Auth, migrations e RLS em dev/teste](docs/EXECUTION_PLAN.md), mediante definição D01 e ambiente autorizado. [Contrato da bridge](docs/NATIVE_BRIDGE.md).
+**Próximo passo:** fechar workflows pendentes e acesso autenticado via API; então P04. [P03](docs/P03_ACCESS.md).

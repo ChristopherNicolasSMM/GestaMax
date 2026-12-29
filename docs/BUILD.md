@@ -2,7 +2,7 @@
 
 [Documentação](README.md) · [Projeto](../README.md) · [Validação](VALIDATION.md)
 
-> v0.1.0-dev.P02: fontes Android, scripts e configuração Codemagic versionados. Não compilado, nenhum APK/AAB, nenhum workflow disparado, nenhum Supabase.
+> P03: schema/RLS SQL verificado em GestaMax-dev, 59/59 testes locais e suite remota com rollback confirmado; Auth HTTP/JWT real pendente. P01/P02: 19/19 JS, 5/5 estáticos, seis capturas revisadas, D02 base provisória aceita; workflows Codemagic em fila. Nenhum APK/AAB distribuível.
 
 ## Baseline em relação ao TermoIO
 
@@ -45,10 +45,10 @@ O script prepara SDK, valida JDK, obtém Gradle 8.9 via HTTPS e compara SHA-256 
 |---|---|---|
 | gestamax-android-check | Manual, Java 17; JS, verificação estática, JUnit e lint | Relatórios testes e lint, não APK/AAB |
 | gestamax-docs-check | Manual; Playwright Chromium, regressão e capturas | Log e screenshots reais com manifesto se bem-sucedido |
-| gestamax-db | Futuro P03 | Testes RLS/migrations isolados |
+| gestamax-db | Manual P03, PGlite descartável | Relatório SQL |
 | gestamax-android distribuível | Futuro P23 | APK, SHA256, testes e evidências |
 
-O arquivo `codemagic.yaml` não contém triggering, assinatura ou publicação. O serviço não foi acionado ou conectado nesta entrega. Confirmar acesso, franquia e custos antes de iniciar workflow; não usar produção. Primeiro build formal depois das funcionalidades e gate P23, salvo autorização expressa. Ver [roteiro](EXECUTION_PLAN.md). O teste local foi interrompido por ausência de SDK; não considerar a compilação confirmada.
+O arquivo `codemagic.yaml` não contém triggering, assinatura ou publicação. Codemagic acionado para verificações sem APK; veja VALIDATION.md. Confirmar acesso, franquia e custos antes de iniciar workflow; não usar produção. Primeiro build formal depois das funcionalidades e gate P23, salvo autorização expressa. Ver [roteiro](EXECUTION_PLAN.md). O teste local foi interrompido por ausência de SDK; não considerar a compilação confirmada.
 
 ## Capturas
 
@@ -59,3 +59,5 @@ GESTAMAX_SCREENSHOTS=test-results/screenshots GESTAMAX_COMMIT=$(git rev-parse HE
 ```
 
 Disponibilizar Playwright via NODE_PATH se instalado fora do repositório; não é dependência de runtime. Capturas são evidência do navegador, não da instalação Android; revisar temas e responsividade para D02.
+
+P03 CI: `npm ci --prefix tests/p03-deps --ignore-scripts --no-audit --no-fund`; `NODE_PATH="$PWD/tests/p03-deps/node_modules" node tools/test-p03-local.cjs`. Sem conexão remota ou segredos.

@@ -1,0 +1,27 @@
+// PostgreSQL WASM em memória: não conecta a host externo nem aceita URL de banco.
+const {PGlite}=require('@electric-sql/pglite');
+const fs=require('node:fs');
+const path=require('node:path');
+const assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'..');
+const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+(async()=>{
+ const pg=new PGlite(); let passed=0;
+ try {
+  console.log((await pg.query('select version()')).rows[0].version);
+  await pg.exec(read('supabase/tests/auth_mock.sql'));
+  for (const file of fs.readdirSync(path.join(root,'supabase/migrations')).filter(f=>/^\d{14}_.+\.sql$/.test(f)).sort()) {
+   await pg.exec(read('supabase/migrations/'+file));
+   console.log('Migration: '+file);
+  }
+  const sql=read('supabase/tests/p03_access_assertions.sql');
+  const expected=(sql.match(/select pg_temp\.assert_(true|denied)\(/g)||[]).length;
+  await pg.exec(sql,{onNotice:notice=>{
+   if(notice.message?.startsWith('PASS:')){passed++;console.log(notice.message);}
+  }});
+  assert.equal(passed,expected,'Todos os casos devem emitir PASS');
+  const result=await pg.query('select count(*)::int as n from public.profiles');
+  assert.equal(result.rows[0].n,0,'Fixtures devem ser revertidos');
+  console.log('PASS '+passed+'/'+expected+' RLS/constraints; rollback confirmado; Auth simulado');
+ }finally{await pg.close();}
+})().catch(e=>{console.error(e.message,e.code||'',e.detail||'');process.exitCode=1;});

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-dev.P03 — fundação de acesso (29/12/2026)
+- D01: leitura administrativa automática no próprio ambiente; membros comuns por titularidade/grant; escrita/comentário não implícitos. D02 provisória aceita.
+- 3 migrations, 8 tabelas RLS, 59/59 testes locais e suite SQL dev concluída com rollback. Tokens HTTP reais ainda não testados.
+- Seis capturas revisadas, workflows P01/P02 em fila e P03 CI local configurada. Sem APK.
+
 ## 0.1.0-dev.P02 — revisão técnica (29/12/2026)
 - Corrige atributo Android API 27 em recurso qualificado e inclui teste estático; ajustes responsivos/semânticos para tela estreita.
 - 19/19 JS, 5/5 estrutura estática; Codemagic build 1 falhou por NewApi; reexecução pendente. D02 base provisória aceita. D01 ainda não aprovada; nenhuma alteração Supabase nesta execução.

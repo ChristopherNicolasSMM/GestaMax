@@ -2,14 +2,14 @@
 
 [Voltar ao README](../README.md) · [Backlog](../BACKLOG.md) · [Changelog](../CHANGELOG.md)
 
-> v0.1.0-dev.P02. Fontes Android e frontend demonstrativo disponíveis; sem execução nativa comprovada, Supabase ou APK.
+> P03: schema/RLS SQL verificado em GestaMax-dev, 59/59 testes locais e suite remota com rollback confirmado; Auth HTTP/JWT real pendente. P01/P02: 19/19 JS, 5/5 estáticos, seis capturas revisadas, D02 base provisória aceita; workflows Codemagic em fila. Nenhum APK/AAB distribuível.
 
 ## Manual e experiência
 - [Instalação e atualização](INSTALLATION.md)
 - [Guia do usuário — fluxos planejados](USER_GUIDE.md)
 - [Design system e protótipo P01](DESIGN_SYSTEM.md)
 - [Arquitetura de telas e navegação (42 conceitos)](SCREENS.md)
-- [Galeria de capturas reais (pendente)](screenshots/README.md)
+- [Galeria de capturas reais](screenshots/README.md)
 - [Perguntas frequentes](FAQ.md)
 
 ## Engenharia
@@ -19,6 +19,7 @@
 - [Casos de uso](USE_CASES.md)
 - [Captura, conciliação e DE-PARA](AUTOMATION.md)
 - [Segurança, permissões e privacidade](SECURITY.md)
+- [P03 — Auth, migrations e RLS](P03_ACCESS.md)
 - [Bridge nativa e política de origem (P02)](NATIVE_BRIDGE.md)
 - [Compilação e artefatos](BUILD.md)
 - [Validação e evidências](VALIDATION.md)

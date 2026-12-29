@@ -1,0 +1,78 @@
+{
+  "source": "Chromium",
+  "browserVersion": "158.0.8127.0",
+  "captures": [
+    {
+      "file": "1366x900-dashboard-escuro.png",
+      "viewport": {
+        "width": 1366,
+        "height": 900
+      },
+      "label": "dashboard-escuro",
+      "sha256": "463c3249a03c5e8dfe0a8e7bdcdea7f2d3eadd5d47da247e2acffdaa871106e4"
+    },
+    {
+      "file": "1366x900-dashboard-claro.png",
+      "viewport": {
+        "width": 1366,
+        "height": 900
+      },
+      "label": "dashboard-claro",
+      "sha256": "f14014172ed97bae7f60cc893610a231fa552516b9bb34957d82fcb6c4f013d5"
+    },
+    {
+      "file": "390x844-dashboard-escuro.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "label": "dashboard-escuro",
+      "sha256": "3b912ce9f2ce7c8f123fd4810619cc5dc78a839839f1d5e7b9337bd2696df80d"
+    },
+    {
+      "file": "390x844-dashboard-claro.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "label": "dashboard-claro",
+      "sha256": "7e9c5bdcae590d7e8364c5e1661d4e4d41d972cd77901dc1b9dbb3b376c85976"
+    },
+    {
+      "file": "320x640-dashboard-escuro.png",
+      "viewport": {
+        "width": 320,
+        "height": 640
+      },
+      "label": "dashboard-escuro",
+      "sha256": "beb5f15c52cd510228b763ce1621805007014851acef4f622b1cb54dfd01f9d1"
+    },
+    {
+      "file": "320x640-dashboard-claro.png",
+      "viewport": {
+        "width": 320,
+        "height": 640
+      },
+      "label": "dashboard-claro",
+      "sha256": "a09b895d34b1c5efd03a8de3376af5147a53ff5ac3a7a0d81d96215fa932ecb6"
+    }
+  ],
+  "baseCommit": "0796e923b85f9a73c0923b1f62568777da0d9d16",
+  "note": "Capturas reais após correção P03, frontend identificado por hash determinístico dos arquivos. Menu fixo fica na posição do viewport em PNG fullPage.",
+  "frontendFiles": {
+    "frontend/assets/mark.svg": "2564fb33fc002c6a416235cf9271c273cbd74552865519c75c2750a657999525",
+    "frontend/css/base.css": "0f39b2126881c9b2ec72456eb5d4503002782f21c60fad921725f191717ba4e7",
+    "frontend/css/components.css": "cc0a7e4faf403b253ad3ccf2f94a182f87bfc4fb2a66e9a29cceae57bcba2fde",
+    "frontend/css/layout.css": "84a92f38917840c7000079b2c1b1d4512197751489df4a217f61fc37b0ac7194",
+    "frontend/css/tokens.css": "89d582dab87d6b47e3f25321e89b5b924faecffbc261799062ebcfa22a57e668",
+    "frontend/index.html": "4c5242d890d68f2f610f461e7fba01666f9c2272bb323821a0a94d037df57f7e",
+    "frontend/js/app.mjs": "864e2a0f3a5aada94905e04275a92f92490104141fd522797e145b8086c50450",
+    "frontend/js/fixtures.mjs": "66e262c6b2358f27475e9ee9cc8dc1c6a4caafd1c1baf797acee7060ae560e1b",
+    "frontend/js/model.mjs": "a8c089f0a4d4ddaba57f167dd5ccea07c3f8e5b4772816b4c78556158836fc0f",
+    "frontend/js/native.mjs": "85d67b1470be57892cf100d1ca95261b70b420664fe1122de55f8733fc011417",
+    "frontend/js/pages.mjs": "8e99e391ff48d0ddcd3a4278dc11370ed5763e7a2a9639319cf68da96f221742",
+    "frontend/js/router.mjs": "37ec6e7265e3fdb57e5b6832ef3828672742814ff4ab49a59bba2192979b07ad",
+    "frontend/js/store.mjs": "afb555c0304115894eb3bc9150fde712e7cd9c231570b9b396fc35da78a719a1",
+    "frontend/js/ui.mjs": "d875296d0b3ad5c5103dc27a62a8399c223d0ea995d63dcef73c37adb6732c24"
+  }
+}
