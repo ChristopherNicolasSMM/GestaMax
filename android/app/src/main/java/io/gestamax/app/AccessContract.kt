@@ -9,6 +9,7 @@ internal object AccessContract {
         "profile.update" to setOf("name"),
         "invite.cancel" to setOf("workspace","invite"),
         "access.list" to setOf("workspace","account","kind","cursor"),
+        "finance.entry.comment" to setOf("workspace","entry","id","body"),
         "finance.entry.event" to setOf("workspace","entry","id","revision","action","principal","interest","discount","date","reversal","reason"),
         "finance.entry.save" to setOf("workspace","id","revision","kind","name","cents","source","destination","category","competence","due","note"),
         "finance.account.create" to setOf("workspace","holder","name","kind","cents","date","institution","note","closing","due","limit"),
@@ -33,7 +34,7 @@ internal object AccessContract {
         "direct" to Table("account_user_grants","member_id,can_read,can_write,can_comment,revoked_at","member_id",true),
         "inherited" to Table("account_group_grants","group_id,approved_membership_revision,can_read,can_write,can_comment,revoked_at","group_id",true)
     )
-    private val financeRpcs = setOf("create_financial_account","update_financial_account","update_card_configuration","create_category","version_category","save_entry","list_entries","apply_entry_event","account_balances","entry_amounts","list_entry_events").map{"/rest/v1/rpc/$it"}.toSet()
+    private val financeRpcs = setOf("create_financial_account","update_financial_account","update_card_configuration","create_category","version_category","save_entry","list_entries","apply_entry_event","account_balances","entry_amounts","list_entry_events","add_entry_comment","list_entry_comments","list_financial_audit","account_statement","month_summary").map{"/rest/v1/rpc/$it"}.toSet()
     fun allowedPath(path:String,method:String):Boolean {
         if(method=="POST" && path in financeRpcs)return true
 
@@ -77,8 +78,13 @@ internal object AccessContract {
         val workspace=AuthInput.uuid(v("workspace"))
         if(method.startsWith("finance.")){
             val body=obj("p_workspace" to workspace)
-            if(method!="finance.card.update" && method!="finance.entry.save" && method!="finance.entry.event") body.put("p_name",AuthInput.name(v("name")))
+            if(method!="finance.card.update" && method!="finance.entry.save" && method!="finance.entry.event" && method!="finance.entry.comment") body.put("p_name",AuthInput.name(v("name")))
             val endpoint=when(method){
+                "finance.entry.comment"->{
+                    if(v("body").trim().isEmpty())invalid()
+                    body.put("p_entry",AuthInput.uuid(v("entry"))).put("p_id",AuthInput.uuid(v("id"))).put("p_body",v("body"))
+                    "add_entry_comment"
+                }
                 "finance.entry.event"->{
                     val action=v("action").takeIf{it in setOf("settle","reverse","cancel")}?:invalid()
                     val principal=cents(v("principal")).takeIf{it>=0}?:invalid()
@@ -175,6 +181,25 @@ internal object AccessContract {
             return obj("id" to AuthInput.uuid(rpc("manage_access",body) as? String?:""))
         }
         val kind=v("kind");val cursor=v("cursor");val account=v("account")
+        if(kind=="month_summary"){
+            if(cursor.isNotEmpty())invalid()
+            val month=date(account+"-01")
+            val b=obj("p_workspace" to workspace,"p_month" to month)
+            val cols="accounts_count,opening_cents,closing_cents,income_cents,expense_cents,transfer_cents,opening_changes_cents,expected_income_cents,expected_expense_cents".split(",")
+            return obj("rows" to projected(list(rpc("month_summary",b)),cols),"next" to "")
+        }
+        if(kind in setOf("entry_comments","financial_audit","account_statement")){
+            if(kind!="financial_audit" && account.isEmpty())invalid()
+            val offset=if(cursor.isEmpty())0 else cursor.toIntOrNull()?.takeIf{it in 0..999950 && it%50==0}?:invalid()
+            val b=obj("p_workspace" to workspace,"p_offset" to offset)
+            val (name,cols)=when(kind){
+                "entry_comments"->{b.put("p_entry",AuthInput.uuid(account));"list_entry_comments" to "id,body,author,created_at,can_comment"}
+                "financial_audit"->{b.put("p_entry",if(account.isEmpty())JSONObject.NULL else AuthInput.uuid(account));"list_financial_audit" to "id,entry_id,action,author,occurred_at,before_row,after_row"}
+                else->{b.put("p_account",AuthInput.uuid(account));"account_statement" to "id,entry_id,effective_date,action,description,kind,delta_cents,balance_cents"}
+            }
+            val rows=projected(list(rpc(name,b)),cols.split(","))
+            return obj("rows" to rows,"next" to if(rows.length()==50 && offset<999950)(offset+50).toString() else "")
+        }
         if(kind in setOf("account_balances","entry_amounts","entry_events")){
             if((kind=="entry_events")!=account.isNotEmpty())invalid()
             val offset=if(cursor.isEmpty())0 else cursor.toIntOrNull()?.takeIf{it in 0..999950 && it%50==0}?:invalid()

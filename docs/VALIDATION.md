@@ -216,3 +216,5 @@ Gate P06 permanece aberto para integração HTTP real, homologação/acessibilid
 **30/12/2026 — P07:** fatia vertical de lançamentos previstos conectada ao Supabase dev; receitas, despesas, transferências, filtros, edição, RLS/auditoria e seed 9 exemplos. P07 SQL local 23/23; JWT real Kotlin 9/9 e seed de teste 26/0; JS 38/38, JVM 26/26, navegador 6/6. P08 não iniciada; CI integral, homologação física e seed demo principal pendentes. Ver [P07](P07_ENTRIES.md).
 
 **P08 — 30/12/2026:** SQL local 255/255 e remoto P08 rollback sem erro; JS 41/41, JVM 27/27, estáticos 7/7, navegador 6/6 (bridge simulada). Smoke real compilado mas bloqueado no provisionamento de fixture; nenhuma fixture criada. CI Android e APK pendentes. [P08](P08_SETTLEMENTS.md).
+
+**P09 — 30/12/2026:** SQL local 273/273; remoto P09 rollback sem erro; JS 43/43, JVM 28/28, estáticos 7/7, navegador 6/6 (bridge simulada). Android SDK/Gradle instalados; dependências da build em validação. JWT real requer autorização de fixture descartável. [P09](P09_LEDGER.md).

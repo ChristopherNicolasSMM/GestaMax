@@ -132,7 +132,14 @@ export function createRealController(native,update){
       const amounts=await rows('entry_amounts',workspace);
       data.entries=data.entries.map(e=>({...e,amounts:amounts.find(a=>a.entry_id===e.id&&a.revision===e.revision)||null}));
       if(account&&!data.entries.some(x=>x.id===account))account='';
-      if(account&&data.entries.some(e=>e.id===account&&!e.partial&&e.amounts))data.events=await rows('entry_events',workspace,account);
+      if(account&&data.entries.some(e=>e.id===account&&!e.partial&&e.amounts)){
+        data.events=await rows('entry_events',workspace,account);
+        data.comments=await rows('entry_comments',workspace,account);
+        data.history=await rows('financial_audit',workspace,account);
+        const e=data.entries.find(e=>e.id===account);
+        const legs=[e.source_id,e.destination_id].filter(Boolean);
+        data.canComment=legs.length>0&&(await Promise.all(legs.map(id=>rows('effective',workspace,id)))).every(r=>r[0]?.can_comment===true);
+      }
       // Do not retain previously fetched full detail if a scope changed during loading.
       const fresh=await rows('entries',workspace);
       const previous=data.entries;
@@ -141,14 +148,28 @@ export function createRealController(native,update){
         return {...e,amounts:old?.amounts||null};
       });
       if(account&&!data.entries.some(e=>e.id===account))account='';
-      if(!account||!data.entries.some(e=>e.id===account&&!e.partial&&e.amounts))delete data.events;
+      if(!account||!data.entries.some(e=>e.id===account&&!e.partial&&e.amounts)){delete data.events;delete data.comments;delete data.history;data.canComment=false;}
       data.financial=await rows('financial_accounts',workspace);
       data.writable=data.writable.filter(a=>data.financial.some(f=>f.id===a.id&&!f.archived_at));
       data.filters={...entryFilters};
     }else if(view==='categories'){
       data.categories=await rows('categories',workspace);
       data.versions=await rows('category_versions',workspace);
-    }else if(view==='audit'){data.audit=await rows('audit',workspace);}
+    }else if(view==='audit'){
+      data.audit=await rows('audit',workspace);data.history=await rows('financial_audit',workspace);
+      const fresh=await rows('entries',workspace);data.history=data.history.filter(h=>fresh.some(e=>e.id===h.entry_id&&!e.partial));
+    }else if(view==='statement'){
+      data.financial=(await rows('financial_accounts',workspace)).filter(a=>a.kind!=='credit_card');
+      if(account&&data.financial.some(a=>a.id===account)){
+        data.statement=await rows('account_statement',workspace,account);
+        data.financial=(await rows('financial_accounts',workspace)).filter(a=>a.kind!=='credit_card');
+        if(!data.financial.some(a=>a.id===account)){account='';delete data.statement;}
+      }else account='';
+    }else if(view==='summary'){
+      account=account||new Date().toLocaleDateString('sv-SE').slice(0,7);
+      if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(account))throw Error('INVALID_PARAMS');
+      data.summary=(await rows('month_summary',workspace,account))[0];
+    }
     else if(!['home','settings'].includes(view))view='home';
     // A associação ao ambiente pode continuar ativa após a revogação de um escopo.
     // Revalida lista e direitos; descarta detalhes anteriores se qualquer direito mudou.
@@ -208,16 +229,16 @@ export function createRealController(native,update){
     discardMutation(){pendingMutation=null;notify();},
     finance(method,fields){
       const workspace=selected,target=view,scope=account;
-      if(method==='finance.entry.save'||method==='finance.entry.event'){
+      if(method==='finance.entry.save'||method==='finance.entry.event'||method==='finance.entry.comment'){
         if(pendingMutation)return;
         try{
           const params={workspace,...fields};
           if(method==='finance.entry.save'){
             params.cents=centsFromDecimal(fields.cents);if(BigInt(params.cents)<=0n)throw Error('INVALID_PARAMS');
-          }else{
+          }else if(method==='finance.entry.event'){
             for(const k of ['principal','interest','discount']){params[k]=centsFromDecimal(fields[k]||'0');if(BigInt(params[k])<0n)throw Error('INVALID_PARAMS');}
             if(params.action==='settle'&&(BigInt(params.principal)<=0n||BigInt(params.principal)+BigInt(params.interest)-BigInt(params.discount)<0n))throw Error('INVALID_PARAMS');
-          }
+          }else if(!fields.body?.trim()||fields.body.length>254)throw Error('INVALID_PARAMS');
           pendingMutation={method,workspace,view:target,scope,params};
         }catch(e){message=errors[e.message]||errors.INVALID_PARAMS;notify();return;}
         const job=pendingMutation;return run(()=>submitMutation(job),workspace);
@@ -262,7 +283,7 @@ export function realPage({snapshot,selected,busy,message,view='home',data={},acc
     if(w){
       const admin=['owner','admin'].includes(w.role);
       body=card(w.name,'<p class="muted">'+esc(types[w.kind])+' · '+esc(roles[w.role])+'</p>'+action('real-back','Trocar ambiente','btn')+action('real-refresh','Atualizar','btn ghost'))+
-        '<nav class="real-nav" aria-label="Menu do ambiente">'+[['home','Início','home'],...(admin?[['members','Membros e convites','users'],['groups','Grupos','folder']]:[]),['finance','Contas','wallet'],['entries','Lançamentos','notebook'],['categories','Categorias','folder'],['access','Permissões','shield'],['audit','Auditoria','notebook'],['settings','Perfil e configurações','settings']].map(([key,label,ico])=>'<button type="button" class="btn" data-action="real-page" data-value="'+key+'" aria-pressed="'+(view===key)+'">'+icon(ico)+esc(label)+'</button>').join('')+'</nav>'+
+        '<nav class="real-nav" aria-label="Menu do ambiente">'+[['home','Início','home'],...(admin?[['members','Membros e convites','users'],['groups','Grupos','folder']]:[]),['finance','Contas','wallet'],['entries','Lançamentos','notebook'],['statement','Extrato','wallet'],['summary','Resumo mensal','home'],['categories','Categorias','folder'],['access','Permissões','shield'],['audit','Auditoria','notebook'],['settings','Perfil e configurações','settings']].map(([key,label,ico])=>'<button type="button" class="btn" data-action="real-page" data-value="'+key+'" aria-pressed="'+(view===key)+'">'+icon(ico)+esc(label)+'</button>').join('')+'</nav>'+
         connectedView(view,data,w,account,snapshot,theme);
     }else{
       body=card('Seus ambientes','<p>Olá, '+esc(snapshot.displayName)+'. Selecione um ambiente autorizado.</p>'+
@@ -338,7 +359,29 @@ function eventForm(e,op,original=null){
     dateField('Data efetiva','date',today)+(settle?optField('Observação','reason'):field('Motivo','reason','text',254));
   return financeForm('finance.entry.event',fields,settle?'Registrar liquidação':op==='reverse'?'Confirmar estorno':'Cancelar lançamento');
 }
+const auditLabels={create:'Criação',update:'Edição',settle:'Liquidação',reverse:'Estorno',cancel:'Cancelamento'};
+function auditCards(rows){
+  return listCards(rows,h=>{
+    const b=h.before_row,a=h.after_row;
+    const value=(key,v)=>key==='amount_cents'?centsLabel(v):String(v??'—');
+    const labels={description:'Descrição',kind:'Tipo',amount_cents:'Valor',status:'Situação',revision:'Revisão',competence:'Competência',due_date:'Vencimento',source_id:'Conta origem',destination_id:'Conta destino',category_version_id:'Categoria'};
+    const changes=Object.entries(labels).filter(([k])=>a&&(!b||b[k]!==a[k])).map(([k,l])=>'<p>'+esc(l)+': '+(b?esc(value(k,b[k]))+' → ':'')+esc(value(k,a[k]))+'</p>').join('');
+    return item(auditLabels[h.action]||h.action,'<small>'+esc(h.author)+' · '+esc(h.occurred_at)+'</small>'+changes);
+  },'Nenhuma alteração financeira');
+}
 function connectedView(view,d,w,account,snapshot,theme){
+  if(view==='statement'){
+    const a=(d.financial||[]).find(x=>x.id===account);
+    return card('Extrato por conta',listCards(d.financial,x=>item(x.name,action('real-statement',x.id===account?'Atualizar extrato':'Ver extrato','btn','wallet',x.id)),'Nenhuma conta autorizada'))+
+      (a?card(a.name,'<p>Valores efetivos, saldo acumulado por data. Previsões não aparecem no extrato.</p>'+listCards(d.statement,r=>item(r.description,'<p>'+esc(r.effective_date)+' · '+esc(({opening:'Abertura',settle:'Liquidação',reverse:'Estorno'})[r.action]||r.action)+'</p><p>Movimento: '+esc(centsLabel(r.delta_cents))+' · Saldo: '+esc(centsLabel(r.balance_cents))+'</p>'+(r.entry_id?action('real-entry-detail','Ver lançamento','btn','notebook',r.entry_id):'')),'Nenhum movimento')):'');
+  }
+  if(view==='summary'){
+    const m=d.summary;
+    const period='<form class="fields" data-month-filter="true"><label class="field">Mês<input type="month" required name="month" value="'+esc(account||'')+'"></label>'+submit('Consultar mês')+'</form>';
+    return card('Resumo mensal',period+(m&&Number(m.accounts_count)>0?
+      '<p>Contas autorizadas: '+esc(m.accounts_count)+'</p><p>Saldo inicial: '+esc(centsLabel(m.opening_cents))+'</p><p>Receitas efetivas: '+esc(centsLabel(m.income_cents))+'</p><p>Despesas efetivas: '+esc(centsLabel(m.expense_cents))+'</p><p>Transferências líquidas: '+esc(centsLabel(m.transfer_cents))+'</p><p>Aberturas de contas no mês: '+esc(centsLabel(m.opening_changes_cents))+'</p><p><strong>Saldo final: '+esc(centsLabel(m.closing_cents))+'</strong></p><p>Valores efetivos por data de liquidação/estorno; transferências só compensam quando as duas contas estão autorizadas.</p>'+
+      '<h3>Previsões por competência</h3><p>Receitas: '+esc(centsLabel(m.expected_income_cents))+' · Despesas: '+esc(centsLabel(m.expected_expense_cents))+'</p><p>Previsões não somadas ao caixa; cancelados excluídos.</p>':empty('Sem dados autorizados','Consulte um mês com contas financeiras autorizadas.')));
+  }
   if(view==='entries'){
     const entries=d.entries||[], f=d.filters||{}, accounts=d.financial||[], versions=d.versions||[];
     const name=id=>accounts.find(a=>a.id===id)?.name||'Conta restrita';
@@ -352,6 +395,9 @@ function connectedView(view,d,w,account,snapshot,theme){
       const history=e.partial?'':card('Histórico de liquidações',listCards(events,v=>item(({settle:'Liquidação',reverse:'Estorno',cancel:'Cancelamento'})[v.action]||v.action,
         '<p>'+esc(v.effective_date)+' · Principal '+esc(centsLabel(v.principal_cents))+' · Caixa '+esc(centsLabel(v.cash_cents))+'</p><p>Juros '+esc(centsLabel(v.interest_cents))+' · Desconto '+esc(centsLabel(v.discount_cents))+'</p><p>'+esc(v.reason)+'</p>'+
         (v.reversed?'<p>Estornado</p>':'')+(can&&v.action==='settle'&&!v.reversed?'<details><summary>Estornar este registro</summary>'+eventForm(e,'reverse',v)+'</details>':'')),'Nenhuma liquidação'));
+      const collaboration=e.partial?'':card('Comentários',listCards(d.comments,c=>item(c.author,'<small>'+esc(c.created_at)+'</small><p>'+esc(c.body)+'</p>'),'Nenhum comentário')+
+        (d.canComment?financeForm('finance.entry.comment',hidden('entry',e.id)+hidden('id',crypto.randomUUID())+field('Comentário','body','text',254),'Adicionar comentário'):''))+
+        card('Histórico de alterações',auditCards(d.history));
       return card(e.description,'<p>'+esc(label(e))+'</p><p>Competência: '+esc(e.competence)+' · Vencimento: '+esc(e.due_date)+'</p>'+
         (e.source_id?'<p>Origem: '+esc(name(e.source_id))+'</p>':'')+(e.destination_id?'<p>Destino: '+esc(name(e.destination_id))+'</p>':'')+
         '<p>Categoria: '+esc(category(e.category_version_id))+'</p><p>'+esc(e.note)+'</p>'+
@@ -359,7 +405,7 @@ function connectedView(view,d,w,account,snapshot,theme){
         (e.partial?'<p>Contraparte não autorizada.</p>':'<p>Revisão '+esc(String(e.revision))+'</p>')+
         (can&&!a.has_history&&e.status==='planned'?'<details><summary>Editar previsão</summary>'+entryForm(e.kind,d,e)+'</details>':'')+
         (can&&a.remaining_cents>0?'<details><summary>Liquidar total ou parcial</summary><p>Principal reduz o pendente; juros e descontos ajustam apenas o caixa. Não executa pagamento bancário.</p>'+eventForm(e,'settle')+'</details>':'')+
-        (can&&a.settled_cents===0?'<details><summary>Cancelar previsão</summary>'+eventForm(e,'cancel')+'</details>':'')+action('real-entry-back','Voltar à lista','btn'))+history;
+        (can&&a.settled_cents===0?'<details><summary>Cancelar previsão</summary>'+eventForm(e,'cancel')+'</details>':'')+action('real-entry-back','Voltar à lista','btn'))+history+collaboration;
     }
     const filter='<form class="fields" data-entry-filter="true">'+optionalSelect('Tipo','kind',Object.entries(entryTypes),f.kind)+
       optionalSelect('Data de referência','base',[['competence','Competência'],['due','Vencimento'],['created','Cadastro'],['payment','Última liquidação/estorno']],f.base)+
@@ -454,10 +500,10 @@ function connectedView(view,d,w,account,snapshot,theme){
     }
     return body+card('Revogação','<p>Outras concessões válidas, titularidade ou leitura administrativa podem manter acesso. Consulte novamente os direitos efetivos.</p>');
   }
-  if(view==='audit')return card('Auditoria de acesso',listCards(d.audit,r=>item(r.action,'<small>'+esc(r.occurred_at)+' · '+esc(r.subject_id)+'</small>')));
+  if(view==='audit')return card('Auditoria financeira',auditCards(d.history))+card('Auditoria de acesso',listCards(d.audit,r=>item(r.action,'<small>'+esc(r.occurred_at)+' · '+esc(r.subject_id)+'</small>')));
   if(view==='settings')return card('Perfil',form('real-profile-update','<label class="field"><span class="label">Nome de exibição</span><input required maxlength="100" name="name" value="'+esc(snapshot.displayName)+'"></label>','Salvar nome'))+
     card('Aparência','<div class="theme-row">'+[['system','Sistema','monitor'],['light','Claro','sun'],['dark','Escuro','moon']].map(([v,l,i])=>'<button type="button" class="btn" data-action="theme" data-value="'+v+'" aria-pressed="'+(theme===v)+'">'+icon(i)+l+'</button>').join('')+'</div><p class="muted">Tema salvo neste dispositivo; nenhuma credencial é armazenada no WebView.</p>')+
     card('Sobre e privacidade','<p>GestaMax · desenvolvimento conectado. Moeda BRL, sem dados financeiros simulados ou envio de notificações neste incremento.</p>');
-  return card('Visão financeira',empty('Módulos financeiros em desenvolvimento','Não há valores fictícios nem saldos presumidos neste ambiente. Contas e movimentos serão integrados nas próximas etapas.'))+
+  return card('Visão financeira','<p>Não há valores fictícios nem saldos presumidos neste ambiente.</p>'+action('real-page','Consultar resumo mensal','btn primary','home','summary')+action('real-page','Consultar extrato','btn','wallet','statement'))+
     (['owner','admin'].includes(w.role)?card('Convidar membro',form('real-invite',field('E-mail do convidado','email','email',254),'Criar convite')):'');
 }

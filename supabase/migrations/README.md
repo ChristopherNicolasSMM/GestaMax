@@ -23,3 +23,5 @@ CI local: npm ci --prefix tests/p03-deps --ignore-scripts --no-audit --no-fund; 
 - `20261230162345_p07_entries.sql`: lançamentos previstos, RLS, RPCs, auditoria e proteção de versão de categoria; aplicada em GestaMax-dev. Runner inclui P07.
 
 - `20261230165417_p08_settlements.sql`: eventos de liquidação/estorno/cancelamento privados, saldo por eventos, RPCs restritas e auditoria. Aplicada em GestaMax-dev; P08 31/31 local e suíte remota rollback sem erro.
+
+- `20261230170353_p09_ledger_comments_summary.sql`: extrato, comentários privados, auditoria financeira projetada e resumo mensal. Aplicada no GestaMax-dev; P09 SQL 18/18 local e remoto com rollback.

@@ -106,4 +106,22 @@ class AccessContractTest {
             JSONArray().put(JSONObject().put("account_id",account).put("balance_cents","90071992547409910"))
         }.also{assertEquals("90071992547409910",it.getJSONArray("rows").getJSONObject(0).getString("balance_cents"))}
     }
+
+    @Test fun commentAndLedgerUseClosedRpc(){
+        val p=JSONObject().put("workspace",workspace).put("entry",subject).put("id",account).put("body","Comment")
+        AccessContract.execute("finance.entry.comment",p,subject){path,method,body->
+            assertEquals("/rest/v1/rpc/add_entry_comment",path);assertTrue(AccessContract.allowedPath(path,method))
+            assertEquals("Comment",body!!.getString("p_body"));account
+        }
+        p.put("body"," ")
+        reject{AccessContract.execute("finance.entry.comment",p,subject){_,_,_->error("unexpected transport")}}
+        AccessContract.execute("access.list",read("account_statement",account),subject){path,method,body->
+            assertEquals("/rest/v1/rpc/account_statement",path);assertTrue(AccessContract.allowedPath(path,method))
+            assertEquals(account,body!!.getString("p_account"));JSONArray()
+        }
+        AccessContract.execute("access.list",read("month_summary","2026-12"),subject){path,_,body->
+            assertEquals("/rest/v1/rpc/month_summary",path);assertEquals("2026-12-01",body!!.getString("p_month"));JSONArray()
+        }
+        reject{AccessContract.execute("access.list",read("month_summary","2026-13"),subject){_,_,_->error("unexpected transport")}}
+    }
 }

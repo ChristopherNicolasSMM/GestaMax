@@ -207,3 +207,21 @@ test('P08 retry mantém evento, revisão e ajustes exatos',async()=>{
  assert.deepEqual(sent[0],sent[1]);assert.equal(sent[1].principal,'1234');assert.equal(sent[1].interest,'3');assert.equal(sent[1].discount,'2');
  assert.equal(c.get().pendingMutation,false);
 });
+
+test('P09 comentário usa UUID idempotente e não altera valores',async()=>{
+ const calls=[];
+ const c=createRealController({request:async(m,p)=>{
+   if(m==='auth.snapshot')return snapshot;
+   if(m==='finance.entry.comment'){calls.push({...p});if(calls.length===1)throw Error('BRIDGE_TIMEOUT');return {id:p.id};}
+   return {rows:[],next:''};
+ }},()=>{});
+ c.enter(true);await settle();c.select(id);await c.page('entries');
+ await c.finance('finance.entry.comment',{entry:accountId,id:memberId,body:'Comentário'});
+ assert.equal(c.get().pendingMutation,true);await c.retryMutation();
+ assert.deepEqual(calls[0],calls[1]);assert.equal(calls[0].body,'Comentário');assert.equal(c.get().pendingMutation,false);
+});
+test('P09 resumo diferencia abertura, transferências e previsto',()=>{
+ const html=realPage({snapshot:sanitizeSnapshot(snapshot),selected:id,view:'summary',account:'2026-12',data:{summary:{
+   accounts_count:2,opening_cents:'30000',closing_cents:'29580',income_cents:'0',expense_cents:'420',transfer_cents:'0',opening_changes_cents:'0',expected_income_cents:'0',expected_expense_cents:'1000'}}});
+ assert.match(html,/Saldo final: R\$ 295,80/);assert.match(html,/Despesas efetivas: R\$ 4,20/);assert.match(html,/Despesas: R\$ 10,00/);
+});

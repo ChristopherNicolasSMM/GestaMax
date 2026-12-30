@@ -41,7 +41,7 @@ const server=createServer(async(req,res)=>{
    connected.on('pageerror',e=>realErrors.push(e.message));
    connected.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:'))realOutside.push(r.url());});
    await connected.addInitScript(()=>{
-    let state='signedOut';const entries=[];const events=[];const id='10000000-0000-4000-8000-000000000001';
+    let state='signedOut';const entries=[];const events=[];const comments=[];const id='10000000-0000-4000-8000-000000000001';
     const workspaces=[{id,name:'Ambiente sintético',kind:'family',role:'owner'}];
     window.GestaMaxNative={postMessage(raw){
      const {id:request,method,params}=JSON.parse(raw);let result={};
@@ -54,12 +54,16 @@ const server=createServer(async(req,res)=>{
        const a='30000000-0000-4000-8000-000000000001';
        const member={member_id:'20000000-0000-4000-8000-000000000001',display_name:'Pessoa sintética',member_role:'owner',member_status:'active'};
        const amounts=entries.map(e=>{const settle=events.filter(x=>x.action==='settle'&&!x.reversed);const principal=settle.reduce((a,x)=>a+x.principal_cents,0);return {entry_id:e.id,revision:e.revision,settled_cents:principal,remaining_cents:e.status==='canceled'?0:e.amount_cents-principal,cash_cents:String(settle.reduce((a,x)=>a+x.cash_cents,0)),has_history:events.length>0};});
-       const lists={entries,entry_amounts:amounts,entry_events:events,account_balances:[{account_id:a,balance_cents:String(12345+amounts.reduce((n,x)=>n+Number(x.cash_cents),0))}],category_versions:[{id:'40000000-0000-4000-8000-000000000001',category_id:'40000000-0000-4000-8000-000000000002',direction:'income',name:'Salário',valid_from:'2026-01-01',valid_until:null,enabled:true}],members:[member],financial_accounts:[{id:a,name:'Conta sintética',kind:'checking',currency_code:'BRL',opening_cents:12345,opening_date:'2026-12-30',institution:'',note:'',archived_at:null,revision:1}],effective:[{can_read:true,can_write:true,is_holder:true}]};
+       const lists={entries,entry_amounts:amounts,entry_events:events,entry_comments:comments,
+        financial_audit:entries.map(e=>({entry_id:e.id,action:'create',author:'Pessoa sintética',occurred_at:e.created_at,before_row:null,after_row:e})),
+        account_statement:[{id:'opening',entry_id:null,effective_date:'2026-12-30',action:'opening',description:'Saldo de abertura',kind:'opening',delta_cents:'12345',balance_cents:'12345'}],
+        month_summary:[{accounts_count:1,opening_cents:'0',closing_cents:'12345',income_cents:'0',expense_cents:'0',transfer_cents:'0',opening_changes_cents:'12345',expected_income_cents:'0',expected_expense_cents:'0'}],account_balances:[{account_id:a,balance_cents:String(12345+amounts.reduce((n,x)=>n+Number(x.cash_cents),0))}],category_versions:[{id:'40000000-0000-4000-8000-000000000001',category_id:'40000000-0000-4000-8000-000000000002',direction:'income',name:'Salário',valid_from:'2026-01-01',valid_until:null,enabled:true}],members:[member],financial_accounts:[{id:a,name:'Conta sintética',kind:'checking',currency_code:'BRL',opening_cents:12345,opening_date:'2026-12-30',institution:'',note:'',archived_at:null,revision:1}],effective:[{can_read:true,can_write:true,can_comment:true,is_holder:true}]};
        result={rows:lists[params.kind]||[],next:''};
      }
      if(method==='finance.entry.save'){
        entries.push({id:params.id,kind:params.kind,description:params.name,amount_cents:Number(params.cents),source_id:params.source||null,destination_id:params.destination||null,category_version_id:'40000000-0000-4000-8000-000000000001',competence:params.competence,due_date:params.due,note:params.note,status:'planned',revision:1,created_at:'2026-12-30T12:00:00Z',updated_at:'2026-12-30T12:00:00Z',partial:false,can_write:true});result={id:params.id};
      }
+     if(method==='finance.entry.comment'){comments.push({id:params.id,body:params.body,author:'Pessoa sintética',created_at:'2026-12-30T12:00:00Z',can_comment:true});result={id:params.id};}
      if(method==='finance.entry.event'){
        const e=entries.find(x=>x.id===params.entry);const principal=Number(params.principal),interest=Number(params.interest),discount=Number(params.discount);
        if(params.action==='reverse')events.find(x=>x.id===params.reversal).reversed=true;
@@ -136,9 +140,22 @@ const server=createServer(async(req,res)=>{
    await cancel.getByRole('button',{name:'Cancelar lançamento'}).click();
    await connected.getByRole('button',{name:'Confirmar',exact:true}).click();
    await connected.getByText('Realizado: R$ 0,00 · Pendente: R$ 0,00').waitFor();
+   const comment=connected.locator('form[data-real-finance]').filter({has:connected.getByRole('button',{name:'Adicionar comentário'})});
+   await comment.locator('[name=body]').fill('Conferido no teste');
+   await comment.getByRole('button',{name:'Adicionar comentário'}).click();
+   await connected.getByRole('button',{name:'Confirmar',exact:true}).click();
+   await connected.getByText('Conferido no teste',{exact:true}).waitFor();
+   await connected.getByRole('heading',{name:'Histórico de alterações'}).waitFor();
    await connected.getByRole('button',{name:'Voltar à lista'}).click();
    await connected.getByRole('heading',{name:'Novo lançamento'}).waitFor();
    assert.equal(await connected.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+   await connected.getByRole('button',{name:'Extrato',exact:true}).click();
+   await connected.getByRole('button',{name:'Ver extrato'}).click();
+   await connected.getByText('Movimento: R$ 123,45 · Saldo: R$ 123,45').waitFor();
+   await connected.getByRole('button',{name:'Resumo mensal',exact:true}).click();
+   await connected.getByText('Saldo final: R$ 123,45').waitFor();
+   await connected.getByRole('button',{name:'Auditoria',exact:true}).click();
+   await connected.getByRole('heading',{name:'Auditoria financeira'}).waitFor();
    await connected.getByRole('button',{name:'Perfil e configurações'}).click();
    await connected.getByRole('heading',{name:'Aparência'}).waitFor();
    await connected.getByRole('button',{name:'Escuro',exact:true}).click();

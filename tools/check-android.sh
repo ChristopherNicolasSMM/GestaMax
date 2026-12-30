@@ -21,4 +21,11 @@ fi
 printf '%s  %s\n' "$EXPECTED" "$ZIP" | shasum -a 256 -c -
 unzip -q "$ZIP" -d "$TMP"
 "$TMP/gradle-$VERSION/bin/gradle" -p "$ROOT/android" --no-daemon :app:testDebugUnitTest :app:lintDebug
-# Não exportar APK/AAB: o gate distribuível pertence à etapa final.
+# A artefato debug privado exige chave pública dev; nenhuma assinatura release ou bundle.
+if [[ "${1:-}" == "--debug-apk" ]]; then
+  [[ "${GESTAMAX_SUPABASE_PUBLISHABLE_KEY:-}" =~ ^sb_publishable_[A-Za-z0-9_-]{10,200}$ ]]
+  "$TMP/gradle-$VERSION/bin/gradle" -p "$ROOT/android" --no-daemon :app:assembleDebug
+  APK="$ROOT/android/app/build/outputs/apk/debug/app-debug.apk"
+  test -s "$APK"
+  (cd "$(dirname "$APK")" && shasum -a 256 "$(basename "$APK")" > "$(basename "$APK").sha256")
+fi

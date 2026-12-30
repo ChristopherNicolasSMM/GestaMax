@@ -148,3 +148,5 @@ Cliente em desenvolvimento integrado às RPCs dev: membros/convites, grupos, ACL
 **30/12/2026 — P07:** fatia vertical de lançamentos previstos conectada ao Supabase dev; receitas, despesas, transferências, filtros, edição, RLS/auditoria e seed 9 exemplos. P07 SQL local 23/23; JWT real Kotlin 9/9 e seed de teste 26/0; JS 38/38, JVM 26/26, navegador 6/6. P08 não iniciada; CI integral, homologação física e seed demo principal pendentes. Ver [P07](docs/P07_ENTRIES.md).
 
 **30/12/2026 — P08:** liquidação parcial/total, estorno, cancelamento, transferências atômicas e saldo efetivo implementados em dev; demo P07 9 previsões confirmadas. SQL 255/255, JS 41/41, JVM 27/27 e navegador 6/6. JWT vivo P08, CI Android/APK e homologação física pendentes. [P08](docs/P08_SETTLEMENTS.md).
+
+**30/12/2026 — P09:** extrato, comentários, auditoria antes/depois e resumo mensal conectado em dev; SQL 273/273, JS 43/43, JVM 28/28, navegador 6/6. P08 JWT real, pipeline Android/APK e homologação física pendentes. [P09](docs/P09_LEDGER.md).
