@@ -20,3 +20,6 @@ PostgreSQL WASM descartável, Auth simulado: 303/303 (273 anteriores + 30 P10), 
 
 ## Agendamento ativo — 30/12/2026
 Migração operacional `supabase/operational/20261230202312_p10_activate_recurring_cron.sql` aplicada, job 1 ativo (`13 * * * *`, postgres), executor privado. Histórico remoto confirmado. Primeira execução agendada ainda sem evidência; zero séries no momento da ativação. Não efetua pagamentos e não altera dados de produção.
+
+### Validação HTTP e execução da agenda (30/12/2026)
+15/15 assertions HTTP com JWT real de dois usuários sintéticos: login, conta/categoria, criação finita, retry idempotente, leitura isolada, competência/vencimento de fim de mês, centavos previstos, expansão finita, negações anon/outsider e worker privado. Dois logouts HTTP 204; zero sessões sintéticas. Cron registrou duas execuções bem-sucedidas. Limpeza do ambiente e das duas identidades de QA ainda não confirmada devido à interrupção do executor (7 ambientes/12 lançamentos/1 série, incluindo exclusivamente 1 ambiente e 3 lançamentos sintéticos); concluir limpeza antes da promoção P11. Codemagic build #3 P10 debug, commit a5277e8, enfileirado; ainda sem homologação/resultado. https://codemagic.io/app/6b33abaaaa8d15f132d0e86d/build/6b3569087c1243a5f2319e38
