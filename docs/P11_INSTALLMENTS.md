@@ -11,3 +11,6 @@ Fatia em branch própria: P10 está instalada no GestaMax-dev; P11 permanece em 
 
 ## Testes
 `NODE_PATH=tests/p03-deps/node_modules node tools/test-p03-local.cjs --p11-candidate`: 325/325 SQL (303 anteriores + 22 novos) com Auth simulado e rollback. JavaScript 57/57; estáticos 7/7. Teste Kotlin escrito, ainda não executado; CI visual, Android e JWT real pendentes. Nenhuma aplicação P11 ao Supabase ou APK.
+
+### Revalidação em 30/12/2026
+SQL candidato e 22 assertivas executados no PostgreSQL 17.12 real de GestaMax-dev dentro de uma única transação com rollback. Sem erro; seis ambientes e nove movimentos originais conferidos, zero séries/fixtures, RPC candidata ausente após rollback. Cron P10 ativo no dev, primeira execução pendente. Suite local repetida 325/325 SQL, 57/57 JS, 7/7 estáticos. Navegador local não iniciou (binário Chromium ausente); Android/JWT real e aceite visual permanecem pendentes. Não houve deploy P11.
