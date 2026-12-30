@@ -2,7 +2,7 @@
 
 [README](README.md) · [Documentação](docs/README.md)
 
-> P01/P02/P03 gates técnicos aprovados. P04: backend (27/27 SQL + 27/27 HTTP anteriores) e integração cliente implementados; 25/25 JS, 16/16 JUnit JVM, 6/6 estáticos, Chromium 3/3 demo + 3/3 bridge simulada, 14/14 HTTP Kotlin dev. Compilação Android, testDebugUnitTest e lintDebug aprovados no Codemagic #3 (commit 3949ae9); confirmação de cadastro e recebimento da recuperação reais aprovados. Redefinição/login após recuperação, experiência de retorno, expiração e homologação física/Keystore ainda pendentes. Sem APK/AAB distribuível.
+> **Estado em 30/12/2026:** P01–P03 gates técnicos aprovados. P04 backend/cliente e Codemagic #4 aprovados tecnicamente; confirmação e entrega de e-mails comprovadas. Redefinição/login pós-recuperação, retorno (localhost), expiração e homologação física/Keystore continuam pendentes por decisão do usuário; não são testes aprovados. Usuário autorizou antecipar P05 exclusivamente no GestaMax-dev. Backend P05 instalado e SQL local/dev aprovado; integração cliente T39/T40/T42/T07 e homologação restantes. Sem APK/AAB.
 
 | Marco | Estado | Gate |
 |---|---|---|
@@ -38,7 +38,7 @@ Estrutura: frontend/, tests/frontend/, android/, tools/, tests/android/, codemag
 
 ## Prioridades antes da implementação
 - [x] Organizar [plano de execução](docs/EXECUTION_PLAN.md) com dependências, prompts e critérios de aceite.
-- [ ] Resolver as decisões pendentes no marco correspondente; próxima unidade P04 incremento 2; manter P05 bloqueada até o gate P04.
+- [ ] Resolver as decisões pendentes no marco correspondente; próxima unidade P04 incremento 2; P05 dev autorizada; homologação P04 permanece pendente.
 - [x] Implementar design system provisório e fundação navegável de demonstração (P01).
 - [x] P01: Chromium 3/3 e capturas conferidas; base provisória D02 aceita, sem congelar tokens.
 - [x] Implementar fundação Android (P02), namespace provisório, baseline Gradle/SDK e Codemagic manual.
@@ -66,7 +66,7 @@ Veja [Validação](docs/VALIDATION.md). A documentação atual não equivale a a
 
 **P04 incremento 2:** cliente Kotlin, armazenamento protegido e interface conectada implementados. Testes JVM/HTTP dev e navegação simulada aprovados; compilação Android e canal de e-mail controlado pendentes. Não avançar P05 até fechar gate conforme plano.
 
-## Incremento preparatório P05 — 29/12/2026
+## Histórico — incremento preparatório P05 (29/12/2026, antes do deploy)
 - **Não aplicado no Supabase.** A migration candidata está em `supabase/pending/`, fora do diretório de migrations normais. P04 permanece aberta.
 - Regressão local (PostgreSQL WASM/PGlite, Auth simulado, banco descartável): P03 59/59, P04 27/27, P05 42/42, rollback confirmado; nenhuma conta financeira real.
 - Cadastro de teste em GestaMax-dev: solicitação de confirmação registrada pelo Auth, conta ainda não confirmada; entrega na caixa de entrada e recuperação não comprovadas. A identidade temporária será removida após o ciclo de teste.
@@ -100,3 +100,14 @@ Veja [Validação](docs/VALIDATION.md). A documentação atual não equivale a a
 
 ### Decisão e reenvio P04 — 29/12/2026, 15h13 (America/Sao_Paulo)
 Usuário autorizou manter SMTP atual e concluir o teste pelo link original, sem Pro, hook ou alteração de templates. Novo POST /auth/v1/recover após intervalo: HTTP 200; verificação dev confirmou recovery_sent_at atualizado, token de recuperação pendente (apenas booleano consultado), zero sessões. Entrega do novo e-mail e redefinição/login ainda dependem do usuário executar o verificador privado local com o link mais recente, copiado sem abrir. Não registrar credenciais, link ou e-mail no Git. P04 permanece aberta até resultado real; P05 segue candidata, sem deploy.
+
+## Atualização de 30/12/2026 — P05, backend validado em desenvolvimento
+
+- Decisão expressa do usuário: autorizar P05 em GestaMax-dev apesar das pendências de homologação P04; manter SMTP atual, link original e registrar retorno para localhost, redefinição/login após recuperação, expiração e teste físico/Keystore como não aprovados. Nenhum novo e-mail disparado ou ajuste de Auth, SMTP, plano ou URL.
+- D01 permanece: owner/admin lê contas ativas do próprio ambiente automaticamente, sem escrita/comentário implícitos; membro comum somente próprias/autorizadas. Regras P05 aprovadas: só proprietário promove/rebaixa administradores, administrador revoga somente membro comum, titular ativo não pode ser removido antes de transferência, mudança de grupo invalida concessão herdada até nova autorização do titular. Reingresso e transferência operacional ficam para escopo próprio.
+- Migration `20261230091329_p05_admin_access.sql` aplicada com sucesso exclusivamente em GestaMax-dev (ACTIVE_HEALTHY, PostgreSQL 17.12), histórico remoto confirmado. Ajustes antes do deploy: retorno tabular explícito da auditoria para PostgREST, índices de FK e fixtures delimitadas por UUID. A suite passa a ser obrigatória no runner padrão e workflow manual gestamax-db, sem APK.
+- SQL local (PostgreSQL WASM/PGlite; Auth simulado) P03 **59/59**, P04 **27/27**, P05 **61/61**, total **147/147**, rollback confirmado; P05 mesma suite SQL executada no PostgreSQL dev em transação com rollback e sem erro, incluindo controles de negação. Dados sintéticos do teste SQL: zero após rollback.
+- API HTTPS real P05: **37/37** (cinco identidades Auth sintéticas pré-confirmadas, password grant e JWT reais). HTTP 401 anônimo; 403 escalonamento/admin, alteração direta e associação cruzada; 400 titular protegido/revisão obsoleta; 200 demais consultas/ações esperadas. Verificados roster sem e-mails, isolamento, D01 somente leitura, concessão herdada com comentário, invalidação imediata no JWT original, trilha segregada admin/titular e revogação. Cinco logouts HTTP 204. Script `tools/test-p05-http.mjs` recebe fixture privada com users/members/workspaces/scope/password/key, nunca commitada.
+- Limpeza HTTP confirmada por consulta: zero usuários, sessões, refresh tokens e ambientes sintéticos; contagens preexistentes intactas antes/depois: ambientes 1, perfis 2, membros 2, escopos 1; grupos, grants de usuário/grupo e auditoria 0. Nenhuma conta real modificada.
+- Advisors: INFO RLS sem policy em workspace_invites/access_audit (privadas, intencionalmente vedadas ao cliente); WARN proteção de senhas vazadas desativada (pré-existente, revisar antes de produção); INFO índices ainda não usados (incluindo novos FK, manter). [RLS](https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy), [senhas](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection), [índices](https://supabase.com/docs/guides/database/database-linter?lint=0005_unused_index).
+- Gate P05 ainda aberto: T39/T40 integrar administração/grupos/concessões ao cliente nativo com bridge fechada e consulta de direitos; T42 perfil/configurações/preferências/logout e T07 shell sem métricas fictícias, menu por papel, testes JS/JVM/Android, acessibilidade/revisão de concorrência. Nenhum novo Codemagic Android executado neste incremento exclusivamente backend; último #4 aprovado na P04. Não gerar APK/AAB nem avançar P06 antes dos gates aplicáveis.

@@ -14,12 +14,7 @@ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
    await pg.exec(read('supabase/migrations/'+file));
    console.log('Migration: '+file);
   }
-  const suites=['p03_access_assertions.sql','p04_workspace_assertions.sql'];
-  if(process.env.GESTAMAX_P05_CANDIDATE==='1'){
-   await pg.exec(read('supabase/pending/20261229172656_p05_admin_access.sql'));
-   console.log('P05 candidate only (local, no remote deployment)');
-   suites.push('p05_access_assertions.sql');
-  }
+  const suites=['p03_access_assertions.sql','p04_workspace_assertions.sql','p05_access_assertions.sql'];
   for(const file of suites) {
   passed=0;
   const sql=read('supabase/tests/'+file);

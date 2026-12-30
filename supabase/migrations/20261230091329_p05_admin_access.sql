@@ -1,4 +1,4 @@
--- Candidate ONLY: do not move to migrations before P04 gate + review.
+-- P05: approved for GestaMax-dev only; outstanding P04 homologation is not waived.
 begin;
 create table gestamax_private.access_audit (
   id bigint generated always as identity primary key,
@@ -15,6 +15,8 @@ create table gestamax_private.access_audit (
 alter table gestamax_private.access_audit enable row level security;
 revoke all on table gestamax_private.access_audit from public, anon, authenticated, service_role;
 create index access_audit_workspace_idx on gestamax_private.access_audit(workspace_id,id);
+create index access_audit_actor_idx on gestamax_private.access_audit(workspace_id,actor_member_id);
+create index access_audit_account_idx on gestamax_private.access_audit(workspace_id,account_id);
 
 -- Explicit action dispatch; no dynamic SQL. Workspace lock serializes ACL, role and group changes.
 create function gestamax_private.manage_access(
@@ -109,7 +111,7 @@ create function public.manage_access(
  select gestamax_private.manage_access(p_workspace,p_action,p_subject,p_account,p_member,p_name,p_role,p_active,p_read,p_write,p_comment,p_revision)
 $$;
 create function gestamax_private.read_access_audit(p_workspace uuid,p_before bigint,p_limit integer)
-returns setof gestamax_private.access_audit language sql stable security definer set search_path='' as $$
+returns table(id bigint,workspace_id uuid,actor_member_id uuid,action text,subject_id uuid,account_id uuid,details jsonb,occurred_at timestamptz) language sql stable security definer set search_path='' as $$
  select a.* from gestamax_private.access_audit a
  where a.workspace_id=p_workspace and gestamax_private.verified_email() is not null
    and (p_before is null or a.id<p_before)
@@ -118,7 +120,7 @@ returns setof gestamax_private.access_audit language sql stable security definer
  order by a.id desc limit greatest(1,least(coalesce(p_limit,50),100))
 $$;
 create function public.read_access_audit(p_workspace uuid,p_before bigint default null,p_limit integer default 50)
-returns setof gestamax_private.access_audit language sql stable security invoker set search_path='' as $$
+returns table(id bigint,workspace_id uuid,actor_member_id uuid,action text,subject_id uuid,account_id uuid,details jsonb,occurred_at timestamptz) language sql stable security invoker set search_path='' as $$
  select * from gestamax_private.read_access_audit(p_workspace,p_before,p_limit)
 $$;
 revoke all on function gestamax_private.manage_access(uuid,text,uuid,uuid,uuid,text,text,boolean,boolean,boolean,boolean,bigint),
