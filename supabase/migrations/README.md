@@ -15,3 +15,7 @@ CI local: npm ci --prefix tests/p03-deps --ignore-scripts --no-audit --no-fund; 
 **30/12/2026 — P06 iniciada por autorização expressa:** D03 competência para vigência da categoria; D04 cartão/fatura/parcelas no escopo inicial sem dupla contagem; D08 investimentos por saldo registrado, aporte/resgate como transferência e rendimento como receita, sem cotação automática; owner/admin cria conta com titular ativo, titular edita metadados. Fundação financeira aplicada em GestaMax-dev: contas BRL de centavos exatos, cartão/estrutura de faturas, categorias/versionamento, RLS e RPCs auditadas, telas conectadas sem saldo/extrato fictício. SQL local 188/188, P06 SQL dev com rollback sem erro, zero dados sintéticos; JS 35/35, estáticos 6/6. CI da revisão e HTTP JWT real P06 pendentes. Ver **[P06 — fundação financeira](../../docs/P06_FINANCE.md)**. Gates P04/P05 físicos/recuperação diferidos ao marco final, P06 ainda aberta, P07 não iniciada, sem APK/AAB nem produção.
 
 - 20261230110648_p06_finance_foundation.sql — contas, cartões, categorias, RLS/RPC e auditoria privada. Suite P06 acrescentada ao runner padrão.
+
+
+- `20261230112951_p06_card_metadata.sql`: edição de configuração do cartão por titular e calendário civil. Aplicada no GestaMax-dev; P06 54/54 local e remoto rollback sem erro.
+

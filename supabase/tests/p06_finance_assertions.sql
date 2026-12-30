@@ -33,6 +33,7 @@ select set_config('p06.card',public.create_financial_account(current_setting('p0
 select pg_temp.assert_true((select closing_day=25 and due_day=5 and credit_limit_cents=100000 from public.credit_cards where account_id=current_setting('p06.card')::uuid),'credit card config separate');
 select pg_temp.assert_true((select count(*)=2 from public.account_access_scopes where workspace_id=current_setting('p06.w')::uuid),'failed operations rolled back');
 select pg_temp.assert_denied($q$select public.update_financial_account(current_setting('p06.w')::uuid,current_setting('p06.a')::uuid,1,'Alterado','','',false)$q$,'42501','admin read not edit');
+select pg_temp.assert_denied($q$select public.update_card_configuration(current_setting('p06.w')::uuid,current_setting('p06.card')::uuid,1,20,3,200000)$q$,'42501','admin cannot change card configuration');
 select pg_temp.assert_denied('update public.accounts set opening_cents=0','42501','direct opening update denied');
 select pg_temp.assert_denied('delete from public.accounts','42501','direct account delete denied');
 select pg_temp.assert_denied('insert into public.card_invoices(workspace_id,card_id,closing_date,due_date) values(null,null,now(),now())','42501','invoice write deferred');
@@ -48,6 +49,7 @@ select pg_temp.assert_true((select count(*)=3 from public.category_versions wher
 select pg_temp.assert_denied($q$select public.create_category(current_setting('p06.w')::uuid,current_setting('p06.c')::uuid,'income','X','','revenue','2026-12-30')$q$,'22023','parent direction checked');
 select pg_temp.assert_denied('update public.category_versions set name=''X''','42501','no direct category update');
 reset role;
+insert into public.card_invoices(workspace_id,card_id,closing_date,due_date) values(current_setting('p06.w')::uuid,current_setting('p06.card')::uuid,'2027-01-25','2027-02-05');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8600-000000000003',true);
 select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8600-000000000003","role":"authenticated","is_anonymous":false}',true);
@@ -57,6 +59,12 @@ select pg_temp.assert_true(public.update_financial_account(current_setting('p06.
 select pg_temp.assert_true((select archived_at is not null and opening_cents=12345 and revision=2 from public.accounts where id=current_setting('p06.a')::uuid),'archive retains history and base');
 select pg_temp.assert_denied($q$select public.update_financial_account(current_setting('p06.w')::uuid,current_setting('p06.a')::uuid,1,'X','','',false)$q$,'23514','stale account revision');
 select pg_temp.assert_true(public.update_financial_account(current_setting('p06.w')::uuid,current_setting('p06.a')::uuid,2,'Conta atualizada','','',false)=current_setting('p06.a')::uuid,'holder restores');
+select pg_temp.assert_true(public.update_card_configuration(current_setting('p06.w')::uuid,current_setting('p06.card')::uuid,1,20,3,200000)=current_setting('p06.card')::uuid,'holder updates card configuration');
+select pg_temp.assert_true((select closing_day=20 and due_day=3 and credit_limit_cents=200000 from public.credit_cards where account_id=current_setting('p06.card')::uuid),'card configuration exact');
+select pg_temp.assert_true((select closing_date='2027-01-25' and due_date='2027-02-05' from public.card_invoices where card_id=current_setting('p06.card')::uuid),'existing invoice dates remain unchanged');
+select pg_temp.assert_denied($q$select public.update_card_configuration(current_setting('p06.w')::uuid,current_setting('p06.card')::uuid,1,22,4,100)$q$,'23514','stale card configuration revision');
+select pg_temp.assert_denied($q$select public.update_card_configuration(current_setting('p06.w')::uuid,current_setting('p06.card')::uuid,2,32,4,100)$q$,'23514','invalid day rollback');
+select pg_temp.assert_true((select revision=2 from public.accounts where id=current_setting('p06.card')::uuid),'invalid card edit rolls back revision');
 select pg_temp.assert_denied($q$select public.create_category(current_setting('p06.w')::uuid,null,'income','X','','revenue','2026-01-01')$q$,'42501','member cannot create category');
 select pg_temp.assert_true((select count(*)=3 from public.category_versions where category_id=current_setting('p06.c')::uuid),'member reads workspace category history');
 select pg_temp.assert_true(public.manage_access(current_setting('p06.w')::uuid,'grant_user','00000000-0000-4000-8600-000000000024',p_account=>current_setting('p06.a')::uuid,p_read=>true,p_write=>true,p_comment=>false)='00000000-0000-4000-8600-000000000024','ACL grant integrates finance');
@@ -78,5 +86,11 @@ select pg_temp.assert_true(public.category_for_competence(current_setting('p06.w
 reset role;
 select pg_temp.assert_denied($q$update public.accounts set opening_cents=0 where id=current_setting('p06.a')::uuid$q$,'23514','base immutable even privileged update');
 select pg_temp.assert_denied($q$insert into public.category_versions(workspace_id,category_id,direction,name,dre_bucket,valid_from,created_by) values(current_setting('p06.w')::uuid,current_setting('p06.c')::uuid,'expense','Overlap','fixed_expense','2026-11-01','00000000-0000-4000-8600-000000000022')$q$,'23P01','database excludes overlapping dates');
-select pg_temp.assert_true((select count(*)=7 from gestamax_private.finance_audit where workspace_id=current_setting('p06.w')::uuid),'atomic finance audit tracks successful changes only');
+select pg_temp.assert_true((select count(*)=8 from gestamax_private.finance_audit where workspace_id=current_setting('p06.w')::uuid),'atomic finance audit tracks successful changes only');
+select pg_temp.assert_true((select closing_date='2027-01-25' and due_date='2027-02-05' from gestamax_private.card_cycle_for_purchase('2027-01-24',25,5)),'purchase before close goes into current invoice');
+select pg_temp.assert_true((select closing_date='2027-02-25' and due_date='2027-03-05' from gestamax_private.card_cycle_for_purchase('2027-01-25',25,5)),'purchase on close goes into next invoice');
+select pg_temp.assert_true((select closing_date='2028-02-29' and due_date='2028-03-05' from gestamax_private.card_cycle_for_purchase('2028-02-28',31,5)),'leap year clamping');
+select pg_temp.assert_true((select closing_date='2027-03-31' and due_date='2027-04-30' from gestamax_private.card_cycle_for_purchase('2027-02-28',31,31)),'short month and equal closing and due days');
+select pg_temp.assert_true((select closing_date='2027-01-10' and due_date='2027-01-20' from gestamax_private.card_cycle_for_purchase('2027-01-01',10,20)),'due after close in same month');
+select pg_temp.assert_denied($q$select * from gestamax_private.card_cycle_for_purchase('2027-01-01',0,5)$q$,'22023','invalid calendar day rejected');
 rollback;
