@@ -1,6 +1,6 @@
 workflows:
   gestamax-android-check:
-    name: GestaMax P09 - verificações sem APK
+    name: GestaMax P09.1 - verificações sem APK
     instance_type: mac_mini_m2
     max_build_duration: 30
     environment:
@@ -55,7 +55,7 @@ workflows:
     artifacts:
       - p03-p09-sql-test-report.txt
   gestamax-debug-apk:
-    name: GestaMax P09 - APK debug conectado (manual)
+    name: GestaMax P09.1 - APK debug conectado (manual)
     instance_type: mac_mini_m2
     max_build_duration: 30
     environment:

@@ -152,3 +152,5 @@ Cliente em desenvolvimento integrado às RPCs dev: membros/convites, grupos, ACL
 **30/12/2026 — P09:** extrato, comentários, auditoria antes/depois e resumo mensal conectado em dev; SQL 273/273, JS 43/43, JVM 28/28, navegador 6/6. P08 JWT real, pipeline Android/APK e homologação física pendentes. [P09](docs/P09_LEDGER.md).
 
 **Fechamento JWT P08/P09:** 11/11 + 7/7 com login real e fixture autorizada, limpeza integral comprovada. APK debug SDK gerado e assinatura/integridade verificadas; CI Android integral e homologação física ainda pendentes.
+
+**30/12/2026 — P09.1 UX:** navegação original de cinco abas recuperada no frontend conectado; dashboard, movimentos, contas, relatório e menu administrativo usam dados autorizados do servidor. Demo: quatro liquidados, três parciais e dois previstos. 46 testes JS aprovados. Regressão visual/navegador e novo APK Codemagic pendentes; P10 após homologação UX.

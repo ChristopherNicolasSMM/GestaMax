@@ -199,3 +199,5 @@ Cliente em desenvolvimento integrado às RPCs dev: membros/convites, grupos, ACL
 **30/12/2026 — P09:** extrato, comentários, histórico financeiro e resumo mensal implementados; regressão SQL/cliente aprovada. Gates JWT real, Android CI/APK e homologação física permanecem pendentes. [P09](P09_LEDGER.md).
 
 **P08/P09:** smoke JWT real 18/18, fixture eliminada e APK debug SDK verificado em 30/12/2026. CI Gradle completo e teste físico seguem pendentes.
+
+**P09.1 — gate corretivo de UX antes de P10:** restaurar shell original e cinco raízes com dados reais, sem fixtures no produto; seed incremental da demo autenticada com liquidações sintéticas. Aprovar testes JS, regressão em navegador desktop/mobile, build APK e validação física do usuário. Módulos futuros sinalizados; não considerar P10 iniciado.

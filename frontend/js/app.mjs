@@ -67,7 +67,7 @@ app.addEventListener('click',event=>{
     case 'real-open':real.open();break;
     case 'real-refresh':real.refresh();break;
     case 'real-logout':real.logout();break;
-    case 'real-select':real.select(value);break;
+    case 'real-select':real.select(value);real.page('home');break;
     case 'real-back':real.back();break;
     case 'real-page':real.page(value);break;
     case 'real-account':real.page('access',value);break;

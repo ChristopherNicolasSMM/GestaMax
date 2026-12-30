@@ -131,3 +131,8 @@ Base: `02b013f8f00d0dccac3154b5111c2f2327349295`. Somente GestaMax-dev. P05 clie
 **30/12/2026 — P08**: RPCs de eventos, liquidação total/parcial com ajustes, estorno e cancelamento, saldo exato e transferência atômica. WebView conecta histórico, filtros e saldos; versão 0.2.0-dev.P08. Migration aplicada somente em dev; SQL 255/255, JS 41/41, JVM 27/27, navegador 6/6. Demo P07 provisionada sem senha; CI integral/JWT vivo/APK físico pendentes.
 
 **30/12/2026 — P09**: extrato por conta, comentários com permissão independente, auditoria financeira projetada e resumo mensal de caixa/competência; versão 0.2.0-dev.P09, migration aplicada só em dev. SQL 273/273, JS 43/43, JVM 28/28, navegador 6/6. Workflow APK debug manual acrescentado, build/CI/JWT real/homologação pendentes.
+
+## P09.1 — reintegração visual (30/12/2026)
+- Shell original responsivo de cinco abas: Início, Movimentos, Contas, Relatórios e Mais; operações anteriores preservadas, dados do servidor, filtros recolhíveis e gráficos de caixa efetivo.
+- Seed incremental restrito à demo autenticada: sete liquidações sintéticas, quatro integrais e três parciais; dois previstos preservados. Testes de idempotência/escopo em fixture local.
+- JS 46/46 aprovados; execução visual bloqueada por ausência do binário Chromium e download indisponível. CI Codemagic e homologação física do APK 0.2.0-dev.P09.1 (versionCode 10) pendentes.

@@ -82,10 +82,41 @@ export async function seed(client,email,password,{temporary=false}={}){
   return {created,entries:9,workspaces:CATALOG.length,accounts:CATALOG.reduce((n,c)=>n+c.accounts.length,0),categories:CATALOG.reduce((n,c)=>n+c.categories.length,0)};
  }finally{await client.logout();}
 }
+// P09.1: settle only the untouched synthetic catalog, through the real authenticated RPC.
+const SETTLEMENTS={
+ personal:[['Salário previsto',320000],['Mercado previsto',9000],['Aporte à reserva',5000]],
+ family:[['Renda familiar prevista',300000],['Aluguel previsto',150000]],
+ business:[['Venda prevista',450000],['Insumos previstos',60000]]
+};
+export async function seedDemoSettlements(client,email,password){
+ if(email!==EMAIL)throw Error('Identidade fora do escopo do seed');
+ const user=await client.login(email,password);
+ const result={applied:0,skipped:0};
+ try{
+  const workspaces=await client.call('/rest/v1/workspaces?select=id,name,kind');
+  if(workspaces.length!==CATALOG.length||workspaces.some(w=>!CATALOG.some(c=>c.name===w.name&&c.kind===w.kind)))throw Error('Ambientes da demonstração divergentes');
+  const memberships=await client.call('/rest/v1/members?select=workspace_id,role,profile_id&status=eq.active&profile_id=eq.'+user);
+  const plans=[];
+  for(const w of workspaces){
+   const roster=await client.rpc('admin_roster',{p_workspace:w.id});
+   if(!memberships.some(m=>m.workspace_id===w.id&&m.role==='owner')||roster.length!==1||roster[0].member_role!=='owner'||roster[0].member_status!=='active')throw Error('Ambiente não exclusivo');
+   const entries=await client.call('/rest/v1/entries?select=id,revision,status,description,kind,amount_cents,competence,due_date,note&workspace_id=eq.'+w.id);
+   for(const [label,principal] of SETTLEMENTS[w.kind]){
+    const id=seedEntryId(w.id,label),e=entries.find(x=>x.id===id);
+    const example=EXAMPLES[w.kind].find(x=>x[0]===label);
+    if(!e||e.revision!==1||e.status!=='planned'||e.description!==label||e.kind!==example[1]||e.amount_cents!==example[2]||e.competence!==date||e.due_date!==date||e.note!=='Exemplo previsto, sem liquidação'){result.skipped++;continue;}
+    plans.push({p_workspace:w.id,p_entry:id,p_id:seedEntryId(w.id,'settlement:'+label),p_revision:1,p_action:'settle',p_principal:principal,p_interest:0,p_discount:0,p_date:date,p_reversal:null,p_reason:'Demonstração — exemplo sintético'});
+   }
+  }
+  for(const args of plans){await client.rpc('apply_entry_event',args);result.applied++;}
+  return result;
+ }finally{await client.logout();}
+}
 async function main(){
  const password=process.env.GESTAMAX_DEMO_PASSWORD;
- if(!password||password.length<12)throw Error('GESTAMAX_DEMO_PASSWORD ausente ou curta');
- const result=await seed(makeClient(process.env.GESTAMAX_SUPABASE_PUBLISHABLE_KEY),EMAIL,password);
+ if(!password)throw Error('GESTAMAX_DEMO_PASSWORD ausente');
+ const client=makeClient(process.env.GESTAMAX_SUPABASE_PUBLISHABLE_KEY);
+ const result=process.argv.includes('--settlements')?await seedDemoSettlements(client,EMAIL,password):await seed(client,EMAIL,password);
  console.log('Seed P07:',JSON.stringify(result));
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(e=>{console.error('Seed interrompido:',e.message);process.exitCode=1;});

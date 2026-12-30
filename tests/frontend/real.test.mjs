@@ -13,7 +13,9 @@ test('real mode only allows verified snapshot fields; HTML escaped',()=>{
   assert.ok(html.includes('&lt;img'));
   assert.ok(!html.includes('<img src=x'));
   assert.ok(!html.includes('never-render'));
-  assert.ok(html.includes('Não há valores fictícios'));
+  assert.ok(html.includes('Valor indisponível'));
+  assert.ok(!html.includes('R$ 0,00'));
+  for(const name of ['Início','Movimentos','Contas','Relatórios','Mais'])assert.ok(html.includes(name));
 });
 test('snapshot rejects bad ID and role',()=>{
   assert.throws(()=>sanitizeSnapshot({...snapshot,workspaces:[{...w,id:'demo-1'}]}));
@@ -224,4 +226,14 @@ test('P09 resumo diferencia abertura, transferências e previsto',()=>{
  const html=realPage({snapshot:sanitizeSnapshot(snapshot),selected:id,view:'summary',account:'2026-12',data:{summary:{
    accounts_count:2,opening_cents:'30000',closing_cents:'29580',income_cents:'0',expense_cents:'420',transfer_cents:'0',opening_changes_cents:'0',expected_income_cents:'0',expected_expense_cents:'1000'}}});
  assert.match(html,/Saldo final: R\$ 295,80/);assert.match(html,/Despesas efetivas: R\$ 4,20/);assert.match(html,/Despesas: R\$ 10,00/);
+});
+
+test('P09.1 dashboard sums only active non-card accounts and preserves exact cents',()=>{
+ const html=realPage({snapshot:sanitizeSnapshot(snapshot),selected:id,view:'home',data:{
+ financial:[{id:'a',name:'Conta',kind:'cash'},{id:'b',name:'Cartão',kind:'credit_card'},{id:'c',name:'Arquivada',kind:'cash',archived_at:'2026-12-30'}],
+ balances:[{account_id:'a',balance_cents:'9007199254740991'},{account_id:'b',balance_cents:'100'},{account_id:'c',balance_cents:'100'}],
+ summary:{accounts_count:1,income_cents:'100',expense_cents:'25',expected_income_cents:'150',expected_expense_cents:'50'},entries:[]}});
+ assert.ok(html.includes('R$ 90.071.992.547.409,91'));
+ assert.ok(!html.includes('Arquivada'));assert.ok(!html.includes('Cartão'));
+ assert.ok(html.includes('R$ 1,00'));assert.match(html,/max="100" value="25"/);assert.ok(!html.includes('style='));
 });

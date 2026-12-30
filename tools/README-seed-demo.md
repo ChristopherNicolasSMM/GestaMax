@@ -6,3 +6,6 @@ O teste de seed utiliza identidade temporária separada. Nunca execute testes au
 
 ## P07
 O catálogo inclui nove lançamentos previstos (receitas, despesas e transferências). Primeira execução em usuário novo: 26 criações; repetição: zero. O seed gera UUID estável por workspace/exemplo e não sobrescreve lançamento já existente, mesmo editado. Não liquida nem altera saldo. O teste temporário real foi aprovado; o seed da conta demo principal foi provisionado; execute o comando acima apenas se precisar restaurar registros ausentes. Não usar a senha em chat, Git ou logs.
+
+## P09.1 — exemplos de liquidação
+Execute `node tools/seed-demo.mjs --settlements` com as mesmas variáveis de ambiente, somente na conta exclusiva demo. Registra sete liquidações sintéticas via RPC autenticada, quatro integrais e três parciais; deixa dois exemplos previstos. Confere titularidade exclusiva, UUID, revisão inicial, valores e nota; preserva exemplos editados ou já processados. Sem transferência bancária real, sem alteração de senha, sem reset. Execute o seed base primeiro se estiver criando a demo do zero. Repetição sem alteração comprovada por teste isolado do provisionador.
