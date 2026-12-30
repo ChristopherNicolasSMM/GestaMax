@@ -3,7 +3,7 @@
 import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 const BASE='https://qnfqtbapuzvdvjofoypw.supabase.co';
-const EMAIL='demo@gestamax.example.invalid';
+const EMAIL='demo@gestamax.io';
 const CATALOG=[
  {name:'Demonstração · Pessoal',kind:'personal',accounts:[['Carteira','cash',12500],['Reserva','savings',250000]],categories:[['Salário','income','revenue'],['Alimentação','expense','variable_expense']]},
  {name:'Demonstração · Familiar',kind:'family',accounts:[['Conta da família','checking',350000],['Cartão da família','credit_card',0,25,5,400000]],categories:[['Renda familiar','income','revenue'],['Moradia','expense','fixed_expense'],['Mercado','expense','variable_expense']]},
