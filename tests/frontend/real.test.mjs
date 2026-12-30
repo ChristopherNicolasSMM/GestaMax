@@ -161,3 +161,12 @@ test('P06 no local demo link even when native transport unavailable',()=>{
  assert.match(html,/Nenhum dado local é simulado/);
  assert.doesNotMatch(html,/Acessar demonstração|Voltar à demonstração|Financeiro familiar/);
 });
+
+test('P07 combina filtros sem contar contraparte oculta',async()=>{
+ const {filterEntries}=await import('../../frontend/js/real.mjs');
+ const a={kind:'income',description:'Salário',competence:'2026-12-01',due_date:'2026-12-31',created_at:'2026-12-01T00:00Z',destination_id:'a',category_version_id:'c'};
+ const b={kind:'transfer',description:'Transferência restrita',competence:'2026-12-02',due_date:'2026-12-02',created_at:'2026-12-02T00:00Z',source_id:'a',destination_id:null};
+ assert.deepEqual(filterEntries([a,b],{kind:'income',account:'a',from:'2026-12-01',category:'c',query:'SALÁRIO'},'2026-12-30'),[a]);
+ assert.deepEqual(filterEntries([a,b],{status:'overdue',base:'due'},'2026-12-30'),[b]);
+ assert.deepEqual(filterEntries([a,b],{account:'hidden'},'2026-12-30'),[]);
+});

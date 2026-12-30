@@ -19,3 +19,5 @@ CI local: npm ci --prefix tests/p03-deps --ignore-scripts --no-audit --no-fund; 
 
 - `20261230112951_p06_card_metadata.sql`: edição de configuração do cartão por titular e calendário civil. Aplicada no GestaMax-dev; P06 54/54 local e remoto rollback sem erro.
 
+
+- `20261230162345_p07_entries.sql`: lançamentos previstos, RLS, RPCs, auditoria e proteção de versão de categoria; aplicada em GestaMax-dev. Runner inclui P07.

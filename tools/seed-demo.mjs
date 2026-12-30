@@ -1,6 +1,7 @@
-// Seed P06 exclusivamente GestaMax-dev. Sem dependências e sem alterar/remover registros existentes.
+// Seed P07 exclusivamente GestaMax-dev. Sem dependências e sem alterar/remover registros existentes.
 // Credenciais via ambiente; use a conta própria de demonstração, nunca usuário real.
 import {pathToFileURL} from 'node:url';
+import {createHash} from 'node:crypto';
 const BASE='https://qnfqtbapuzvdvjofoypw.supabase.co';
 const EMAIL='demo@gestamax.example.invalid';
 const CATALOG=[
@@ -9,6 +10,15 @@ const CATALOG=[
  {name:'Demonstração · Empresarial',kind:'business',accounts:[['Conta empresarial','business',900000],['Investimentos','investment',200000]],categories:[['Vendas','income','revenue'],['Despesas operacionais','expense','fixed_expense']]}
 ];
 const date='2026-12-30';
+const EXAMPLES={
+ personal:[['Salário previsto','income',320000,null,'Carteira','Salário'],['Mercado previsto','expense',18050,'Carteira',null,'Alimentação'],['Aporte à reserva','transfer',5000,'Carteira','Reserva',null]],
+ family:[['Renda familiar prevista','income',650000,null,'Conta da família','Renda familiar'],['Aluguel previsto','expense',150000,'Conta da família',null,'Moradia'],['Compras previstas','expense',55000,'Conta da família',null,'Mercado']],
+ business:[['Venda prevista','income',450000,null,'Conta empresarial','Vendas'],['Insumos previstos','expense',120000,'Conta empresarial',null,'Despesas operacionais'],['Aporte previsto','transfer',100000,'Conta empresarial','Investimentos',null]]
+};
+export function seedEntryId(workspace,label){
+ const h=createHash('sha256').update('gestamax-p07:'+workspace+':'+label).digest('hex').slice(0,32);
+ return h.slice(0,8)+'-'+h.slice(8,12)+'-5'+h.slice(13,16)+'-a'+h.slice(17,20)+'-'+h.slice(20);
+}
 export function makeClient(key,transport=fetch){
  if(!/^sb_publishable_[A-Za-z0-9_-]{10,200}$/.test(key||''))throw Error('Chave pública dev necessária');
  let token='';
@@ -56,14 +66,26 @@ export async function seed(client,email,password,{temporary=false}={}){
     if(existing){if(existing.direction!==direction)throw Error('Direção divergente');continue;}
     await client.rpc('create_category',{p_workspace:ws,p_parent:null,p_direction:direction,p_name:name,p_description:'Exemplo de demonstração',p_bucket:bucket,p_from:date});created++;
    }
+   const finalAccounts=await client.call('/rest/v1/accounts?select=id,name,kind&workspace_id=eq.'+ws);
+   const finalVersions=await client.call('/rest/v1/category_versions?select=category_id,name,direction,valid_until&workspace_id=eq.'+ws);
+   const existingEntries=await client.call('/rest/v1/entries?select=id&workspace_id=eq.'+ws);
+   for(const [label,kind,amount,source,destination,category] of EXAMPLES[c.kind]){
+    const id=seedEntryId(ws,label);
+    if(existingEntries.some(e=>e.id===id))continue; // edição humana preservada
+    const accountId=name=>name?one(finalAccounts.filter(x=>x.name===name),name)?.id:null;
+    const categoryId=category?one(finalVersions.filter(x=>x.name===category&&x.direction===kind&&x.valid_until===null),category)?.category_id:null;
+    if((source&&!accountId(source))||(destination&&!accountId(destination))||(category&&!categoryId))throw Error('Exemplo sem referência');
+    await client.rpc('save_entry',{p_workspace:ws,p_id:id,p_revision:0,p_kind:kind,p_description:label,p_amount_cents:amount,
+      p_source:accountId(source),p_destination:accountId(destination),p_category:categoryId,p_competence:date,p_due_date:date,p_note:'Exemplo previsto, sem liquidação'});created++;
+   }
   }
-  return {created,workspaces:CATALOG.length,accounts:CATALOG.reduce((n,c)=>n+c.accounts.length,0),categories:CATALOG.reduce((n,c)=>n+c.categories.length,0)};
+  return {created,entries:9,workspaces:CATALOG.length,accounts:CATALOG.reduce((n,c)=>n+c.accounts.length,0),categories:CATALOG.reduce((n,c)=>n+c.categories.length,0)};
  }finally{await client.logout();}
 }
 async function main(){
  const password=process.env.GESTAMAX_DEMO_PASSWORD;
  if(!password||password.length<12)throw Error('GESTAMAX_DEMO_PASSWORD ausente ou curta');
  const result=await seed(makeClient(process.env.GESTAMAX_SUPABASE_PUBLISHABLE_KEY),EMAIL,password);
- console.log('Seed P06:',JSON.stringify(result));
+ console.log('Seed P07:',JSON.stringify(result));
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(e=>{console.error('Seed interrompido:',e.message);process.exitCode=1;});

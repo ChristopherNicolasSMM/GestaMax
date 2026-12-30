@@ -71,6 +71,9 @@ app.addEventListener('click',event=>{
     case 'real-back':real.back();break;
     case 'real-page':real.page(value);break;
     case 'real-account':real.page('access',value);break;
+    case 'real-entry-detail':real.page('entries',value);break;
+    case 'real-entry-back':real.page('entries');break;
+    case 'real-entry-clear':real.entryFilter({});break;
     case 'real-finance-account':real.page('finance',value);break;
     case 'real-cancel':confirmAccess('Cancelar este convite?',()=>real.cancel(value));break;
     case 'real-accept':real.accept(value);break;
@@ -83,6 +86,7 @@ app.addEventListener('submit',event=>{
   const form=event.target;
   if(!form.checkValidity())return;
   const values=Object.fromEntries(new FormData(form));
+  if(form.dataset.entryFilter){real.entryFilter(values);return;}
   if(form.dataset.realFinance){
     const operation=values.operation;delete values.operation;
     confirmAccess('Salvar esta alteração financeira no ambiente de desenvolvimento?',()=>real.finance(operation,values));

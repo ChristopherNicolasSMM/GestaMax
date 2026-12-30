@@ -15,7 +15,7 @@ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
    await pg.exec(read('supabase/migrations/'+file));
    console.log('Migration: '+file);
   }
-  const suites=['p03_access_assertions.sql','p04_workspace_assertions.sql','p05_access_assertions.sql','p06_finance_assertions.sql'];
+  const suites=['p03_access_assertions.sql','p04_workspace_assertions.sql','p05_access_assertions.sql','p06_finance_assertions.sql','p07_entries_assertions.sql'];
   for(const file of suites) {
   passed=0;
   const sql=read('supabase/tests/'+file);

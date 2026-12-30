@@ -43,7 +43,7 @@ const errors={
   INVALID_PARAMS:'Verifique os dados informados.',BRIDGE_UNAVAILABLE:'O acesso conectado está disponível no Android.'
 };
 export function createRealController(native,update){
-  let active=false, generation=0, snapshot=cleanState('idle'), selected=null, busy=false, message='', view='home', data={}, account='', resumeSelection=null;
+  let active=false, generation=0, snapshot=cleanState('idle'), selected=null, busy=false, message='', view='home', data={}, account='', resumeSelection=null, entryFilters={};
   const notify=()=>update();
   const clear=state=>{snapshot=cleanState(state);selected=null;data={};account='';view='home';};
   const apply=(raw,preferred)=>{snapshot=sanitizeSnapshot(raw);selected=snapshot.workspaces.some(w=>w.id===preferred)?preferred:null;};
@@ -107,6 +107,15 @@ export function createRealController(native,update){
         if(!finalEffective?.can_read){data.financial=data.financial.filter(x=>x.id!==account);data.cards=data.cards.filter(x=>x.account_id!==account);account='';delete data.effective;}
         else data.effective=finalEffective;
       }
+    }else if(view==='entries'){
+      data.versions=await rows('category_versions',workspace);
+      const initial=await rows('financial_accounts',workspace);
+      const rights=await Promise.all(initial.filter(x=>!x.archived_at&&x.kind!=='credit_card').map(async x=>[x.id,(await rows('effective',workspace,x.id))[0]?.can_write===true]));
+      data.financial=await rows('financial_accounts',workspace);
+      data.writable=data.financial.filter(x=>!x.archived_at&&x.kind!=='credit_card'&&rights.some(([id,ok])=>id===x.id&&ok));
+      data.entries=await rows('entries',workspace);
+      if(account&&!data.entries.some(x=>x.id===account))account='';
+      data.filters={...entryFilters};
     }else if(view==='categories'){
       data.categories=await rows('categories',workspace);
       data.versions=await rows('category_versions',workspace);
@@ -154,9 +163,17 @@ export function createRealController(native,update){
       const result=await request('auth.logout');
       return {snapshot:{state:'signedOut'},message:result.remoteRevoked===true?'Sessão encerrada.':'Sessão local encerrada. Não foi possível confirmar a revogação remota.'};
     });},
-    select(id){if(!busy&&snapshot.workspaces.some(w=>w.id===id)){selected=id;view='home';data={};account='';message='';notify();}},
+    select(id){if(!busy&&snapshot.workspaces.some(w=>w.id===id)){selected=id;entryFilters={};view='home';data={};account='';message='';notify();}},
     back(){selected=null;view='home';data={};account='';message='';notify();},
     page(target,scope=''){const workspace=selected;if(workspace)return run(()=>load(target,workspace,scope),workspace);},
+    entryFilter(filters){
+      try{
+        const lo=filters.min?BigInt(centsFromDecimal(filters.min)):0n,hi=filters.max?BigInt(centsFromDecimal(filters.max)):9007199254740991n;
+        if(lo<0n||hi<lo||(filters.from&&filters.to&&filters.from>filters.to))throw Error('INVALID_PARAMS');
+        entryFilters={...filters};data={...data,filters:entryFilters};message='';
+      }catch{message='Revise o intervalo de datas ou valores.';}
+      notify();
+    },
     change,
     finance(method,fields){
       const workspace=selected,target=view,scope=account;
@@ -164,6 +181,9 @@ export function createRealController(native,update){
         if(method==='finance.account.create'){
           fields.cents=centsFromDecimal(fields.cents);
           fields.limit=fields.limit.trim()?centsFromDecimal(fields.limit):'';
+        }else if(method==='finance.entry.save'){
+          fields.cents=centsFromDecimal(fields.cents);
+          if(BigInt(fields.cents)<=0n)throw Error('INVALID_PARAMS');
         }else if(method==='finance.card.update'){
           fields.limit=fields.limit.trim()?centsFromDecimal(fields.limit):'';
         }
@@ -197,7 +217,7 @@ export function realPage({snapshot,selected,busy,message,view='home',data={},acc
     if(w){
       const admin=['owner','admin'].includes(w.role);
       body=card(w.name,'<p class="muted">'+esc(types[w.kind])+' · '+esc(roles[w.role])+'</p>'+action('real-back','Trocar ambiente','btn')+action('real-refresh','Atualizar','btn ghost'))+
-        '<nav class="real-nav" aria-label="Menu do ambiente">'+[['home','Início','home'],...(admin?[['members','Membros e convites','users'],['groups','Grupos','folder']]:[]),['finance','Contas','wallet'],['categories','Categorias','folder'],['access','Permissões','shield'],['audit','Auditoria','notebook'],['settings','Perfil e configurações','settings']].map(([key,label,ico])=>'<button type="button" class="btn" data-action="real-page" data-value="'+key+'" aria-pressed="'+(view===key)+'">'+icon(ico)+esc(label)+'</button>').join('')+'</nav>'+
+        '<nav class="real-nav" aria-label="Menu do ambiente">'+[['home','Início','home'],...(admin?[['members','Membros e convites','users'],['groups','Grupos','folder']]:[]),['finance','Contas','wallet'],['entries','Lançamentos','notebook'],['categories','Categorias','folder'],['access','Permissões','shield'],['audit','Auditoria','notebook'],['settings','Perfil e configurações','settings']].map(([key,label,ico])=>'<button type="button" class="btn" data-action="real-page" data-value="'+key+'" aria-pressed="'+(view===key)+'">'+icon(ico)+esc(label)+'</button>').join('')+'</nav>'+
         connectedView(view,data,w,account,snapshot,theme);
     }else{
       body=card('Seus ambientes','<p>Olá, '+esc(snapshot.displayName)+'. Selecione um ambiente autorizado.</p>'+
@@ -230,7 +250,63 @@ const stateField=(label,name,value=null)=>'<label class="field"><span class="lab
 const decimalCents=n=>Number.isSafeInteger(n)?(BigInt(n)/100n).toString()+','+(BigInt(n)%100n).toString().padStart(2,'0'):'';
 const numberField=(label,name,value,min,max)=>'<label class="field"><span class="label">'+esc(label)+'</span><input required name="'+esc(name)+'" type="number" min="'+min+'" max="'+max+'" step="1" value="'+esc(value)+'"></label>';
 const bucketField=()=>selectField('Classificação gerencial','bucket',Object.entries(buckets));
+const entryTypes={income:'Receita',expense:'Despesa',transfer:'Transferência'};
+const dateField=(label,name,value='')=>'<label class="field"><span class="label">'+esc(label)+'</span><input required type="date" name="'+esc(name)+'" value="'+esc(value)+'"></label>';
+const optionalSelect=(label,name,options,value='')=>'<label class="field"><span class="label">'+esc(label)+'</span><select name="'+esc(name)+'"><option value="">Todos / nenhum</option>'+options.map(([v,l])=>'<option value="'+esc(v)+'"'+(v===value?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select></label>';
+export function filterEntries(entries,filters={},today=new Date().toLocaleDateString('sv-SE')){
+  const bound=x=>{try{return x?BigInt(centsFromDecimal(x)):null;}catch{return null;}};
+  const min=bound(filters.min),max=bound(filters.max);
+  const result=entries.filter(e=>{
+    const ref=filters.base==='due'?e.due_date:filters.base==='created'?e.created_at.slice(0,10):e.competence;
+    return (min===null||BigInt(e.amount_cents)>=min)&&(max===null||BigInt(e.amount_cents)<=max)&&(!filters.kind||e.kind===filters.kind)&&(!filters.from||ref>=filters.from)&&(!filters.to||ref<=filters.to)
+      &&(!filters.account||e.source_id===filters.account||e.destination_id===filters.account)
+      &&(!filters.category||e.category_version_id===filters.category)
+      &&(!filters.status||(filters.status==='overdue'?e.due_date<today:e.due_date>=today))
+      &&(!filters.query||e.description.toLocaleLowerCase('pt-BR').includes(filters.query.trim().toLocaleLowerCase('pt-BR')));
+  });
+  return filters.sort==='amount'?result.sort((a,b)=>b.amount_cents-a.amount_cents):
+    filters.sort==='due'?result.sort((a,b)=>a.due_date.localeCompare(b.due_date)):result;
+}
+function entryForm(kind,d,e=null){
+  const options=(d.writable||[]).map(a=>[a.id,a.name]);
+  const cats=(d.versions||[]).filter(v=>v.direction===kind&&v.enabled);
+  const catOptions=[...new Map(cats.map(v=>[v.category_id,v.name]))];
+  const cat=(d.versions||[]).find(v=>v.id===e?.category_version_id)?.category_id||'';
+  const choose=(label,name,opts,value)=>optionalSelect(label,name,opts,value).replace('Todos / nenhum','Selecione').replace('<select ','<select required ');
+  const fields=hidden('id',e?.id||crypto.randomUUID())+hidden('revision',String(e?.revision||0))+hidden('kind',kind)+
+    optField('Descrição','name',e?.description||'',100)+optField('Valor previsto (R$)','cents',e?decimalCents(e.amount_cents):'',25)+
+    (kind==='income'?hidden('source',''):choose('Conta de origem','source',options,e?.source_id))+
+    (kind==='expense'?hidden('destination',''):choose('Conta de destino','destination',options,e?.destination_id))+
+    (kind==='transfer'?hidden('category',''):choose('Categoria','category',catOptions,cat))+
+    dateField('Competência','competence',e?.competence||'')+dateField('Vencimento','due',e?.due_date||'')+optField('Observação','note',e?.note||'');
+  return financeForm('finance.entry.save',fields,e?'Salvar edição':'Registrar previsão');
+}
 function connectedView(view,d,w,account,snapshot,theme){
+  if(view==='entries'){
+    const entries=d.entries||[], f=d.filters||{}, accounts=d.financial||[], versions=d.versions||[];
+    const name=id=>accounts.find(a=>a.id===id)?.name||'Conta restrita';
+    const category=id=>versions.find(v=>v.id===id)?.name||'—';
+    const filtered=filterEntries(entries,f);
+    const chosen=entries.find(x=>x.id===account);
+    const label=e=>entryTypes[e.kind]+' · '+centsLabel(e.amount_cents)+' · '+(e.due_date<new Date().toLocaleDateString('sv-SE')?'Vencido':'Previsto');
+    if(chosen){
+      const e=chosen;
+      return card(e.description,'<p>'+esc(label(e))+'</p><p>Competência: '+esc(e.competence)+' · Vencimento: '+esc(e.due_date)+'</p>'+
+        (e.source_id?'<p>Origem: '+esc(name(e.source_id))+'</p>':'')+(e.destination_id?'<p>Destino: '+esc(name(e.destination_id))+'</p>':'')+
+        '<p>Categoria: '+esc(category(e.category_version_id))+'</p><p>'+esc(e.note)+'</p><p>Realizado: R$ 0,00 · Pendente: '+esc(centsLabel(e.amount_cents))+'</p>'+
+        (e.partial?'<p>Contraparte não autorizada.</p>':'<p>Revisão '+esc(String(e.revision))+'</p>')+
+        (e.can_write&&!e.partial?'<details><summary>Editar previsão</summary>'+entryForm(e.kind,d,e)+'</details>':'')+action('real-entry-back','Voltar à lista','btn'));
+    }
+    const filter='<form class="fields" data-entry-filter="true">'+optionalSelect('Tipo','kind',Object.entries(entryTypes),f.kind)+
+      optionalSelect('Data de referência','base',[['competence','Competência'],['due','Vencimento'],['created','Cadastro']],f.base)+
+      '<label class="field">De<input type="date" name="from" value="'+esc(f.from||'')+'"></label><label class="field">Até<input type="date" name="to" value="'+esc(f.to||'')+'"></label>'+
+      optionalSelect('Conta','account',accounts.map(a=>[a.id,a.name]),f.account)+optionalSelect('Categoria','category',versions.map(v=>[v.id,v.name+' · '+v.valid_from]),f.category)+
+      optionalSelect('Situação','status',[['overdue','Vencido'],['planned','Previsto']],f.status)+optField('Valor mínimo (R$)','min',f.min||'',25)+optField('Valor máximo (R$)','max',f.max||'',25)+optionalSelect('Ordenação','sort',[['competence','Competência (recente)'],['due','Vencimento'],['amount','Maior valor']],f.sort)+optField('Buscar descrição','query',f.query||'')+submit('Aplicar filtros')+action('real-entry-clear','Limpar filtros','btn')+'</form>';
+    const totals=Object.keys(entryTypes).map(k=>{const n=filtered.filter(e=>e.kind===k).reduce((a,e)=>a+BigInt(e.amount_cents),0n);return esc(entryTypes[k])+': '+esc(n<=9007199254740991n?centsLabel(Number(n)):'Total acima do limite');}).join(' · ');
+    return card('Lançamentos','<p class="muted">Previsões registradas no servidor. Não alteram saldo nem executam pagamentos.</p><p>'+totals+'</p><details open><summary>Filtros</summary>'+filter+'</details>'+
+      listCards(filtered,e=>item(e.description,'<p>'+esc(label(e))+'</p><p>Competência: '+esc(e.competence)+' · '+esc(e.source_id?name(e.source_id):name(e.destination_id))+'</p>'+action('real-entry-detail','Detalhes','btn','notebook',e.id)),'Nenhum lançamento'))+
+      ((d.writable||[]).length?card('Novo lançamento',Object.keys(entryTypes).filter(k=>k!=='transfer'||d.writable.length>1).map(k=>'<details><summary>'+entryTypes[k]+'</summary>'+entryForm(k,d)+'</details>').join('')):'');
+  }
   if(view==='finance'){
     const admin=['owner','admin'].includes(w.role), members=(d.members||[]).filter(m=>m.member_status==='active');
     let body=card('Contas financeiras', '<p class="muted">Saldo de abertura registrado; extrato e saldo realizado serão integrados após os lançamentos. Cartões não são dinheiro disponível.</p>'+

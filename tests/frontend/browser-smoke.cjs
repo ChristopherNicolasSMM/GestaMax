@@ -41,7 +41,7 @@ const server=createServer(async(req,res)=>{
    connected.on('pageerror',e=>realErrors.push(e.message));
    connected.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:'))realOutside.push(r.url());});
    await connected.addInitScript(()=>{
-    let state='signedOut';const id='10000000-0000-4000-8000-000000000001';
+    let state='signedOut';const entries=[];const id='10000000-0000-4000-8000-000000000001';
     const workspaces=[{id,name:'Ambiente sintético',kind:'family',role:'owner'}];
     window.GestaMaxNative={postMessage(raw){
      const {id:request,method,params}=JSON.parse(raw);let result={};
@@ -53,8 +53,11 @@ const server=createServer(async(req,res)=>{
      if(method==='access.list'){
        const a='30000000-0000-4000-8000-000000000001';
        const member={member_id:'20000000-0000-4000-8000-000000000001',display_name:'Pessoa sintética',member_role:'owner',member_status:'active'};
-       const lists={members:[member],financial_accounts:[{id:a,name:'Conta sintética',kind:'checking',currency_code:'BRL',opening_cents:12345,opening_date:'2026-12-30',institution:'',note:'',archived_at:null,revision:1}],effective:[{can_read:true,is_holder:true}]};
+       const lists={entries,category_versions:[{id:'40000000-0000-4000-8000-000000000001',category_id:'40000000-0000-4000-8000-000000000002',direction:'income',name:'Salário',valid_from:'2026-01-01',valid_until:null,enabled:true}],members:[member],financial_accounts:[{id:a,name:'Conta sintética',kind:'checking',currency_code:'BRL',opening_cents:12345,opening_date:'2026-12-30',institution:'',note:'',archived_at:null,revision:1}],effective:[{can_read:true,can_write:true,is_holder:true}]};
        result={rows:lists[params.kind]||[],next:''};
+     }
+     if(method==='finance.entry.save'){
+       entries.push({id:params.id,kind:params.kind,description:params.name,amount_cents:Number(params.cents),source_id:params.source||null,destination_id:params.destination||null,category_version_id:'40000000-0000-4000-8000-000000000001',competence:params.competence,due_date:params.due,note:params.note,status:'planned',revision:1,created_at:'2026-12-30T12:00:00Z',updated_at:'2026-12-30T12:00:00Z',partial:false,can_write:true});result={id:params.id};
      }
      if(method==='invite.create')result={id:'20000000-0000-4000-8000-000000000001'};
      if(method==='auth.logout'){state='signedOut';result={remoteRevoked:true};}
@@ -87,6 +90,28 @@ const server=createServer(async(req,res)=>{
    assert.equal(await connected.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    await connected.getByRole('button',{name:'Categorias',exact:true}).click();
    await connected.getByRole('heading',{name:'Nova categoria'}).waitFor();
+   assert.equal(await connected.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+   await connected.getByRole('button',{name:'Lançamentos',exact:true}).click();
+   await connected.getByRole('heading',{name:'Novo lançamento'}).waitFor();
+   await connected.getByText('Receita',{exact:true}).last().click();
+   const ef=connected.locator('form[data-real-finance]').first();
+   await ef.locator('[name=name]').fill('Salário previsto');
+   await ef.locator('[name=cents]').fill('123,45');
+   await ef.locator('[name=destination]').selectOption('30000000-0000-4000-8000-000000000001');
+   await ef.locator('[name=category]').selectOption('40000000-0000-4000-8000-000000000002');
+   await ef.locator('[name=competence]').fill('2026-12-30');
+   await ef.locator('[name=due]').fill('2026-12-30');
+   await ef.getByRole('button',{name:'Registrar previsão'}).click();
+   await connected.getByRole('button',{name:'Confirmar',exact:true}).click();
+   await connected.getByText('Salário previsto',{exact:true}).waitFor();
+   await connected.locator('[data-entry-filter] [name=kind]').selectOption('expense');
+   await connected.getByRole('button',{name:'Aplicar filtros'}).click();
+   assert.equal(await connected.getByText('Salário previsto',{exact:true}).count(),0);
+   await connected.getByRole('button',{name:'Limpar filtros'}).click();
+   await connected.getByRole('button',{name:'Detalhes',exact:true}).click();
+   await connected.getByText('Realizado: R$ 0,00 · Pendente: R$ 123,45').waitFor();
+   await connected.getByRole('button',{name:'Voltar à lista'}).click();
+   await connected.getByRole('heading',{name:'Novo lançamento'}).waitFor();
    assert.equal(await connected.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    await connected.getByRole('button',{name:'Perfil e configurações'}).click();
    await connected.getByRole('heading',{name:'Aparência'}).waitFor();
