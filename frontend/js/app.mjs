@@ -1,6 +1,6 @@
 import {esc} from './ui.mjs';
 import {createNativeClient} from './native.mjs';
-import {createRealController,realPage,recurrencePreview} from './real.mjs';
+import {createRealController,realPage,recurrencePreview,installmentSplit,centsFromDecimal} from './real.mjs';
 
 const app=document.querySelector('#app'),live=document.querySelector('#live-region');
 const media=matchMedia('(prefers-color-scheme: dark)');
@@ -64,8 +64,14 @@ app.addEventListener('input',event=>{
   const preview=form?.querySelector('[data-series-preview]');
   if(!preview)return;
   try{
-    const dates=recurrencePreview(Object.fromEntries(new FormData(form)));
+    const values=Object.fromEntries(new FormData(form));
+    const dates=recurrencePreview(values);
     preview.textContent='Prévia de até seis competências e vencimentos: '+dates.map(x=>x.competence+' → '+x.due).join(' · ');
+    if(values.operation==='finance.installment.create'&&values.cents){
+      const split=installmentSplit(centsFromDecimal(values.cents),values.endCount);
+      const money=n=>'R$ '+(n/100n).toString()+','+(n%100n).toString().padStart(2,'0');
+      preview.textContent+=' · '+(split.extra?split.extra+' parcela(s) de '+money(BigInt(split.base)+1n)+' e ':'')+(split.count-split.extra)+' parcela(s) de '+money(BigInt(split.base));
+    }
   }catch{preview.textContent='Revise a frequência e as datas de início e término.';}
 });
 app.addEventListener('click',event=>{
@@ -82,6 +88,7 @@ app.addEventListener('click',event=>{
     case 'real-account':real.page('access',value);break;
     case 'real-mutation-retry':real.retryMutation();break;
     case 'real-mutation-discard':real.discardMutation();real.refresh();break;
+    case 'real-series-detail':real.page('series',value);break;
     case 'real-entry-detail':real.page('entries',value);break;
     case 'real-entry-back':real.page('entries');break;
     case 'real-entry-clear':real.entryFilter({});break;

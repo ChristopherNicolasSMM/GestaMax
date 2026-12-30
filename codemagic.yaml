@@ -86,3 +86,15 @@ workflows:
           NODE_PATH="$PWD/tests/p03-deps/node_modules" node tools/test-p03-local.cjs | tee p03-p10-sql-test-report.txt
     artifacts:
       - p03-p10-sql-test-report.txt
+  gestamax-p11-candidate:
+    name: GestaMax P11 - SQL candidato isolado
+    instance_type: mac_mini_m2
+    max_build_duration: 15
+    scripts:
+      - name: PostgreSQL descartável P03 a P11
+        script: |
+          set -eo pipefail
+          npm ci --prefix tests/p03-deps --ignore-scripts --no-audit --no-fund
+          NODE_PATH="$PWD/tests/p03-deps/node_modules" node tools/test-p03-local.cjs --p11-candidate | tee p03-p11-sql-test-report.txt
+    artifacts:
+      - p03-p11-sql-test-report.txt

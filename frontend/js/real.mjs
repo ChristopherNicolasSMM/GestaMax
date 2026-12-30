@@ -145,9 +145,10 @@ export function createRealController(native,update){
       const initial=await rows('financial_accounts',workspace);
       data.versions=await rows('category_versions',workspace);
       const rights=await Promise.all(initial.filter(a=>!a.archived_at&&a.kind!=='credit_card').map(async a=>[a.id,(await rows('effective',workspace,a.id))[0]?.can_write===true]));
-      const series=await rows('recurring',workspace);
+      const series=await rows('series_v2',workspace);
+      if(account&&series.some(x=>x.id===account))data.occurrences=await rows('series_occurrences',workspace,account);else account='';
       data.financial=await rows('financial_accounts',workspace);
-      if(!sameAccountScope(initial,data.financial))data.scopeChanged=true;
+      if(!sameAccountScope(initial,data.financial)){data.scopeChanged=true;delete data.occurrences;}
       else{
         const allowed=new Set(data.financial.map(a=>a.id));
         data.series=series.filter(s=>[s.source_id,s.destination_id].filter(Boolean).every(id=>allowed.has(id)));
@@ -264,13 +265,17 @@ export function createRealController(native,update){
     discardMutation(){pendingMutation=null;notify();},
     finance(method,fields){
       const workspace=selected,target=view,scope=account;
-      if(method==='finance.entry.save'||method==='finance.entry.event'||method==='finance.entry.comment'||method==='finance.series.create'||method==='finance.series.generate'){
+      if(method==='finance.entry.save'||method==='finance.entry.event'||method==='finance.entry.comment'||method==='finance.series.create'||method==='finance.series.generate'||method==='finance.installment.create'||method==='finance.series.change'){
         if(pendingMutation)return;
         try{
           const params={workspace,...fields};
-          if(method==='finance.entry.save'||method==='finance.series.create'){
+          if(method==='finance.entry.save'||method==='finance.series.create'||method==='finance.installment.create'){
             params.cents=centsFromDecimal(fields.cents);if(BigInt(params.cents)<=0n)throw Error('INVALID_PARAMS');
-            if(method==='finance.series.create')recurrencePreview(fields);
+            if(method==='finance.series.create'||method==='finance.installment.create')recurrencePreview(fields);
+            if(method==='finance.installment.create')installmentSplit(params.cents,fields.endCount);
+          }else if(method==='finance.series.change'){
+            params.cents=fields.cents?centsFromDecimal(fields.cents):'';
+            if(params.cents&&BigInt(params.cents)<=0n)throw Error('INVALID_PARAMS');
           }else if(method==='finance.entry.event'){
             for(const k of ['principal','interest','discount']){params[k]=centsFromDecimal(fields[k]||'0');if(BigInt(params[k])<0n)throw Error('INVALID_PARAMS');}
             if(params.action==='settle'&&(BigInt(params.principal)<=0n||BigInt(params.principal)+BigInt(params.interest)-BigInt(params.discount)<0n))throw Error('INVALID_PARAMS');
@@ -459,37 +464,66 @@ export function recurrencePreview({anchor,unit,step,dueOffset,endDate,endCount})
   }
   return result;
 }
-function seriesForm(kind,d){
+export function installmentSplit(cents,count){
+  const n=Number(count);
+  if(!Number.isInteger(n)||n<1||n>10000||!/^\d+$/.test(String(cents)))throw Error('INVALID_PARAMS');
+  const total=BigInt(cents),q=BigInt(n);if(total<q||total>9007199254740991n)throw Error('INVALID_PARAMS');
+  return {base:(total/q).toString(),extra:Number(total%q),count:n};
+}
+function seriesForm(kind,d,installment=false){
   const accounts=(d.writable||[]).map(a=>[a.id,a.name]);
   const categories=[...new Map((d.versions||[]).filter(v=>v.enabled&&v.direction===kind).map(v=>[v.category_id,v.name]))];
   const choose=(label,name,opts)=>optionalSelect(label,name,opts).replace('Todos / nenhum','Selecione').replace('<select ','<select required ');
-  return financeForm('finance.series.create',hidden('id',crypto.randomUUID())+hidden('kind',kind)+field('Descrição','name')+field('Valor por ocorrência (R$)','cents')+
+  return financeForm(installment?'finance.installment.create':'finance.series.create',hidden('id',crypto.randomUUID())+hidden('kind',kind)+field('Descrição','name')+field(installment?'Valor total (R$)':'Valor por ocorrência (R$)','cents')+
     (kind==='income'?hidden('source',''):choose('Conta de origem','source',accounts))+
     (kind==='expense'?hidden('destination',''):choose('Conta de destino','destination',accounts))+
     (kind==='transfer'?hidden('category',''):choose('Categoria','category',categories))+
     dateField('Primeira competência','anchor',new Date().toLocaleDateString('sv-SE'))+
     numberField('Vencimento: dias após competência','dueOffset',0,0,365)+
     numberField('Repetir a cada','step',1,1,365)+optionalSelect('Unidade','unit',Object.entries(recurrenceUnits),'month').replace('Todos / nenhum','Selecione').replace('<select ','<select required ')+
-    '<p class="muted">Deixe os dois campos de término vazios para uma série indeterminada; preencha apenas um para uma série finita.</p>'+
+    (installment?numberField('Quantidade de parcelas','endCount',3,1,10000):'<p class="muted">Deixe os dois campos de término vazios para uma série indeterminada; preencha apenas um para uma série finita.</p>'+
     '<label class="field">Última competência (inclusive)<input type="date" name="endDate"></label>'+
-    '<label class="field">Quantidade total<input type="number" name="endCount" min="1" max="10000" step="1"></label>'+
-    optField('Observação','note')+'<output class="muted" data-series-preview>Altere os campos de calendário para conferir as primeiras datas.</output>','Criar recorrência');
+    '<label class="field">Quantidade total<input type="number" name="endCount" min="1" max="10000" step="1"></label>')+
+    optField('Observação','note')+'<output class="muted" data-series-preview>Altere os campos de calendário para conferir as primeiras datas.</output>',installment?'Criar parcelamento':'Criar recorrência');
 }
-function recurringView(d){
+const seriesState={active:'Ativa',paused:'Pausada',ended:'Encerrada'};
+function seriesCommand(s,op,label){
+ return financeForm('finance.series.change',hidden('series',s.id)+hidden('id',crypto.randomUUID())+hidden('revision',String(s.revision))+hidden('action',op)+hidden('from','')+hidden('name','')+hidden('cents','')+hidden('dueOffset',''),label);
+}
+function recurringView(d,account){
   if(d.scopeChanged)return scopeChangedNotice();
+  const s=(d.series||[]).find(x=>x.id===account);
+  if(s){
+    const authorized=d.occurrences||[];
+    const paid=exactSum(authorized.map(x=>x.settled_cents));
+    const edit=s.can_generate&&s.state!=='ended'?card('Gerenciar série',
+      '<p class="muted">Pausar ou encerrar preserva os lançamentos já existentes. Retomar permite atualizar previsões.</p>'+
+      (s.state==='paused'?seriesCommand(s,'resume','Retomar série'):seriesCommand(s,'pause','Pausar série'))+
+      seriesCommand(s,'end','Encerrar série')+'<details><summary>Editar ocorrências futuras</summary>'+
+      financeForm('finance.series.change',hidden('series',s.id)+hidden('id',crypto.randomUUID())+hidden('revision',String(s.revision))+hidden('action','edit_future')+
+        dateField('A partir de','from',new Date().toLocaleDateString('sv-SE'))+optField('Descrição','name',s.description,100)+
+        (s.total_cents?hidden('cents',''):optField('Valor por ocorrência (R$)','cents',decimalCents(s.amount_cents),25))+
+        numberField('Vencimento (dias após competência)','dueOffset',s.due_offset,0,365),'Salvar versão futura')+'</details>'):'';
+    return action('real-page','Voltar às séries','btn','left','series')+card(s.description,
+      '<p>'+esc(seriesState[s.state]||'Ativa')+' · '+esc(s.total_cents?'Parcelamento':'Recorrência')+'</p>'+
+      '<p>Ocorrências autorizadas: '+esc(authorized.length)+' · Principal liquidado: '+esc(centsLabel(paid))+'</p>'+
+      (s.total_cents?'<p>Total contratado: '+esc(centsLabel(s.total_cents))+'</p>':'')+
+      listCards(authorized,o=>item('Ocorrência '+(Number(o.ordinal)+1),'<p>'+esc(o.competence)+' · Vence '+esc(o.due_date)+' · '+esc(centsLabel(o.amount_cents))+'</p><p>'+esc(statusLabel(o))+' · Liquidado: '+esc(centsLabel(o.settled_cents))+'</p>'+action('real-entry-detail','Abrir lançamento','btn','notebook',o.entry_id))))+edit;
+  }
   const list=listCards(d.series,s=>item(s.description,
-    '<p>'+esc(entryTypes[s.kind])+' · '+esc(centsLabel(s.amount_cents))+' · a cada '+esc(s.step)+' '+esc(recurrenceUnits[s.unit])+'</p>'+
-    '<p>Início: '+esc(s.anchor_date)+' · Vencimento: '+esc(s.due_offset)+' dia(s) após competência</p>'+
-    '<p>'+esc(s.end_count?'Quantidade: '+s.end_count:s.end_date?'Até '+s.end_date:'Indeterminada')+' · Geradas: '+esc(s.generated_count)+'</p>'+
+    '<p>'+esc(entryTypes[s.kind])+' · '+esc(s.total_cents?'Total '+centsLabel(s.total_cents):centsLabel(s.amount_cents))+' · a cada '+esc(s.step)+' '+esc(recurrenceUnits[s.unit])+'</p>'+
+    '<p>'+esc(seriesState[s.state]||'Ativa')+' · '+esc(s.end_count?'Quantidade: '+s.end_count:s.end_date?'Até '+s.end_date:'Indeterminada')+' · Geradas: '+esc(s.generated_count)+'</p>'+
     '<p>Próxima competência a gerar: '+esc(s.next_date||'Série integralmente gerada')+'</p>'+
-    (s.can_generate&&s.next_date?financeForm('finance.series.generate',hidden('id',s.id)+'<label class="field">Expandir até (opcional)<input type="date" name="through"></label>','Atualizar previsões'):'')),'Nenhuma série autorizada');
-  return card('Recorrências','<p class="muted">Gera lançamentos previstos até 12 meses à frente, sem pagamento automático. Cadências mensais mantêm a âncora original.</p>'+list)+
-    ((d.writable||[]).length?card('Nova recorrência',Object.keys(entryTypes).filter(k=>k!=='transfer'||d.writable.length>1).map(k=>'<details><summary>'+entryTypes[k]+'</summary>'+seriesForm(k,d)+'</details>').join('')):'');
+    action('real-series-detail','Detalhes da série','btn','notebook',s.id)+
+    (s.can_generate&&s.next_date&&s.state!=='paused'&&s.state!=='ended'?financeForm('finance.series.generate',hidden('id',s.id)+'<label class="field">Expandir até (opcional)<input type="date" name="through"></label>','Atualizar previsões'):'')),'Nenhuma série autorizada');
+  const forms=(installment)=>Object.keys(entryTypes).filter(k=>k!=='transfer'||d.writable.length>1).map(k=>'<details><summary>'+entryTypes[k]+'</summary>'+seriesForm(k,d,installment)+'</details>').join('');
+  return card('Recorrências e parcelamentos','<p class="muted">Gera lançamentos previstos, sem pagamento automático. Cadências mensais mantêm a âncora original.</p>'+list)+
+    ((d.writable||[]).length?card('Nova recorrência',forms(false))+card('Novo parcelamento',forms(true)):'');
 }
 function connectedView(view,d,w,account,snapshot,theme){
   if(view==='home')return dashboard(d,w);
   if(view==='more')return moreView(w);
-  if(view==='series')return recurringView(d);
+  if(view==='series')return recurringView(d,account);
   if(view==='statement'){
     const a=(d.financial||[]).find(x=>x.id===account);
     return card('Extrato por conta',listCards(d.financial,x=>item(x.name,action('real-statement',x.id===account?'Atualizar extrato':'Ver extrato','btn','wallet',x.id)),'Nenhuma conta autorizada'))+

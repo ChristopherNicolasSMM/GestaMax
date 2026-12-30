@@ -15,8 +15,11 @@ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
    await pg.exec(read('supabase/migrations/'+file));
    console.log('Migration: '+file);
   }
+  const p11=process.argv.includes('--p11-candidate');
+  if(p11)await pg.exec(read('supabase/pending/p11_installments_candidate.sql'));
   const suites=['p03_access_assertions.sql','p04_workspace_assertions.sql','p05_access_assertions.sql','p06_finance_assertions.sql','p07_entries_assertions.sql','p08_settlements_assertions.sql','p09_ledger_assertions.sql'];
   suites.push('p10_recurring_assertions.sql');
+  if(p11)suites.push('p11_installment_assertions.sql');
   for(const file of suites) {
   passed=0;
   const sql=read('supabase/tests/'+file);

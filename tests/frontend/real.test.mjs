@@ -329,3 +329,28 @@ test('P10 series bridge rejects extra keys, permits fixed create shape',async()=
  await assert.rejects(n.request('finance.series.generate',{workspace:id,id:memberId,through:'',sql:'select 1'}),/INVALID_PARAMS/);
  await assert.rejects(n.request('finance.series.create',{workspace:id}),/INVALID_PARAMS/);
 });
+
+test('P11 exact split handles remainder and large safe cents without floating point',async()=>{
+ const {installmentSplit}=await import('../../frontend/js/real.mjs');
+ assert.deepEqual(installmentSplit('1000','3'),{base:'333',extra:1,count:3});
+ assert.deepEqual(installmentSplit('9007199254740991','10'),{base:'900719925474099',extra:1,count:10});
+ assert.throws(()=>installmentSplit('2','3'));assert.throws(()=>installmentSplit('100','0'));
+});
+test('P11 paused and ended series preserve occurrence displays and block generation controls',()=>{
+ const s={id,kind:'expense',description:'Compra',amount_cents:333,unit:'month',step:1,anchor_date:'2026-01-31',due_offset:0,end_count:3,total_cents:'1000',generated_count:3,can_generate:true,state:'paused',revision:2,next_date:'2026-04-30'};
+ const html=realPage({snapshot:sanitizeSnapshot(snapshot),selected:id,view:'series',account:id,data:{series:[s],occurrences:[{entry_id:memberId,ordinal:0,competence:'2026-01-31',due_date:'2026-01-31',amount_cents:334,status:'partial',settled_cents:'100'}]}});
+ assert.match(html,/Retomar série/);assert.match(html,/Encerrar série/);assert.match(html,/R\$ 10,00/);assert.match(html,/R\$ 3,34/);
+ const ended=realPage({snapshot:sanitizeSnapshot(snapshot),selected:id,view:'series',account:id,data:{series:[{...s,state:'ended'}],occurrences:[]}});
+ assert.doesNotMatch(ended,/Retomar série|Encerrar série|Salvar versão futura/);
+});
+test('P11 future change retry preserves identifier, revision and cents',async()=>{
+ const sent=[];
+ const c=createRealController({request:async(m,p)=>{
+  if(m==='auth.snapshot')return snapshot;
+  if(m==='finance.series.change'){sent.push({...p});if(sent.length===1)throw Error('BRIDGE_TIMEOUT');return {id:p.id};}
+  return {rows:[],next:''};
+ }},()=>{});
+ c.enter(true);await settle();c.select(id);await c.page('series');
+ await c.finance('finance.series.change',{series:memberId,id:accountId,revision:'2',action:'edit_future',from:'2026-12-31',name:'Novo',cents:'15,01',dueOffset:'2'});
+ assert.equal(c.get().pendingMutation,true);await c.retryMutation();assert.deepEqual(sent[0],sent[1]);assert.equal(sent[0].cents,'1501');
+});

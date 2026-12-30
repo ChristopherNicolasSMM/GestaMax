@@ -26,6 +26,8 @@ export function createNativeClient(transport, timeoutMs=1500) {
       'access.list':['workspace','account','kind','cursor'],
       'finance.entry.comment':['workspace','entry','id','body'],
       'finance.entry.event':['workspace','entry','id','revision','action','principal','interest','discount','date','reversal','reason'],
+      'finance.installment.create':['workspace','id','kind','name','cents','source','destination','category','anchor','dueOffset','unit','step','endCount','note'],
+      'finance.series.change':['workspace','series','id','revision','action','from','name','cents','dueOffset'],
       'finance.series.create':['workspace','id','kind','name','cents','source','destination','category','anchor','dueOffset','unit','step','endDate','endCount','note'],
       'finance.series.generate':['workspace','id','through'],
       'finance.entry.save':['workspace','id','revision','kind','name','cents','source','destination','category','competence','due','note'],

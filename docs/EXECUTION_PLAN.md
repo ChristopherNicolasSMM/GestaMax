@@ -207,3 +207,5 @@ Cliente em desenvolvimento integrado às RPCs dev: membros/convites, grupos, ACL
 **P10 — continuidade isolada autorizada:** fatia candidata em branch própria, SQL em `supabase/pending/` (não deployável), tela/bridge/RPC e testes isolados. Ver [P10](P10_RECURRING.md). Não considerar P09.1 homologada nem P10 integrada; revisão D07 de encerramento e agendador autônomo permanecem abertos.
 
 **P09.1 homologação confirmada pelo usuário; P10 aplicada em GestaMax-dev.** Worker privado implementado, 303/303 SQL local e 30/30 SQL dev com rollback, sem alterar dados existentes. Ativação cron aguarda autorização persistente específica; CI Android e JWT real pendentes. D07 decidido: preservar previsões materializadas ao pausar/encerrar. P11 pode ser preparada isoladamente.
+
+**P11 candidata:** [parcelamentos, T16 e ciclo de séries](P11_INSTALLMENTS.md), testes isolados aprovados. Preservação de materializados conforme decisão do usuário; alteração futura versionada sem histórico. P10 integrada; gate de cron/JWT/CI ainda pendente; P11 não aplicada.

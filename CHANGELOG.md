@@ -141,3 +141,6 @@ Base: `02b013f8f00d0dccac3154b5111c2f2327349295`. Somente GestaMax-dev. P05 clie
 ## P10 — candidata isolada (30/12/2026)
 - Cadastro/listagem de séries recorrentes, frequência N unidades, término por data/quantidade/indeterminado, prévia e vencimentos, materialização prevista idempotente, RLS/RPC e bridge. 298 SQL + 54 JS + 7 estáticos aprovados localmente. Sem deploy/cron/APK; P09.1 visual e CI/JWT real pendentes.
 - P10 integrada exclusivamente em GestaMax-dev: SQL remoto com rollback, 303 SQL locais, worker privado sem forjar JWT, versão Android 0.3.0-dev.P10; cron ainda desativado, Android/JWT real pendentes. P09.1 homologada pelo usuário.
+
+## P11 — candidata (30/12/2026)
+- Parcelamentos exatos, detalhe das ocorrências, alterações futuras auditadas, pausa/retomada/encerramento preservando previsões materializadas. SQL 325/325, JS 57/57, estáticos 7/7; teste Android escrito, não executado; sem deploy P11 ou APK.

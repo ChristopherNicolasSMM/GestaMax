@@ -148,4 +148,21 @@ class AccessContractTest {
         }
         assertFalse(AccessContract.allowedPath("/rest/v1/rpc/generate_recurring","GET"))
     }
+    @Test fun installmentAndSeriesChangeUseClosedEndpoints(){
+        val p=JSONObject().put("workspace",workspace).put("id",subject).put("kind","expense").put("name","Compra")
+            .put("cents","1000").put("source",account).put("destination","").put("category",subject)
+            .put("anchor","2026-12-30").put("dueOffset","0").put("unit","month").put("step","1").put("endCount","3").put("note","")
+        AccessContract.execute("finance.installment.create",p,subject){path,method,body->
+            assertEquals("/rest/v1/rpc/create_installment",path);assertTrue(AccessContract.allowedPath(path,method))
+            assertEquals(1000L,body!!.getLong("p_total"));assertEquals(3,body.getInt("p_count"));assertFalse(body.has("p_end_date"));subject
+        }
+        val edit=JSONObject().put("workspace",workspace).put("series",subject).put("id",account).put("revision","2").put("action","pause")
+            .put("from","").put("name","").put("cents","").put("dueOffset","")
+        AccessContract.execute("finance.series.change",edit,subject){path,method,body->
+            assertEquals("/rest/v1/rpc/change_series",path);assertTrue(AccessContract.allowedPath(path,method))
+            assertEquals("pause",body!!.getString("p_action"));assertTrue(body.isNull("p_amount"));account
+        }
+        edit.put("cents","100")
+        reject{AccessContract.execute("finance.series.change",edit,subject){_,_,_->error("unexpected transport")}}
+    }
 }
