@@ -1,7 +1,7 @@
 # Plano de execução — GestaMax
 [Central de documentação](README.md) · [Backlog](../BACKLOG.md) · [Projeto](../README.md)
 
-> **Estado em 30/12/2026:** P01–P03 gates técnicos aprovados. P04 backend/cliente e Codemagic #4 aprovados tecnicamente; confirmação e entrega de e-mails comprovadas. Redefinição/login pós-recuperação, retorno (localhost), expiração e homologação física/Keystore continuam pendentes por decisão do usuário; não são testes aprovados. Usuário autorizou antecipar P05 exclusivamente no GestaMax-dev. Backend P05 instalado e SQL local/dev aprovado; cliente T39/T40/T42/T07 implementado, gate técnico CI e homologação restantes. Sem APK/AAB.
+> **Estado em 30/12/2026:** P01–P03 gates técnicos aprovados. P04 backend/cliente e Codemagic #4 aprovados tecnicamente; confirmação e entrega de e-mails comprovadas. Redefinição/login pós-recuperação, retorno (localhost), expiração e homologação física/Keystore continuam pendentes por decisão do usuário; não são testes aprovados. Usuário autorizou antecipar P05 exclusivamente no GestaMax-dev. Backend P05 instalado e SQL local/dev aprovado; cliente T39/T40/T42/T07 implementado e CI Android #5 aprovado; navegador e homologação restantes. Sem APK/AAB.
 
 ## Estratégia e acordo de execução
 O desenvolvimento ocorrerá prompt após prompt no repositório GestaMax. Cada incremento deve ler AGENTS.md, esta sequência e BACKLOG, conferir branch/head, selecionar tarefa pendente, implementar somente escopo acordado, testar o que for possível, documentar resultados reais, registrar commit e indicar bloqueios e próximo ID. Um prompt pode exigir divisão adicional se o tamanho/risco justificar; não pular dependências nem fingir aprovação. Sem cronograma de prazo fictício. Manter main consistente, sem force-push; commits identificados por tarefa, mudanças de contrato e migrações explícitas. Não usar dados financeiros reais, nem inserir credenciais no Git. Não introduzir serviço pago sem aprovação.
@@ -42,7 +42,7 @@ Estas são propostas conservadoras, não aprovação formal de requisitos ainda 
 | D11 | Namespace Android, SDK, Gradle, dependências, modalidade de distribuição (privada ou loja), assinatura e destino de build. Revisar documentação oficial antes de escrever configuração. | P02/P23 |
 
 ## Sequência de prompts / unidades de trabalho
-Status atual: **Estado em 30/12/2026:** P01–P03 gates técnicos aprovados. P04 backend/cliente e Codemagic #4 aprovados tecnicamente; confirmação e entrega de e-mails comprovadas. Redefinição/login pós-recuperação, retorno (localhost), expiração e homologação física/Keystore continuam pendentes por decisão do usuário; não são testes aprovados. Usuário autorizou antecipar P05 exclusivamente no GestaMax-dev. Backend P05 instalado e SQL local/dev aprovado; cliente T39/T40/T42/T07 implementado, gate técnico CI e homologação restantes. Sem APK/AAB.
+Status atual: **Estado em 30/12/2026:** P01–P03 gates técnicos aprovados. P04 backend/cliente e Codemagic #4 aprovados tecnicamente; confirmação e entrega de e-mails comprovadas. Redefinição/login pós-recuperação, retorno (localhost), expiração e homologação física/Keystore continuam pendentes por decisão do usuário; não são testes aprovados. Usuário autorizou antecipar P05 exclusivamente no GestaMax-dev. Backend P05 instalado e SQL local/dev aprovado; cliente T39/T40/T42/T07 implementado e CI Android #5 aprovado; navegador e homologação restantes. Sem APK/AAB.
 
 ### 0.1.0 — Fundação (P01–P05)
 | ID | Escopo | Dependência | Gate de aceite técnico |
@@ -167,3 +167,9 @@ P04 gate final permanece aberto: redefinição/login, callback, expiração e ru
 
 ## P05 — cliente (30/12/2026)
 Cliente em desenvolvimento integrado às RPCs dev: membros/convites, grupos, ACL efetiva, auditoria, perfil, tema e shell sem métricas fictícias. Ver [contrato, validação e limitações](P05_ADMIN_CANDIDATE.md). Gate ainda aberto; P04 permanece com as pendências registradas. Sem APK/AAB e sem P06.
+
+## CI Android P05 — 30/12/2026
+
+- [Codemagic Android #5](https://codemagic.io/app/6b33abaaaa8d15f132d0e86d/build/6b34d3311067824c35614342), commit `2cbc42fed0e81d58663227a081b94c3c46a0914c`: **finished**, Mac mini M2, duração 2m09s; etapa Android 1m33s, `BUILD SUCCESSFUL in 1m 23s`, 35 tarefas executadas. Regressão JS 30/30 e verificações estáticas 6/6 repetidas. `compileDebugKotlin`, `compileDebugUnitTestKotlin`, `testDebugUnitTest` e `lintDebug` executadas com sucesso. Relatórios ZIP 36,98 KB; quatro avisos preexistentes de APIs obsoletas, sem assemble/bundle ou APK/AAB. Não equivale à homologação física.
+- [Codemagic navegador #2](https://codemagic.io/app/6b33abaaaa8d15f132d0e86d/build/6b34d3551067824c35614355), mesmo commit: iniciado manualmente, observado aguardando máquina M2 após concluir o Android. Resultado ainda não aprovado. Sem upgrade, prioridade paga ou mudança de conta.
+- P05 permanece aberta para navegador, validação conectada de cliente HTTP e homologação/revisão de concorrência. P04 pendências mantidas; P06 não iniciada.
