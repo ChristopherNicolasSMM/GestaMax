@@ -297,3 +297,35 @@ test('P09.1 acceptance loads the authorized dashboard immediately',async()=>{
  assert.equal(c.get().selected,id);assert.equal(c.get().view,'home');
  assert.equal(c.get().data.balances[0].balance_cents,'100');
 });
+
+test('P10 preview uses civil month anchors and leap year with due offset',async()=>{
+ const {recurrencePreview}=await import('../../frontend/js/real.mjs');
+ assert.deepEqual(recurrencePreview({anchor:'2024-01-31',unit:'month',step:'1',dueOffset:'2',endCount:'4'}),[
+  {competence:'2024-01-31',due:'2024-02-02'},{competence:'2024-02-29',due:'2024-03-02'},{competence:'2024-03-31',due:'2024-04-02'},{competence:'2024-04-30',due:'2024-05-02'}]);
+ assert.deepEqual(recurrencePreview({anchor:'2024-02-29',unit:'year',step:'1',dueOffset:'0',endDate:'2025-02-28'}).map(d=>d.competence),['2024-02-29','2025-02-28']);
+ assert.throws(()=>recurrencePreview({anchor:'2024-02-30',unit:'month',step:'1',dueOffset:'0'}));
+ assert.throws(()=>recurrencePreview({anchor:'2024-01-01',unit:'day',step:'0',dueOffset:'0'}));
+ assert.throws(()=>recurrencePreview({anchor:'2024-01-01',unit:'day',step:'1',dueOffset:'0',endDate:'2024-01-01',endCount:'1'}));
+});
+test('P10 series screen shows finite or indefinite and hides generation from viewer',()=>{
+ const html=realPage({snapshot:sanitizeSnapshot(snapshot),selected:id,view:'series',data:{series:[
+  {id,kind:'income',description:'Mensalidade',amount_cents:10001,unit:'month',step:1,anchor_date:'2026-01-31',due_offset:2,generated_count:5,can_generate:false,next_date:'2026-06-30'}]}});
+ assert.match(html,/Indeterminada/);assert.match(html,/R\$ 100,01/);assert.doesNotMatch(html,/Atualizar previsões|Nova recorrência/);
+});
+test('P10 creation retry preserves id and exact cents',async()=>{
+ const sent=[];
+ const c=createRealController({request:async(m,p)=>{
+   if(m==='auth.snapshot')return snapshot;
+   if(m==='finance.series.create'){sent.push({...p});if(sent.length===1)throw Error('BRIDGE_TIMEOUT');return {id:p.id};}
+   return {rows:[],next:''};
+ }},()=>{});
+ c.enter(true);await settle();c.select(id);await c.page('series');
+ await c.finance('finance.series.create',{id:memberId,kind:'income',name:'Série',cents:'12,34',source:'',destination:accountId,category:memberId,anchor:'2026-12-30',dueOffset:'0',unit:'week',step:'2',endDate:'',endCount:'3',note:''});
+ assert.equal(c.get().pendingMutation,true);await c.retryMutation();
+ assert.deepEqual(sent[0],sent[1]);assert.equal(sent[0].cents,'1234');assert.equal(c.get().pendingMutation,false);
+});
+test('P10 series bridge rejects extra keys, permits fixed create shape',async()=>{
+ const n=createNativeClient({postMessage(){assert.fail('must not send');}});
+ await assert.rejects(n.request('finance.series.generate',{workspace:id,id:memberId,through:'',sql:'select 1'}),/INVALID_PARAMS/);
+ await assert.rejects(n.request('finance.series.create',{workspace:id}),/INVALID_PARAMS/);
+});

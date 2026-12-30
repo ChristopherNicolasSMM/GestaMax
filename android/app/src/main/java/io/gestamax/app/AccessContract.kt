@@ -11,6 +11,8 @@ internal object AccessContract {
         "access.list" to setOf("workspace","account","kind","cursor"),
         "finance.entry.comment" to setOf("workspace","entry","id","body"),
         "finance.entry.event" to setOf("workspace","entry","id","revision","action","principal","interest","discount","date","reversal","reason"),
+        "finance.series.create" to setOf("workspace","id","kind","name","cents","source","destination","category","anchor","dueOffset","unit","step","endDate","endCount","note"),
+        "finance.series.generate" to setOf("workspace","id","through"),
         "finance.entry.save" to setOf("workspace","id","revision","kind","name","cents","source","destination","category","competence","due","note"),
         "finance.account.create" to setOf("workspace","holder","name","kind","cents","date","institution","note","closing","due","limit"),
         "finance.card.update" to setOf("workspace","account","revision","closing","due","limit"),
@@ -34,7 +36,7 @@ internal object AccessContract {
         "direct" to Table("account_user_grants","member_id,can_read,can_write,can_comment,revoked_at","member_id",true),
         "inherited" to Table("account_group_grants","group_id,approved_membership_revision,can_read,can_write,can_comment,revoked_at","group_id",true)
     )
-    private val financeRpcs = setOf("create_financial_account","update_financial_account","update_card_configuration","create_category","version_category","save_entry","list_entries","apply_entry_event","account_balances","entry_amounts","list_entry_events","add_entry_comment","list_entry_comments","list_financial_audit","account_statement","month_summary").map{"/rest/v1/rpc/$it"}.toSet()
+    private val financeRpcs = setOf("create_financial_account","update_financial_account","update_card_configuration","create_category","version_category","save_entry","list_entries","apply_entry_event","account_balances","entry_amounts","list_entry_events","add_entry_comment","list_entry_comments","list_financial_audit","account_statement","month_summary","create_recurring","generate_recurring","list_recurring").map{"/rest/v1/rpc/$it"}.toSet()
     fun allowedPath(path:String,method:String):Boolean {
         if(method=="POST" && path in financeRpcs)return true
 
@@ -76,9 +78,15 @@ internal object AccessContract {
             return obj("updated" to true)
         }
         val workspace=AuthInput.uuid(v("workspace"))
+        if(method=="finance.series.generate"){
+            val body=obj("p_workspace" to workspace,"p_series" to AuthInput.uuid(v("id")),"p_through" to if(v("through").isEmpty())JSONObject.NULL else date(v("through")))
+            val made=rpc("generate_recurring",body) as? Number?:throw AuthFailure("INVALID_RESPONSE")
+            if(made.toInt() !in 0..400 || made.toDouble()!=made.toInt().toDouble())throw AuthFailure("INVALID_RESPONSE")
+            return obj("generated" to made.toInt())
+        }
         if(method.startsWith("finance.")){
             val body=obj("p_workspace" to workspace)
-            if(method!="finance.card.update" && method!="finance.entry.save" && method!="finance.entry.event" && method!="finance.entry.comment") body.put("p_name",AuthInput.name(v("name")))
+            if(method!="finance.card.update" && method!="finance.entry.save" && method!="finance.entry.event" && method!="finance.entry.comment" && method!="finance.series.create") body.put("p_name",AuthInput.name(v("name")))
             val endpoint=when(method){
                 "finance.entry.comment"->{
                     if(v("body").trim().isEmpty())invalid()
@@ -98,6 +106,22 @@ internal object AccessContract {
                         .put("p_date",date(v("date"))).put("p_reversal",if(v("reversal").isEmpty())JSONObject.NULL else AuthInput.uuid(v("reversal")))
                         .put("p_reason",v("reason"))
                     "apply_entry_event"
+                }
+                "finance.series.create"->{
+                    val kind=v("kind").takeIf{it in setOf("income","expense","transfer")}?:invalid()
+                    val unit=v("unit").takeIf{it in setOf("day","week","month","year")}?:invalid()
+                    fun optional(k:String):Any=if(v(k).isEmpty())JSONObject.NULL else AuthInput.uuid(v(k))
+                    val step=v("step").toIntOrNull()?.takeIf{it in 1..365}?:invalid()
+                    val offset=v("dueOffset").toIntOrNull()?.takeIf{it in 0..365}?:invalid()
+                    if(v("endDate").isNotEmpty()&&v("endCount").isNotEmpty())invalid()
+                    body.put("p_series",AuthInput.uuid(v("id"))).put("p_kind",kind).put("p_description",AuthInput.name(v("name")))
+                        .put("p_amount_cents",cents(v("cents")).takeIf{it>0}?:invalid()).put("p_source",optional("source"))
+                        .put("p_destination",optional("destination")).put("p_category",optional("category"))
+                        .put("p_anchor",date(v("anchor"))).put("p_due_offset",offset).put("p_unit",unit).put("p_step",step)
+                        .put("p_end_date",if(v("endDate").isEmpty())JSONObject.NULL else date(v("endDate")))
+                        .put("p_end_count",if(v("endCount").isEmpty())JSONObject.NULL else v("endCount").toIntOrNull()?.takeIf{it in 1..10000}?:invalid())
+                        .put("p_note",v("note"))
+                    "create_recurring"
                 }
                 "finance.entry.save"->{
                     val kind=v("kind").takeIf{it in setOf("income","expense","transfer")}?:invalid()
@@ -181,6 +205,13 @@ internal object AccessContract {
             return obj("id" to AuthInput.uuid(rpc("manage_access",body) as? String?:""))
         }
         val kind=v("kind");val cursor=v("cursor");val account=v("account")
+        if(kind=="recurring"){
+            if(account.isNotEmpty())invalid()
+            val offset=if(cursor.isEmpty())0 else cursor.toIntOrNull()?.takeIf{it in 0..999950 && it%50==0}?:invalid()
+            val cols="id,kind,description,amount_cents,source_id,destination_id,category_id,anchor_date,due_offset,unit,step,end_date,end_count,generated_count,next_date,can_generate".split(",")
+            val rows=projected(list(rpc("list_recurring",obj("p_workspace" to workspace,"p_offset" to offset))),cols)
+            return obj("rows" to rows,"next" to if(rows.length()==50 && offset<999950)(offset+50).toString() else "")
+        }
         if(kind=="month_summary"){
             if(cursor.isNotEmpty())invalid()
             val month=date(account+"-01")

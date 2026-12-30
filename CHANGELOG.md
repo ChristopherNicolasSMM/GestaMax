@@ -137,3 +137,6 @@ Base: `02b013f8f00d0dccac3154b5111c2f2327349295`. Somente GestaMax-dev. P05 clie
 - Seed incremental restrito à demo autenticada: sete liquidações sintéticas, quatro integrais e três parciais; dois previstos preservados. Testes de idempotência/escopo em fixture local.
 - JS 46/46 aprovados; execução visual bloqueada por ausência do binário Chromium e download indisponível. CI Codemagic e homologação física do APK 0.2.0-dev.P09.1 (versionCode 10) pendentes.
 - Revisão P09.1: escopo de contas conferido antes/depois dos dados financeiros, agregados descartados em caso de alteração, abertura do painel após convite, rótulos de competência explícitos e capturas/overflow das cinco abas no CI. JS 50/50, estáticos 7/7; navegador e APK desta revisão pendentes.
+
+## P10 — candidata isolada (30/12/2026)
+- Cadastro/listagem de séries recorrentes, frequência N unidades, término por data/quantidade/indeterminado, prévia e vencimentos, materialização prevista idempotente, RLS/RPC e bridge. 298 SQL + 54 JS + 7 estáticos aprovados localmente. Sem deploy/cron/APK; P09.1 visual e CI/JWT real pendentes.

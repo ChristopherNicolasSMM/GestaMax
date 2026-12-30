@@ -141,6 +141,18 @@ export function createRealController(native,update){
         if(!finalEffective?.can_read){data.financial=data.financial.filter(x=>x.id!==account);data.balances=data.balances.filter(x=>x.account_id!==account);data.cards=data.cards.filter(x=>x.account_id!==account);account='';delete data.effective;}
         else data.effective=finalEffective;
       }
+    }else if(view==='series'){
+      const initial=await rows('financial_accounts',workspace);
+      data.versions=await rows('category_versions',workspace);
+      const rights=await Promise.all(initial.filter(a=>!a.archived_at&&a.kind!=='credit_card').map(async a=>[a.id,(await rows('effective',workspace,a.id))[0]?.can_write===true]));
+      const series=await rows('recurring',workspace);
+      data.financial=await rows('financial_accounts',workspace);
+      if(!sameAccountScope(initial,data.financial))data.scopeChanged=true;
+      else{
+        const allowed=new Set(data.financial.map(a=>a.id));
+        data.series=series.filter(s=>[s.source_id,s.destination_id].filter(Boolean).every(id=>allowed.has(id)));
+        data.writable=data.financial.filter(a=>!a.archived_at&&a.kind!=='credit_card'&&rights.some(([id,ok])=>id===a.id&&ok));
+      }
     }else if(view==='entries'){
       data.versions=await rows('category_versions',workspace);
       const initial=await rows('financial_accounts',workspace);
@@ -252,16 +264,17 @@ export function createRealController(native,update){
     discardMutation(){pendingMutation=null;notify();},
     finance(method,fields){
       const workspace=selected,target=view,scope=account;
-      if(method==='finance.entry.save'||method==='finance.entry.event'||method==='finance.entry.comment'){
+      if(method==='finance.entry.save'||method==='finance.entry.event'||method==='finance.entry.comment'||method==='finance.series.create'||method==='finance.series.generate'){
         if(pendingMutation)return;
         try{
           const params={workspace,...fields};
-          if(method==='finance.entry.save'){
+          if(method==='finance.entry.save'||method==='finance.series.create'){
             params.cents=centsFromDecimal(fields.cents);if(BigInt(params.cents)<=0n)throw Error('INVALID_PARAMS');
+            if(method==='finance.series.create')recurrencePreview(fields);
           }else if(method==='finance.entry.event'){
             for(const k of ['principal','interest','discount']){params[k]=centsFromDecimal(fields[k]||'0');if(BigInt(params[k])<0n)throw Error('INVALID_PARAMS');}
             if(params.action==='settle'&&(BigInt(params.principal)<=0n||BigInt(params.principal)+BigInt(params.interest)-BigInt(params.discount)<0n))throw Error('INVALID_PARAMS');
-          }else if(!fields.body?.trim()||fields.body.length>254)throw Error('INVALID_PARAMS');
+          }else if(method==='finance.entry.comment'&&(!fields.body?.trim()||fields.body.length>254))throw Error('INVALID_PARAMS');
           pendingMutation={method,workspace,view:target,scope,params};
         }catch(e){message=errors[e.message]||errors.INVALID_PARAMS;notify();return;}
         const job=pendingMutation;return run(()=>submitMutation(job),workspace);
@@ -322,7 +335,7 @@ export function realPage({snapshot,selected,busy,message,view='home',data={},acc
 
 const roots=[['home','Início','home'],['entries','Movimentos','arrows'],['finance','Contas','wallet'],['summary','Relatórios','chart'],['more','Mais','menu']];
 function connectedShell(w,view,data,account,snapshot,theme,message){
-  const root=view==='statement'?'finance':roots.some(([k])=>k===view)?view:'more';
+  const root=view==='statement'?'finance':view==='series'?'entries':roots.some(([k])=>k===view)?view:'more';
   const nav=roots.map(([k,l,i])=>'<button type="button" class="nav-link" data-action="real-page" data-value="'+k+'"'+(root===k?' aria-current="page"':'')+'>'+icon(i)+esc(l)+'</button>').join('');
   const title=roots.find(([k])=>k===root)[1];
   return '<div class="app-shell connected-shell"><aside class="sidebar">'+brand()+'<span class="side-caption">Ambiente financeiro</span><nav class="side-nav" aria-label="Navegação principal">'+nav+'</nav><div class="sidebar-foot">'+action('real-logout','Sair da conta','btn ghost','logout')+'</div></aside><div class="shell-body"><header class="topbar"><button class="workspace-link" data-action="real-back" aria-label="Trocar ambiente"><img class="brand-mobile" src="./assets/mark.svg" alt=""><span class="workspace-title"><small>'+esc(types[w.kind])+' · '+esc(roles[w.role])+'</small><strong>'+esc(w.name)+'</strong></span>'+icon('down')+'</button><div class="topbar-actions">'+action('real-refresh','Atualizar','btn ghost','')+'</div></header><main id="main-content" class="content" tabindex="-1"><div class="page-title"><div><h1>'+esc(view==='home'?w.name:title)+'</h1>'+(view==='home'?'<p>Visão financeira integrada · dados do servidor</p>':'')+'</div></div>'+(message?'<div class="notice info" role="status">'+icon('info')+esc(message)+'</div>':'')+connectedView(view,data,w,account,snapshot,theme)+'</main></div><nav class="bottom-nav" aria-label="Navegação principal">'+nav+'</nav></div>';
@@ -349,7 +362,7 @@ function dashboard(d,w){
 }
 function moreView(w){
   const link=(k,l,i)=>action('real-page',l,'btn menu-action',i,k);
-  return '<div class="menu-grid">'+card('Organização',link('categories','Categorias','tags')+link('access','Permissões','shield')+(['owner','admin'].includes(w.role)?link('members','Membros e convites','users')+link('groups','Grupos','folder'):''))+card('Controle e preferências',link('audit','Auditoria','notebook')+link('settings','Perfil e configurações','settings')+action('real-logout','Sair da conta','btn menu-action','logout'))+card('Próximos módulos','<p class="muted">Faturas, orçamento e recorrências — em desenvolvimento.</p>')+'</div>';
+  return '<div class="menu-grid">'+card('Organização',link('series','Recorrências','calendar')+link('categories','Categorias','tags')+link('access','Permissões','shield')+(['owner','admin'].includes(w.role)?link('members','Membros e convites','users')+link('groups','Grupos','folder'):''))+card('Controle e preferências',link('audit','Auditoria','notebook')+link('settings','Perfil e configurações','settings')+action('real-logout','Sair da conta','btn menu-action','logout'))+card('Próximos módulos','<p class="muted">Faturas, orçamento e parcelamentos — em desenvolvimento.</p>')+'</div>';
 }
 // P05: o servidor resolve os direitos; o menu apenas reduz ações indisponíveis.
 const listCards=(rows,render,label='Nenhum registro')=>rows?.length?'<div class="fields">'+rows.map(render).join('')+'</div>':empty(label,'Nenhum registro autorizado foi encontrado.');
@@ -420,9 +433,63 @@ function auditCards(rows){
     return item(auditLabels[h.action]||h.action,'<small>'+esc(h.author)+' · '+esc(h.occurred_at)+'</small>'+changes);
   },'Nenhuma alteração financeira');
 }
+const recurrenceUnits={day:'dias',week:'semanas',month:'meses',year:'anos'};
+export function recurrencePreview({anchor,unit,step,dueOffset,endDate,endCount}){
+  const civil=(s)=>{const d=new Date(s+'T00:00:00Z');if(!/^\d{4}-\d{2}-\d{2}$/.test(s)||!Number.isFinite(+d)||d.toISOString().slice(0,10)!==s||s<'1900-01-01'||s>'9998-12-31')throw Error('INVALID_PARAMS');return d;};
+  const int=(s,min,max)=>{if(!/^\d+$/.test(String(s))||+s<min||+s>max)throw Error('INVALID_PARAMS');return +s;};
+  const a=civil(anchor),n=int(step,1,365),offset=int(dueOffset,0,365);
+  if(!Object.hasOwn(recurrenceUnits,unit)||(endDate&&endCount))throw Error('INVALID_PARAMS');
+  if(endDate&&civil(endDate)<a)throw Error('INVALID_PARAMS');
+  const count=endCount?int(endCount,1,10000):Infinity;
+  const result=[];
+  for(let i=0;i<Math.min(6,count);i++){
+    let d=new Date(a);
+    if(unit==='day'||unit==='week')d.setUTCDate(a.getUTCDate()+i*n*(unit==='week'?7:1));
+    else{
+      const month=a.getUTCMonth()+i*n*(unit==='year'?12:1);
+      d.setUTCDate(1);d.setUTCMonth(month);
+      const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();
+      d.setUTCDate(Math.min(a.getUTCDate(),last));
+    }
+    if(d.getUTCFullYear()>9998)break;
+    const competence=d.toISOString().slice(0,10);
+    if(endDate&&competence>endDate)break;
+    d.setUTCDate(d.getUTCDate()+offset);
+    result.push({competence,due:d.toISOString().slice(0,10)});
+  }
+  return result;
+}
+function seriesForm(kind,d){
+  const accounts=(d.writable||[]).map(a=>[a.id,a.name]);
+  const categories=[...new Map((d.versions||[]).filter(v=>v.enabled&&v.direction===kind).map(v=>[v.category_id,v.name]))];
+  const choose=(label,name,opts)=>optionalSelect(label,name,opts).replace('Todos / nenhum','Selecione').replace('<select ','<select required ');
+  return financeForm('finance.series.create',hidden('id',crypto.randomUUID())+hidden('kind',kind)+field('Descrição','name')+field('Valor por ocorrência (R$)','cents')+
+    (kind==='income'?hidden('source',''):choose('Conta de origem','source',accounts))+
+    (kind==='expense'?hidden('destination',''):choose('Conta de destino','destination',accounts))+
+    (kind==='transfer'?hidden('category',''):choose('Categoria','category',categories))+
+    dateField('Primeira competência','anchor',new Date().toLocaleDateString('sv-SE'))+
+    numberField('Vencimento: dias após competência','dueOffset',0,0,365)+
+    numberField('Repetir a cada','step',1,1,365)+optionalSelect('Unidade','unit',Object.entries(recurrenceUnits),'month').replace('Todos / nenhum','Selecione').replace('<select ','<select required ')+
+    '<p class="muted">Deixe os dois campos de término vazios para uma série indeterminada; preencha apenas um para uma série finita.</p>'+
+    '<label class="field">Última competência (inclusive)<input type="date" name="endDate"></label>'+
+    '<label class="field">Quantidade total<input type="number" name="endCount" min="1" max="10000" step="1"></label>'+
+    optField('Observação','note')+'<output class="muted" data-series-preview>Altere os campos de calendário para conferir as primeiras datas.</output>','Criar recorrência');
+}
+function recurringView(d){
+  if(d.scopeChanged)return scopeChangedNotice();
+  const list=listCards(d.series,s=>item(s.description,
+    '<p>'+esc(entryTypes[s.kind])+' · '+esc(centsLabel(s.amount_cents))+' · a cada '+esc(s.step)+' '+esc(recurrenceUnits[s.unit])+'</p>'+
+    '<p>Início: '+esc(s.anchor_date)+' · Vencimento: '+esc(s.due_offset)+' dia(s) após competência</p>'+
+    '<p>'+esc(s.end_count?'Quantidade: '+s.end_count:s.end_date?'Até '+s.end_date:'Indeterminada')+' · Geradas: '+esc(s.generated_count)+'</p>'+
+    '<p>Próxima competência a gerar: '+esc(s.next_date||'Série integralmente gerada')+'</p>'+
+    (s.can_generate&&s.next_date?financeForm('finance.series.generate',hidden('id',s.id)+'<label class="field">Expandir até (opcional)<input type="date" name="through"></label>','Atualizar previsões'):'')),'Nenhuma série autorizada');
+  return card('Recorrências','<p class="muted">Gera lançamentos previstos até 12 meses à frente, sem pagamento automático. Cadências mensais mantêm a âncora original.</p>'+list)+
+    ((d.writable||[]).length?card('Nova recorrência',Object.keys(entryTypes).filter(k=>k!=='transfer'||d.writable.length>1).map(k=>'<details><summary>'+entryTypes[k]+'</summary>'+seriesForm(k,d)+'</details>').join('')):'');
+}
 function connectedView(view,d,w,account,snapshot,theme){
   if(view==='home')return dashboard(d,w);
   if(view==='more')return moreView(w);
+  if(view==='series')return recurringView(d);
   if(view==='statement'){
     const a=(d.financial||[]).find(x=>x.id===account);
     return card('Extrato por conta',listCards(d.financial,x=>item(x.name,action('real-statement',x.id===account?'Atualizar extrato':'Ver extrato','btn','wallet',x.id)),'Nenhuma conta autorizada'))+
@@ -467,7 +534,7 @@ function connectedView(view,d,w,account,snapshot,theme){
       optionalSelect('Conta','account',accounts.map(a=>[a.id,a.name]),f.account)+optionalSelect('Categoria','category',versions.map(v=>[v.id,v.name+' · '+v.valid_from]),f.category)+
       optionalSelect('Situação','status',[['overdue','Vencido'],['planned','Previsto'],['partial','Parcial'],['paid','Liquidado'],['canceled','Cancelado']],f.status)+optField('Valor mínimo (R$)','min',f.min||'',25)+optField('Valor máximo (R$)','max',f.max||'',25)+optionalSelect('Ordenação','sort',[['competence','Competência (recente)'],['due','Vencimento'],['amount','Maior valor']],f.sort)+optField('Buscar descrição','query',f.query||'')+submit('Aplicar filtros')+action('real-entry-clear','Limpar filtros','btn')+'</form>';
     const totals=Object.keys(entryTypes).map(k=>{const n=filtered.filter(e=>e.kind===k).reduce((a,e)=>a+BigInt(e.amount_cents),0n);return esc(entryTypes[k])+': '+esc(n<=9007199254740991n?centsLabel(Number(n)):'Total acima do limite');}).join(' · ');
-    return card('Lançamentos','<p class="muted">Previsões não alteram saldo. Somente liquidações e estornos registrados alteram o caixa; não executam operações bancárias.</p><p>'+totals+'</p><details'+(Object.values(f).some(Boolean)?' open':'')+'><summary>Filtros</summary>'+filter+'</details>'+
+    return card('Lançamentos',action('real-page','Recorrências','btn','calendar','series')+'<p class="muted">Previsões não alteram saldo. Somente liquidações e estornos registrados alteram o caixa; não executam operações bancárias.</p><p>'+totals+'</p><details'+(Object.values(f).some(Boolean)?' open':'')+'><summary>Filtros</summary>'+filter+'</details>'+
       (filtered.length?filtered.map(e=>visualRow(e,e.competence+' · '+(e.source_id?name(e.source_id):name(e.destination_id)))).join(''):empty('Nenhum lançamento','Nenhum registro autorizado foi encontrado.')))+
       ((d.writable||[]).length?card('Novo lançamento',Object.keys(entryTypes).filter(k=>k!=='transfer'||d.writable.length>1).map(k=>'<details><summary>'+entryTypes[k]+'</summary>'+entryForm(k,d)+'</details>').join('')):'');
   }

@@ -1,6 +1,6 @@
 import {esc} from './ui.mjs';
 import {createNativeClient} from './native.mjs';
-import {createRealController,realPage} from './real.mjs';
+import {createRealController,realPage,recurrencePreview} from './real.mjs';
 
 const app=document.querySelector('#app'),live=document.querySelector('#live-region');
 const media=matchMedia('(prefers-color-scheme: dark)');
@@ -59,6 +59,15 @@ function confirmAccess(message,callback){
   dialog.showModal();
 }
 function announce(message){live.textContent=''; requestAnimationFrame(()=>{live.textContent=message;});}
+app.addEventListener('input',event=>{
+  const form=event.target.closest('form[data-real-finance]');
+  const preview=form?.querySelector('[data-series-preview]');
+  if(!preview)return;
+  try{
+    const dates=recurrencePreview(Object.fromEntries(new FormData(form)));
+    preview.textContent='Prévia de até seis competências e vencimentos: '+dates.map(x=>x.competence+' → '+x.due).join(' · ');
+  }catch{preview.textContent='Revise a frequência e as datas de início e término.';}
+});
 app.addEventListener('click',event=>{
   const el=event.target.closest('[data-action]');
   if(!el)return;

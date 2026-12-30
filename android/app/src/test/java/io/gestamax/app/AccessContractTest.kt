@@ -124,4 +124,28 @@ class AccessContractTest {
         }
         reject{AccessContract.execute("access.list",read("month_summary","2026-13"),subject){_,_,_->error("unexpected transport")}}
     }
+    @Test fun recurringCreateAndGenerateUseClosedEndpoints(){
+        val p=JSONObject().put("workspace",workspace).put("id",subject).put("kind","income").put("name","Mensalidade")
+            .put("cents","12345").put("source","").put("destination",account).put("category",subject)
+            .put("anchor","2026-01-31").put("dueOffset","2").put("unit","month").put("step","1")
+            .put("endDate","").put("endCount","4").put("note","")
+        AccessContract.execute("finance.series.create",p,subject){path,method,body->
+            assertEquals("/rest/v1/rpc/create_recurring",path);assertTrue(AccessContract.allowedPath(path,method))
+            assertEquals(12345L,body!!.getLong("p_amount_cents"));assertEquals(4,body.getInt("p_end_count"))
+            assertEquals(2,body.getInt("p_due_offset"));assertTrue(body.isNull("p_end_date"));subject
+        }
+        p.put("step","0")
+        reject{AccessContract.execute("finance.series.create",p,subject){_,_,_->error("unexpected transport")}}
+        val gen=JSONObject().put("workspace",workspace).put("id",subject).put("through","")
+        val result=AccessContract.execute("finance.series.generate",gen,subject){path,method,body->
+            assertEquals("/rest/v1/rpc/generate_recurring",path);assertTrue(AccessContract.allowedPath(path,method))
+            assertTrue(body!!.isNull("p_through"));3
+        }
+        assertEquals(3,result.getInt("generated"))
+        AccessContract.execute("access.list",read("recurring"),subject){path,method,body->
+            assertEquals("/rest/v1/rpc/list_recurring",path);assertTrue(AccessContract.allowedPath(path,method))
+            assertEquals(0,body!!.getInt("p_offset"));JSONArray()
+        }
+        assertFalse(AccessContract.allowedPath("/rest/v1/rpc/generate_recurring","GET"))
+    }
 }
