@@ -197,3 +197,5 @@ Cliente em desenvolvimento integrado às RPCs dev: membros/convites, grupos, ACL
 **30/12/2026 — P08:** liquidação, estorno, cancelamento, saldo efetivo e auditoria privada; P07 demo provisionada e retry corrigido. Validação SQL/cliente concluída; JWT real, CI Android/APK e homologação pendentes. [P08](P08_SETTLEMENTS.md).
 
 **30/12/2026 — P09:** extrato, comentários, histórico financeiro e resumo mensal implementados; regressão SQL/cliente aprovada. Gates JWT real, Android CI/APK e homologação física permanecem pendentes. [P09](P09_LEDGER.md).
+
+**P08/P09:** smoke JWT real 18/18, fixture eliminada e APK debug SDK verificado em 30/12/2026. CI Gradle completo e teste físico seguem pendentes.

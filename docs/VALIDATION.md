@@ -218,3 +218,5 @@ Gate P06 permanece aberto para integração HTTP real, homologação/acessibilid
 **P08 — 30/12/2026:** SQL local 255/255 e remoto P08 rollback sem erro; JS 41/41, JVM 27/27, estáticos 7/7, navegador 6/6 (bridge simulada). Smoke real compilado mas bloqueado no provisionamento de fixture; nenhuma fixture criada. CI Android e APK pendentes. [P08](P08_SETTLEMENTS.md).
 
 **P09 — 30/12/2026:** SQL local 273/273; remoto P09 rollback sem erro; JS 43/43, JVM 28/28, estáticos 7/7, navegador 6/6 (bridge simulada). Android SDK/Gradle instalados; dependências da build em validação. JWT real requer autorização de fixture descartável. [P09](P09_LEDGER.md).
+
+**P08/P09 — validação adicional:** JWT real 18/18 (P08 11, P09 7), fixture eliminada. APK debug SDK com checksum/assinatura verificados, CI Gradle e instalação física pendentes.
