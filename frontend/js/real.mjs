@@ -80,6 +80,20 @@ export function createRealController(native,update){
       }else account='';
     }else if(view==='audit'){data.audit=await rows('audit',workspace);}
     else if(!['home','settings'].includes(view))view='home';
+    // A associação ao ambiente pode continuar ativa após a revogação de um escopo.
+    // Revalida lista e direitos; descarta detalhes anteriores se qualquer direito mudou.
+    if(view==='access'){
+      const fresh=await rows('accounts',workspace);
+      data.accounts=fresh;
+      if(account){
+        const effective=fresh.some(x=>x.id===account)?(await rows('effective',workspace,account))[0]:null;
+        const keys=['can_read','can_write','can_comment','is_holder','is_admin'];
+        if(effective?.can_read!==true||keys.some(k=>effective[k]!==data.effective?.[k])){
+          account='';
+          for(const key of ['effective','direct','inherited','targets_user','targets_group'])delete data[key];
+        }else data.effective=effective;
+      }
+    }
     // Confere cargo/ambiente novamente após as leituras; não renderiza se houve revogação durante carregamento.
     const final=sanitizeSnapshot(await request('auth.snapshot'));
     const current=final.workspaces.find(x=>x.id===workspace);

@@ -93,3 +93,30 @@ test('P05 bridge rejects injected route and arbitrary method',async()=>{
   await assert.rejects(n.request('access.list',{workspace:id,account:'',kind:'groups',cursor:'',url:'https://evil.invalid'}),/INVALID_PARAMS/);
   await assert.rejects(n.request('access.sql',{query:'select 1'}),/METHOD_NOT_ALLOWED/);
 });
+test('P05 drops scope and previously loaded grants if permission revoked mid-load',async()=>{
+  let revoked=false;
+  const c=createRealController({request:async(m,p)=>{
+    if(m==='auth.snapshot')return snapshot;
+    const list=rows=>({rows,next:''});
+    if(p.kind==='accounts')return list(revoked?[]:[{id:accountId}]);
+    if(p.kind==='effective')return list([{can_read:true,is_holder:true,can_write:true}]);
+    if(p.kind==='direct')return list([{member_id:memberId}]);
+    if(p.kind==='targets_group')revoked=true;
+    return list([]);
+  }},()=>{});
+  c.enter(true);await settle();c.select(id);await c.page('access',accountId);
+  assert.equal(c.get().selected,id);assert.equal(c.get().account,'');
+  assert.deepEqual(c.get().data,{accounts:[]});
+});
+test('P05 drops holder controls when permissions change during load',async()=>{
+  let count=0;
+  const c=createRealController({request:async(m,p)=>{
+    if(m==='auth.snapshot')return snapshot;
+    const list=rows=>({rows,next:''});
+    if(p.kind==='accounts')return list([{id:accountId}]);
+    if(p.kind==='effective')return list([{can_read:true,is_holder:++count===1}]);
+    return list([{subject_id:memberId}]);
+  }},()=>{});
+  c.enter(true);await settle();c.select(id);await c.page('access',accountId);
+  assert.deepEqual(c.get().data,{accounts:[{id:accountId}]});assert.equal(c.get().account,'');
+});

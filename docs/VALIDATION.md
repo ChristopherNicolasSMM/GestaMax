@@ -181,3 +181,8 @@ Base: `02b013f8f00d0dccac3154b5111c2f2327349295`. Somente GestaMax-dev. P05 clie
 ## Regressão visual P05 concluída — 30/12/2026
 
 [Codemagic navegador #2](https://codemagic.io/app/6b33abaaaa8d15f132d0e86d/build/6b34d3551067824c35614355), commit `2cbc42fed0e81d58663227a081b94c3c46a0914c`, Mac mini M2: **finished** em 1m05s; preparo Playwright 6s, regressão 13s. PASS demo e modo conectado (bridge simulada) 1366×900, 390×844, 320×640: 3/3 + 3/3. Relatórios/capturas ZIP 1,86 MB. As capturas foram geradas pelo workflow; inspeção visual humana integral das capturas não realizada neste turno. Não é execução de WebView físico nem teste do novo cliente com JWT real. Android #5 também aprovado; nenhum APK/AAB, sem mudanças em produção ou início P06. Gate P05 de integração/homologação ainda aberto para execução conectada nativa real e revisão concorrência/acessibilidade integral; P04 permanece com pendências registradas.
+
+
+## Revalidação de escopo durante carga — 30/12/2026
+
+O cliente conectado passou a reconsultar escopos autorizados e direitos efetivos antes de aplicar a tela de permissões. Se o escopo desaparecer ou os direitos mudarem, descarta seleção e detalhes de concessão já consultados; a RLS/RPC continua autoritativa e não existe snapshot transacional único entre as chamadas. Regressão Node 32/32, estáticos Android 6/6, Kotlin/JVM 23/23 e SQL isolado 147/147 (59+27+61). Não alterada identidade visual, schema, produção ou configuração Auth. Codemagic desta revisão e teste HTTP real de cliente ainda pendentes neste registro. Gates P04/P05 mantidos, P06 não iniciada e sem APK/AAB.
