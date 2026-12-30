@@ -77,9 +77,15 @@ class Foundation(unittest.TestCase):
         yaml = (ROOT / "codemagic.yaml").read_text()
         script = (ROOT / "tools/check-android.sh").read_text()
         self.assertNotRegex(yaml,r"(?m)^\s*(triggering|publishing|android_signing):")
-        self.assertNotRegex(yaml,r"\.(apk|aab)\b")
+        # Único APK permitido: saída debug, só no workflow manual de debug.
+        check, debug = yaml.split("  gestamax-debug-apk:", 1)
+        self.assertNotRegex(check, r"\.(apk|aab)\b")
+        self.assertNotRegex(debug, r"\.aab\b")
+        for line in debug.splitlines():
+            if ".apk" in line:
+                self.assertEqual(line.strip(), "- android/app/build/outputs/apk/debug/*.apk")
         self.assertIn(":app:testDebugUnitTest :app:lintDebug",script)
-        self.assertNotRegex(script,r":app:(assemble|bundle|install)")
+        self.assertNotRegex(script,r":app:(bundle|install)|:app:assemble(?!Debug\b)")
         self.assertRegex(script,r"EXPECTED=[a-f0-9]{64}")
 
 if __name__ == "__main__": unittest.main()
