@@ -149,3 +149,5 @@ Base: `02b013f8f00d0dccac3154b5111c2f2327349295`. Somente GestaMax-dev. P05 clie
 ### P12 — candidata
 - Calendário financeiro T17, projeções virtuais versionadas, caixa real separado e filtros/atalhos de navegação.
 - 12 assertivas SQL remotas com rollback; 9 verificações JS isoladas; demais gates pendentes por executor offline.
+
+- Cron P10 autorizado na main, job 1 ativo, primeira execução 18h13 BRT bem-sucedida; arquivo operacional preservado.

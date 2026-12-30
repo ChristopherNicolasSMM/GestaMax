@@ -165,3 +165,5 @@ Cliente em desenvolvimento integrado às RPCs dev: membros/convites, grupos, ACL
 
 
 **P12 candidata — 30/12/2026:** calendário e projeções implementados em branch isolada, 12/12 SQL remoto rollback, 9 verificações JS isoladas; P11 ainda candidata. Sem APK, deploy ou homologação. Próximo: gates P10/P11/P12 e P13 relatórios.
+
+**P10 cron ativo:** migration operacional 20261230202312 de main preservada; primeira execução realizada com sucesso às 18h13 BRT. Limpeza fixture P10 e CI Android ainda pendentes.
