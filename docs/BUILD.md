@@ -82,3 +82,21 @@ Cliente em desenvolvimento integrado às RPCs dev: membros/convites, grupos, ACL
 ## Regressão visual P05 concluída — 30/12/2026
 
 [Codemagic navegador #2](https://codemagic.io/app/6b33abaaaa8d15f132d0e86d/build/6b34d3551067824c35614355), commit `2cbc42fed0e81d58663227a081b94c3c46a0914c`, Mac mini M2: **finished** em 1m05s; preparo Playwright 6s, regressão 13s. PASS demo e modo conectado (bridge simulada) 1366×900, 390×844, 320×640: 3/3 + 3/3. Relatórios/capturas ZIP 1,86 MB. As capturas foram geradas pelo workflow; inspeção visual humana integral das capturas não realizada neste turno. Não é execução de WebView físico nem teste do novo cliente com JWT real. Android #5 também aprovado; nenhum APK/AAB, sem mudanças em produção ou início P06. Gate P05 de integração/homologação ainda aberto para execução conectada nativa real e revisão concorrência/acessibilidade integral; P04 permanece com pendências registradas.
+
+
+**30/12/2026 — evidências complementares P05:** revisão `a72a7db`: JavaScript 32/32, estáticos 6/6, Kotlin/JVM 23/23, SQL local 147/147, cliente Kotlin 45/45 com JWT real via adaptador curl de teste no GestaMax-dev (não transporte Android); corrida de revisão de grupo aprovada. Codemagic navegador #3 e Android #6 finished, sem APK/AAB. Fixture removida e zero registros sintéticos confirmado. Ver [evidências](VALIDATION.md) no repositório. P04/P05 ainda abertas para os gates físicos/recuperação; P06 não iniciada.
+
+### Reexecução manual do smoke conectado P05 (somente dev)
+
+Criar fixture temporária privada (0600) com campos `users`, `members` na ordem owner, admin, titular, membro, estranho; `workspaces` (A e B independentes), `scope` (escopo ativo de A cujo titular é o terceiro membro), `password` e `key` (publishable dev). Cinco usuários sintéticos pré-confirmados com perfil e email `p05-UUID@example.invalid` e associação correspondente. Nunca usar identidades reais ou service_role. Compilar com Kotlin 2.2.21/JVM 17 e org.json 20240303, a partir da raiz:
+
+```bash
+SRC=android/app/src/main/java/io/gestamax/app
+kotlinc -jvm-target 17 -cp "$JSON_JAR" -include-runtime \\
+  "$SRC/AuthService.kt" "$SRC/AccessContract.kt" "$SRC/BridgeProtocol.kt" \\
+  tests/android/LiveAccessSmoke.kt -d /tmp/gestamax-p05-smoke.jar
+java -cp "/tmp/gestamax-p05-smoke.jar:$JSON_JAR" \\
+  io.gestamax.app.LiveAccessSmokeKt "$PRIVATE_FIXTURE"
+```
+
+Em executor isolado que disponibiliza HTTPS somente ao curl, acrescentar `--curl` ao comando java: adaptador exclusivo do teste, sem alterar transporte do aplicativo. Não usar em host compartilhado: headers JWT transitam pelos argumentos do subprocesso. Não publicar logs de rede, tirar screenshots de tokens ou anexar fixture. Após executar (mesmo se falhar), revogar sessões e limpar exclusivamente os IDs da fixture e confirmar contagens zero. Não executar contra produção. O teste manual não roda automaticamente no Codemagic.
