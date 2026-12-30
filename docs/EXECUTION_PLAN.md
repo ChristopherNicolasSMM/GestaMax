@@ -209,3 +209,6 @@ Cliente em desenvolvimento integrado às RPCs dev: membros/convites, grupos, ACL
 **P09.1 homologação confirmada pelo usuário; P10 aplicada em GestaMax-dev.** Worker privado implementado, 303/303 SQL local e 30/30 SQL dev com rollback, sem alterar dados existentes. Ativação cron aguarda autorização persistente específica; CI Android e JWT real pendentes. D07 decidido: preservar previsões materializadas ao pausar/encerrar. P11 pode ser preparada isoladamente.
 
 **P11 candidata:** [parcelamentos, T16 e ciclo de séries](P11_INSTALLMENTS.md), testes isolados aprovados. Preservação de materializados conforme decisão do usuário; alteração futura versionada sem histórico. P10 integrada; gate de cron/JWT/CI ainda pendente; P11 não aplicada.
+
+
+**P12 — candidata iniciada:** calendário mensal/semana/lista, vencimentos, caixa efetivo e projeções virtuais não duplicadas; 12 assertivas SQL remotas com rollback conjunto P11/P12 e 9 verificações JS isoladas aprovadas. Pendentes executor/CI Android, JWT real, cleanup P10 e regressão cumulativa antes do deploy. P13–P26 permanecem no escopo oficial acima.

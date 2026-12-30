@@ -14,3 +14,6 @@ Fatia em branch própria: P10 está instalada no GestaMax-dev; P11 permanece em 
 
 ### Revalidação em 30/12/2026
 SQL candidato e 22 assertivas executados no PostgreSQL 17.12 real de GestaMax-dev dentro de uma única transação com rollback. Sem erro; seis ambientes e nove movimentos originais conferidos, zero séries/fixtures, RPC candidata ausente após rollback. Cron P10 ativo no dev, primeira execução pendente. Suite local repetida 325/325 SQL, 57/57 JS, 7/7 estáticos. Navegador local não iniciou (binário Chromium ausente); Android/JWT real e aceite visual permanecem pendentes. Não houve deploy P11.
+
+### Continuação (30/12/2026)
+Cron P10 executou com sucesso às 18h13 BRT; job ativo. Regressão SQL local cumulativa 325/325 repetida antes da desconexão. Encontrada fixture P10 QA isolada (1 ambiente, 3 lançamentos, 1 série, 2 usuários sintéticos, zero sessões); limpeza com guarda de IDs não confirmou execução, deve ser retomada antes do fechamento. P11 ainda não foi aplicada de forma permanente; validar JWT real/Android/CI, limpeza e gate técnico antes de merge. P12 iniciada em candidata descendente, sem alterar main.

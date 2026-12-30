@@ -44,7 +44,7 @@ const errors={
   INVALID_PARAMS:'Verifique os dados informados.',BRIDGE_UNAVAILABLE:'O acesso conectado está disponível no Android.'
 };
 export function createRealController(native,update){
-  let active=false, generation=0, snapshot=cleanState('idle'), selected=null, busy=false, message='', view='home', data={}, account='', resumeSelection=null, entryFilters={}, pendingMutation=null;
+  let active=false, generation=0, snapshot=cleanState('idle'), selected=null, busy=false, message='', view='home', data={}, account='', resumeSelection=null, entryFilters={}, calendarFilters={}, pendingMutation=null;
   const notify=()=>update();
   const clear=state=>{snapshot=cleanState(state);selected=null;data={};account='';view='home';};
   const apply=(raw,preferred)=>{snapshot=sanitizeSnapshot(raw);selected=snapshot.workspaces.some(w=>w.id===preferred)?preferred:null;};
@@ -141,6 +141,19 @@ export function createRealController(native,update){
         if(!finalEffective?.can_read){data.financial=data.financial.filter(x=>x.id!==account);data.balances=data.balances.filter(x=>x.account_id!==account);data.cards=data.cards.filter(x=>x.account_id!==account);account='';delete data.effective;}
         else data.effective=finalEffective;
       }
+    }else if(view==='calendar'){
+      account=account||new Date().toLocaleDateString('sv-SE').slice(0,7);
+      if(!/^(19[0-9]{2}|[2-9][0-9]{3})-(0[1-9]|1[0-2])$/.test(account)||account<'1901-01'||account>'9998-12')throw Error('INVALID_PARAMS');
+      const initial=await rows('financial_accounts',workspace);
+      const events=await rows('calendar_events',workspace,account);
+      data.financial=await rows('financial_accounts',workspace);
+      if(!sameAccountScope(initial,data.financial))data.scopeChanged=true;
+      else{
+        const allowed=new Set(data.financial.map(a=>a.id));
+        data.calendar=events.filter(e=>[e.source_id,e.destination_id].filter(Boolean).length>0&&[e.source_id,e.destination_id].filter(Boolean).every(id=>allowed.has(id)));
+      }
+      const day=calendarFilters.day?.startsWith(account+'-')?calendarFilters.day:account+'-01';
+      data.calendarFilters={...calendarFilters,day};
     }else if(view==='series'){
       const initial=await rows('financial_accounts',workspace);
       data.versions=await rows('category_versions',workspace);
@@ -249,9 +262,21 @@ export function createRealController(native,update){
       const result=await request('auth.logout');
       return {snapshot:{state:'signedOut'},message:result.remoteRevoked===true?'Sessão encerrada.':'Sessão local encerrada. Não foi possível confirmar a revogação remota.'};
     });},
-    select(id){if(!busy&&snapshot.workspaces.some(w=>w.id===id)){selected=id;entryFilters={};view='home';data={};account='';message='';notify();}},
+    select(id){if(!busy&&snapshot.workspaces.some(w=>w.id===id)){selected=id;entryFilters={};calendarFilters={};view='home';data={};account='';message='';notify();}},
     back(){selected=null;view='home';data={};account='';message='';notify();},
     page(target,scope=''){const workspace=selected;if(workspace)return run(()=>load(target,workspace,scope),workspace);},
+    calendarFilter(filters){
+      if(view!=='calendar'||busy)return;
+      calendarFilters={...data.calendarFilters,...filters};
+      if(!['month','week','list'].includes(calendarFilters.mode))calendarFilters.mode='month';
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(calendarFilters.day||'')||!calendarFilters.day.startsWith(account+'-'))calendarFilters.day=account+'-01';
+      data={...data,calendarFilters};notify();
+    },
+    calendarNew(day){
+      const workspace=selected;
+      if(!workspace||view!=='calendar'||busy||!/^\d{4}-\d{2}-\d{2}$/.test(day)||!day.startsWith(account+'-'))return;
+      return run(async()=>{const r=await load('entries',workspace);if(r.data)r.data.newDate=day;return r;},workspace);
+    },
     entryFilter(filters){
       try{
         const lo=filters.min?BigInt(centsFromDecimal(filters.min)):0n,hi=filters.max?BigInt(centsFromDecimal(filters.max)):9007199254740991n;
@@ -340,7 +365,7 @@ export function realPage({snapshot,selected,busy,message,view='home',data={},acc
 
 const roots=[['home','Início','home'],['entries','Movimentos','arrows'],['finance','Contas','wallet'],['summary','Relatórios','chart'],['more','Mais','menu']];
 function connectedShell(w,view,data,account,snapshot,theme,message){
-  const root=view==='statement'?'finance':view==='series'?'entries':roots.some(([k])=>k===view)?view:'more';
+  const root=view==='statement'?'finance':['series','calendar'].includes(view)?'entries':roots.some(([k])=>k===view)?view:'more';
   const nav=roots.map(([k,l,i])=>'<button type="button" class="nav-link" data-action="real-page" data-value="'+k+'"'+(root===k?' aria-current="page"':'')+'>'+icon(i)+esc(l)+'</button>').join('');
   const title=roots.find(([k])=>k===root)[1];
   return '<div class="app-shell connected-shell"><aside class="sidebar">'+brand()+'<span class="side-caption">Ambiente financeiro</span><nav class="side-nav" aria-label="Navegação principal">'+nav+'</nav><div class="sidebar-foot">'+action('real-logout','Sair da conta','btn ghost','logout')+'</div></aside><div class="shell-body"><header class="topbar"><button class="workspace-link" data-action="real-back" aria-label="Trocar ambiente"><img class="brand-mobile" src="./assets/mark.svg" alt=""><span class="workspace-title"><small>'+esc(types[w.kind])+' · '+esc(roles[w.role])+'</small><strong>'+esc(w.name)+'</strong></span>'+icon('down')+'</button><div class="topbar-actions">'+action('real-refresh','Atualizar','btn ghost','')+'</div></header><main id="main-content" class="content" tabindex="-1"><div class="page-title"><div><h1>'+esc(view==='home'?w.name:title)+'</h1>'+(view==='home'?'<p>Visão financeira integrada · dados do servidor</p>':'')+'</div></div>'+(message?'<div class="notice info" role="status">'+icon('info')+esc(message)+'</div>':'')+connectedView(view,data,w,account,snapshot,theme)+'</main></div><nav class="bottom-nav" aria-label="Navegação principal">'+nav+'</nav></div>';
@@ -367,7 +392,7 @@ function dashboard(d,w){
 }
 function moreView(w){
   const link=(k,l,i)=>action('real-page',l,'btn menu-action',i,k);
-  return '<div class="menu-grid">'+card('Organização',link('series','Recorrências','calendar')+link('categories','Categorias','tags')+link('access','Permissões','shield')+(['owner','admin'].includes(w.role)?link('members','Membros e convites','users')+link('groups','Grupos','folder'):''))+card('Controle e preferências',link('audit','Auditoria','notebook')+link('settings','Perfil e configurações','settings')+action('real-logout','Sair da conta','btn menu-action','logout'))+card('Próximos módulos','<p class="muted">Faturas, orçamento e parcelamentos — em desenvolvimento.</p>')+'</div>';
+  return '<div class="menu-grid">'+card('Organização',link('series','Recorrências','calendar')+link('calendar','Calendário financeiro','calendar')+link('categories','Categorias','tags')+link('access','Permissões','shield')+(['owner','admin'].includes(w.role)?link('members','Membros e convites','users')+link('groups','Grupos','folder'):''))+card('Controle e preferências',link('audit','Auditoria','notebook')+link('settings','Perfil e configurações','settings')+action('real-logout','Sair da conta','btn menu-action','logout'))+card('Próximos módulos','<p class="muted">Faturas, orçamento e parcelamentos — em desenvolvimento.</p>')+'</div>';
 }
 // P05: o servidor resolve os direitos; o menu apenas reduz ações indisponíveis.
 const listCards=(rows,render,label='Nenhum registro')=>rows?.length?'<div class="fields">'+rows.map(render).join('')+'</div>':empty(label,'Nenhum registro autorizado foi encontrado.');
@@ -415,7 +440,7 @@ function entryForm(kind,d,e=null){
     (kind==='income'?hidden('source',''):choose('Conta de origem','source',options,e?.source_id))+
     (kind==='expense'?hidden('destination',''):choose('Conta de destino','destination',options,e?.destination_id))+
     (kind==='transfer'?hidden('category',''):choose('Categoria','category',catOptions,cat))+
-    dateField('Competência','competence',e?.competence||'')+dateField('Vencimento','due',e?.due_date||'')+optField('Observação','note',e?.note||'');
+    dateField('Competência','competence',e?.competence||d.newDate||'')+dateField('Vencimento','due',e?.due_date||d.newDate||'')+optField('Observação','note',e?.note||'');
   return financeForm('finance.entry.save',fields,e?'Salvar edição':'Registrar previsão');
 }
 const statusLabel=e=>e.status==='canceled'?'Cancelado':e.status==='paid'?'Liquidado':e.status==='partial'?'Parcial'+(e.due_date<new Date().toLocaleDateString('sv-SE')?' · Vencido':''):e.due_date<new Date().toLocaleDateString('sv-SE')?'Vencido':'Previsto';
@@ -520,10 +545,54 @@ function recurringView(d,account){
   return card('Recorrências e parcelamentos','<p class="muted">Gera lançamentos previstos, sem pagamento automático. Cadências mensais mantêm a âncora original.</p>'+list)+
     ((d.writable||[]).length?card('Nova recorrência',forms(false))+card('Novo parcelamento',forms(true)):'');
 }
+
+// P12: read-only calendar. All cents remain strings; no projection is an effective cash movement.
+const calendarStatus={planned:'Previsto',partial:'Parcial',overdue:'Vencido',paid:'Liquidado',canceled:'Cancelado',settle:'Liquidação',reverse:'Estorno',virtual:'Projeção virtual'};
+export function filterCalendar(events,f={}){
+  return events.filter(e=>(!f.account||e.source_id===f.account||e.destination_id===f.account)
+    &&(!f.kind||e.kind===f.kind)&&(!f.status||e.status===f.status)&&(!f.origin||e.origin===f.origin));
+}
+export function calendarDays(month){
+  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))return [];
+  const [year,m]=month.split('-').map(Number),count=new Date(Date.UTC(year,m,0)).getUTCDate();
+  return Array.from({length:count},(_,i)=>month+'-'+String(i+1).padStart(2,'0'));
+}
+function calendarView(d,month){
+  if(d.scopeChanged)return scopeChangedNotice();
+  const f=d.calendarFilters||{},mode=f.mode||'month',dates=calendarDays(month);
+  const day=dates.includes(f.day)?f.day:dates[0];
+  const visible=filterCalendar(d.calendar||[],f);
+  const weekday=date=>new Date(date+'T00:00:00Z').getUTCDay();
+  const dayIndex=dates.indexOf(day),weekStart=dayIndex-weekday(day),weekEnd=weekStart+6;
+  const week=dates.filter((_,i)=>i>=weekStart&&i<=weekEnd);
+  const selectedDates=mode==='list'?dates:mode==='week'?week:[day];
+  const monthForm='<form class="fields" data-calendar-month="true"><label class="field">Mês<input required type="month" min="1901-01" max="9998-12" name="month" value="'+esc(month)+'"></label>'+submit('Consultar mês')+'</form>';
+  const filter='<form class="fields" data-calendar-filter="true">'+optionalSelect('Conta','account',(d.financial||[]).map(a=>[a.id,a.name]),f.account)+
+    optionalSelect('Tipo','kind',Object.entries(entryTypes),f.kind)+optionalSelect('Situação','status',Object.entries(calendarStatus),f.status)+
+    optionalSelect('Evento','origin',[['due','Vencimento'],['actual','Caixa efetivo'],['virtual','Projeção virtual']],f.origin)+submit('Aplicar filtros')+'</form>';
+  const controls='<div class="fields">'+[['month','Mês'],['week','Semana'],['list','Lista']].map(([v,l])=>action('real-calendar-mode',l,mode===v?'btn primary':'btn','',v)).join('')+'</div>';
+  const cells=mode==='list'?'':'<div class="calendar-grid" role="group" aria-label="Dias do mês">'+['D','S','T','Q','Q','S','S'].map(x=>'<small aria-hidden="true">'+x+'</small>').join('')+
+    Array.from({length:weekday(dates[0])},()=>'<span aria-hidden="true"></span>').join('')+dates.map(date=>{const n=visible.filter(e=>e.event_date===date).length;
+      return '<button type="button" class="btn calendar-day'+(day===date?' primary':'')+'" data-action="real-calendar-day" data-value="'+date+'" aria-label="'+date+', '+n+' evento(s)">'+Number(date.slice(-2))+(n?'<small>'+n+'</small>':'')+'</button>';}).join('')+'</div>';
+  const rows=visible.filter(e=>selectedDates.includes(e.event_date));
+  const grouped=selectedDates.filter(date=>rows.some(e=>e.event_date===date)).map(date=>'<h3>'+esc(date)+'</h3>'+Object.keys(entryTypes).map(kind=>{
+    const list=rows.filter(e=>e.event_date===date&&e.kind===kind);
+    return list.length?'<h4>'+esc(entryTypes[kind])+'</h4>'+list.map(e=>item(e.description,'<p>'+esc(calendarStatus[e.status]||e.status)+' · '+esc(e.origin==='actual'?'Caixa efetivo':e.origin==='virtual'?'Projeção sem lançamento':'Principal em aberto')+'</p><p>'+esc(centsLabel(e.origin==='actual'?e.cash_cents:e.amount_cents))+' · competência '+esc(e.competence)+'</p>'+
+      (e.entry_id?action('real-entry-detail','Ver lançamento','btn','notebook',e.entry_id):e.series_id?action('real-series-detail','Ver série','btn','calendar',e.series_id):''))).join(''):'';
+  }).join('')).join('');
+  const overdue=visible.filter(e=>e.origin==='due'&&e.status==='overdue').length;
+  return card('Calendário financeiro',monthForm+controls+'<details><summary>Filtros</summary>'+filter+'</details>'+
+    '<p class="muted">Vencimentos mostram apenas principal em aberto. Liquidação e estorno mostram caixa efetivo. Projeções virtuais ainda não são lançamentos e não alteram o saldo.</p>'+
+    '<p>'+overdue+' vencimento(s) em atraso no mês filtrado.</p>'+cells+
+    (day?action('real-calendar-new','Novo lançamento em '+day,'btn','',day):'')+
+    (grouped||empty('Sem eventos','Nenhum evento autorizado para o período e filtros selecionados.')));
+}
+
 function connectedView(view,d,w,account,snapshot,theme){
   if(view==='home')return dashboard(d,w);
   if(view==='more')return moreView(w);
   if(view==='series')return recurringView(d,account);
+  if(view==='calendar')return calendarView(d,account);
   if(view==='statement'){
     const a=(d.financial||[]).find(x=>x.id===account);
     return card('Extrato por conta',listCards(d.financial,x=>item(x.name,action('real-statement',x.id===account?'Atualizar extrato':'Ver extrato','btn','wallet',x.id)),'Nenhuma conta autorizada'))+
@@ -568,7 +637,7 @@ function connectedView(view,d,w,account,snapshot,theme){
       optionalSelect('Conta','account',accounts.map(a=>[a.id,a.name]),f.account)+optionalSelect('Categoria','category',versions.map(v=>[v.id,v.name+' · '+v.valid_from]),f.category)+
       optionalSelect('Situação','status',[['overdue','Vencido'],['planned','Previsto'],['partial','Parcial'],['paid','Liquidado'],['canceled','Cancelado']],f.status)+optField('Valor mínimo (R$)','min',f.min||'',25)+optField('Valor máximo (R$)','max',f.max||'',25)+optionalSelect('Ordenação','sort',[['competence','Competência (recente)'],['due','Vencimento'],['amount','Maior valor']],f.sort)+optField('Buscar descrição','query',f.query||'')+submit('Aplicar filtros')+action('real-entry-clear','Limpar filtros','btn')+'</form>';
     const totals=Object.keys(entryTypes).map(k=>{const n=filtered.filter(e=>e.kind===k).reduce((a,e)=>a+BigInt(e.amount_cents),0n);return esc(entryTypes[k])+': '+esc(n<=9007199254740991n?centsLabel(Number(n)):'Total acima do limite');}).join(' · ');
-    return card('Lançamentos',action('real-page','Recorrências','btn','calendar','series')+'<p class="muted">Previsões não alteram saldo. Somente liquidações e estornos registrados alteram o caixa; não executam operações bancárias.</p><p>'+totals+'</p><details'+(Object.values(f).some(Boolean)?' open':'')+'><summary>Filtros</summary>'+filter+'</details>'+
+    return card('Lançamentos',action('real-page','Recorrências','btn','calendar','series')+action('real-page','Calendário','btn','calendar','calendar')+'<p class="muted">Previsões não alteram saldo. Somente liquidações e estornos registrados alteram o caixa; não executam operações bancárias.</p><p>'+totals+'</p><details'+(Object.values(f).some(Boolean)?' open':'')+'><summary>Filtros</summary>'+filter+'</details>'+
       (filtered.length?filtered.map(e=>visualRow(e,e.competence+' · '+(e.source_id?name(e.source_id):name(e.destination_id)))).join(''):empty('Nenhum lançamento','Nenhum registro autorizado foi encontrado.')))+
       ((d.writable||[]).length?card('Novo lançamento',Object.keys(entryTypes).filter(k=>k!=='transfer'||d.writable.length>1).map(k=>'<details><summary>'+entryTypes[k]+'</summary>'+entryForm(k,d)+'</details>').join('')):'');
   }

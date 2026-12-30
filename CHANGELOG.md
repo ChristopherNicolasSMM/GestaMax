@@ -144,3 +144,8 @@ Base: `02b013f8f00d0dccac3154b5111c2f2327349295`. Somente GestaMax-dev. P05 clie
 
 ## P11 — candidata (30/12/2026)
 - Parcelamentos exatos, detalhe das ocorrências, alterações futuras auditadas, pausa/retomada/encerramento preservando previsões materializadas. SQL 325/325, JS 57/57, estáticos 7/7; teste Android escrito, não executado; sem deploy P11 ou APK.
+
+
+### P12 — candidata
+- Calendário financeiro T17, projeções virtuais versionadas, caixa real separado e filtros/atalhos de navegação.
+- 12 assertivas SQL remotas com rollback; 9 verificações JS isoladas; demais gates pendentes por executor offline.

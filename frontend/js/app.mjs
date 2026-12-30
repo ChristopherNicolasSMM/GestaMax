@@ -88,6 +88,9 @@ app.addEventListener('click',event=>{
     case 'real-account':real.page('access',value);break;
     case 'real-mutation-retry':real.retryMutation();break;
     case 'real-mutation-discard':real.discardMutation();real.refresh();break;
+    case 'real-calendar-day':real.calendarFilter({day:value});break;
+    case 'real-calendar-mode':real.calendarFilter({mode:value});break;
+    case 'real-calendar-new':real.calendarNew(value);break;
     case 'real-series-detail':real.page('series',value);break;
     case 'real-entry-detail':real.page('entries',value);break;
     case 'real-entry-back':real.page('entries');break;
@@ -105,6 +108,8 @@ app.addEventListener('submit',event=>{
   const form=event.target;
   if(!form.checkValidity())return;
   const values=Object.fromEntries(new FormData(form));
+  if(form.dataset.calendarMonth){real.page('calendar',values.month);return;}
+  if(form.dataset.calendarFilter){real.calendarFilter(values);return;}
   if(form.dataset.monthFilter){real.page('summary',values.month);return;}
   if(form.dataset.entryFilter){real.entryFilter(values);return;}
   if(form.dataset.realFinance){

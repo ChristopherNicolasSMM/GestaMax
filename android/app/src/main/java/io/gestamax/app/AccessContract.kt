@@ -38,7 +38,7 @@ internal object AccessContract {
         "direct" to Table("account_user_grants","member_id,can_read,can_write,can_comment,revoked_at","member_id",true),
         "inherited" to Table("account_group_grants","group_id,approved_membership_revision,can_read,can_write,can_comment,revoked_at","group_id",true)
     )
-    private val financeRpcs = setOf("create_financial_account","update_financial_account","update_card_configuration","create_category","version_category","save_entry","list_entries","apply_entry_event","account_balances","entry_amounts","list_entry_events","add_entry_comment","list_entry_comments","list_financial_audit","account_statement","month_summary","create_recurring","generate_recurring","list_recurring","create_installment","change_series","list_series_v2","series_occurrences").map{"/rest/v1/rpc/$it"}.toSet()
+    private val financeRpcs = setOf("create_financial_account","update_financial_account","update_card_configuration","create_category","version_category","save_entry","list_entries","apply_entry_event","account_balances","entry_amounts","list_entry_events","add_entry_comment","list_entry_comments","list_financial_audit","account_statement","month_summary","create_recurring","generate_recurring","list_recurring","create_installment","change_series","list_series_v2","series_occurrences","calendar_events").map{"/rest/v1/rpc/$it"}.toSet()
     fun allowedPath(path:String,method:String):Boolean {
         if(method=="POST" && path in financeRpcs)return true
 
@@ -223,6 +223,14 @@ internal object AccessContract {
             return obj("id" to AuthInput.uuid(rpc("manage_access",body) as? String?:""))
         }
         val kind=v("kind");val cursor=v("cursor");val account=v("account")
+        if(kind=="calendar_events"){
+            val month=date(account+"-01")
+            if(month<"1901-01-01"||month>"9998-12-01")invalid()
+            val offset=if(cursor.isEmpty())0 else cursor.toIntOrNull()?.takeIf{it in 0..999950 && it%50==0}?:invalid()
+            val cols="event_id,entry_id,series_id,source_id,destination_id,kind,description,event_date,competence,due_date,status,origin,amount_cents,cash_cents".split(",")
+            val rows=projected(list(rpc("calendar_events",obj("p_workspace" to workspace,"p_month" to month,"p_offset" to offset))),cols)
+            return obj("rows" to rows,"next" to if(rows.length()==50 && offset<999950)(offset+50).toString() else "")
+        }
         if(kind in setOf("series_v2","series_occurrences")){
             if((kind=="series_occurrences")!=account.isNotEmpty())invalid()
             val offset=if(cursor.isEmpty())0 else cursor.toIntOrNull()?.takeIf{it in 0..999950 && it%50==0}?:invalid()

@@ -165,4 +165,14 @@ class AccessContractTest {
         edit.put("cents","100")
         reject{AccessContract.execute("finance.series.change",edit,subject){_,_,_->error("unexpected transport")}}
     }
+    @Test fun calendarOnlyUsesFixedMonthlyRpc(){
+        AccessContract.execute("access.list",read("calendar_events","2026-12"),subject){path,method,body->
+            assertEquals("/rest/v1/rpc/calendar_events",path)
+            assertTrue(AccessContract.allowedPath(path,method))
+            assertEquals("2026-12-01",body!!.getString("p_month"))
+            assertEquals(0,body.getInt("p_offset"));JSONArray()
+        }
+        reject{AccessContract.execute("access.list",read("calendar_events","2026-13"),subject){_,_,_->error("unexpected transport")}}
+        assertFalse(AccessContract.allowedPath("/rest/v1/rpc/calendar_events","GET"))
+    }
 }

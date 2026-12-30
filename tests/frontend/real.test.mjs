@@ -354,3 +354,38 @@ test('P11 future change retry preserves identifier, revision and cents',async()=
  await c.finance('finance.series.change',{series:memberId,id:accountId,revision:'2',action:'edit_future',from:'2026-12-31',name:'Novo',cents:'15,01',dueOffset:'2'});
  assert.equal(c.get().pendingMutation,true);await c.retryMutation();assert.deepEqual(sent[0],sent[1]);assert.equal(sent[0].cents,'1501');
 });
+
+test('P12 month length and combined calendar filters',async()=>{
+ const {calendarDays,filterCalendar}=await import('../../frontend/js/real.mjs');
+ assert.equal(calendarDays('2024-02').length,29);
+ assert.equal(calendarDays('2026-02').length,28);
+ assert.deepEqual(calendarDays('2026-13'),[]);
+ const a={source_id:accountId,kind:'expense',origin:'due',status:'partial'};
+ const b={...a,origin:'virtual',status:'virtual'};
+ assert.deepEqual(filterCalendar([a,b],{account:accountId,kind:'expense',origin:'virtual',status:'virtual'}),[b]);
+ assert.deepEqual(filterCalendar([a,b],{account:memberId}),[]);
+});
+test('P12 calendar separates cash and virtual and escapes text',()=>{
+ const base={event_date:'2026-12-01',source_id:accountId,destination_id:null,kind:'expense',description:'<script>bad</script>',competence:'2026-12-01'};
+ const html=realPage({snapshot:sanitizeSnapshot(snapshot),selected:id,view:'calendar',account:'2026-12',data:{calendarFilters:{mode:'month',day:'2026-12-01'},calendar:[
+  {...base,entry_id:memberId,origin:'due',status:'partial',amount_cents:'234',cash_cents:'0'},
+  {...base,entry_id:memberId,origin:'actual',status:'settle',amount_cents:'100',cash_cents:'100'},
+  {...base,entry_id:null,series_id:memberId,origin:'virtual',status:'virtual',amount_cents:'333',cash_cents:'0'}
+ ]}});
+ assert.match(html,/Principal em aberto/);assert.match(html,/Caixa efetivo/);assert.match(html,/Projeção sem lançamento/);
+ assert.ok(html.includes('R$ 2,34')&&html.includes('R$ 1,00')&&html.includes('R$ 3,33'));
+ assert.match(html,/Ver série/);assert.match(html,/Ver lançamento/);assert.doesNotMatch(html,/<script>bad/);
+ const closed=realPage({snapshot:sanitizeSnapshot(snapshot),selected:id,view:'calendar',account:'2026-12',data:{scopeChanged:true,calendar:[{...base,description:'DO NOT RENDER'}]}});
+ assert.doesNotMatch(closed,/DO NOT RENDER/);
+});
+test('P12 controller discards events on account revocation during paged load',async()=>{
+ let reads=0;
+ const c=createRealController({request:async(m,p)=>{
+  if(m==='auth.snapshot')return snapshot;
+  if(p.kind==='financial_accounts')return {rows:++reads===1?[{id:accountId}]:[],next:''};
+  if(p.kind==='calendar_events')return {rows:[{source_id:accountId,description:'No stale value'}],next:''};
+  return {rows:[],next:''};
+ }},()=>{});
+ c.enter(true);await settle();c.select(id);await c.page('calendar','2026-12');
+ assert.equal(c.get().data.scopeChanged,true);assert.equal(c.get().data.calendar,undefined);
+});
