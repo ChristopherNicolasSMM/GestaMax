@@ -66,3 +66,14 @@
 .real-layout .brand {display:flex}
 .real-layout .card-head {flex-wrap:wrap;gap:12px}
 .real-layout .fields .btn {white-space:normal;overflow-wrap:anywhere}
+/* P05: navegação conectada e listas de ACL acomodam identificadores técnicos longos. */
+.real-nav {display:flex;flex-wrap:wrap;gap:8px}
+.real-nav .btn {flex:1 1 auto;white-space:normal}
+.real-nav .btn[aria-pressed="true"] {background:var(--brand-tint);color:var(--brand);border-color:var(--brand)}
+.real-item {min-width:0;overflow-wrap:anywhere}
+.real-item .fields {min-width:0}
+.real-item select {max-width:100%;min-width:0}
+.real-layout .auth-panel {max-width:760px;min-width:0}
+.real-confirm {max-width:min(440px,calc(100vw - 32px));margin:auto;color:var(--ink);background:var(--surface);border:1px solid var(--line);padding:24px}
+.real-confirm[open] {display:grid;gap:16px}
+.real-confirm::backdrop {background:rgba(0,0,0,.55)}

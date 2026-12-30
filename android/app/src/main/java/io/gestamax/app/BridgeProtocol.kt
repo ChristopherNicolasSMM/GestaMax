@@ -89,7 +89,11 @@ class BridgeProtocol(
                     else if (!authConfigured || real==null) failure(validId,"DEV_NOT_CONFIGURED")
                     else success(validId,real.invoke(method,params))
                 }
-                else -> failure(validId, "METHOD_NOT_ALLOWED")
+                else -> if (method in AccessContract.fields) {
+                    if (!AccessContract.validEnvelope(method,params)) failure(validId,"INVALID_PARAMS")
+                    else if (!authConfigured || real==null) failure(validId,"DEV_NOT_CONFIGURED")
+                    else success(validId,real.invoke(method,params))
+                } else failure(validId, "METHOD_NOT_ALLOWED")
             }.toString()
         } catch (e: AuthFailure) {
             failure(id,e.code).toString()

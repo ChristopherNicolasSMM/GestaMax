@@ -14,3 +14,7 @@
 7. Opcionalmente ativar uma fonte financeira própria, revisar capturas a categorizar e criar regras DE-PARA; SMS depende de viabilidade. A GestaMax registra, não ordena pagamentos bancários.
 
 [Catálogo de telas](SCREENS.md) · [FAQ](FAQ.md) · [Instalação](INSTALLATION.md)
+
+
+## P05 — cliente (30/12/2026)
+Cliente em desenvolvimento integrado às RPCs dev: membros/convites, grupos, ACL efetiva, auditoria, perfil, tema e shell sem métricas fictícias. Ver [contrato, validação e limitações](P05_ADMIN_CANDIDATE.md). Gate ainda aberto; P04 permanece com as pendências registradas. Sem APK/AAB e sem P06.

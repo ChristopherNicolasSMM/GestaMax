@@ -213,3 +213,7 @@ flowchart LR
 
 ## 12. Próxima aprovação
 Validar menus e 42 conceitos, incluindo decidir navegação em tela larga, cartões/faturas e tratamento de parcelamentos, direitos administrativos de contas privadas, pagamento parcial/juros/descontos, definição de DRE por competência, modo padrão de automação (proposta: revisão até regra explícita), SMS condicionado à viabilidade, exportação e marcação a mercado. O protótipo P01 já apresenta o design system provisório; confirmar D02 antes de congelar a identidade. As 42 entradas não equivalem a 42 páginas independentes; formulários, painéis de filtro, abas ou diálogos poderão compartilhar estrutura. Testes JS/HTTP executados na P01; teste visual/interativo pendente, sem build Android.
+
+
+## P05 — cliente (30/12/2026)
+Cliente em desenvolvimento integrado às RPCs dev: membros/convites, grupos, ACL efetiva, auditoria, perfil, tema e shell sem métricas fictícias. Ver [contrato, validação e limitações](P05_ADMIN_CANDIDATE.md). Gate ainda aberto; P04 permanece com as pendências registradas. Sem APK/AAB e sem P06.

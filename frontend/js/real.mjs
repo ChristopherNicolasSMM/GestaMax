@@ -25,15 +25,15 @@ const errors={
   NETWORK_ERROR:'Sem conexão. Seus dados não foram carregados. Tente novamente.',
   SERVICE_UNAVAILABLE:'Serviço indisponível. Tente novamente.',ACCESS_DENIED:'Você não tem permissão para esta operação.',
   RATE_LIMIT:'Aguarde antes de tentar novamente.',CONFLICT:'O registro já existe ou não pode ser alterado.',
-  REJECTED:'A operação foi recusada. Revise os dados.',BRIDGE_TIMEOUT:'A operação demorou. Atualize antes de tentar novamente.',
+  REJECTED:'A operação foi recusada. Revise os dados.',LIST_LIMIT:'A lista excede o limite desta versão. Nenhum resultado parcial foi exibido.',BRIDGE_TIMEOUT:'A operação demorou. Atualize antes de tentar novamente.',
   SECURE_STORAGE_ERROR:'Não foi possível acessar o armazenamento seguro. Tente novamente.',
   SESSION_EXISTS:'Já existe uma sessão. Atualize para continuar.',INVALID_EMAIL:'Informe um e-mail válido.',
   INVALID_PARAMS:'Verifique os dados informados.',BRIDGE_UNAVAILABLE:'O acesso conectado está disponível no Android.'
 };
 export function createRealController(native,update){
-  let active=false, generation=0, snapshot=cleanState('idle'), selected=null, busy=false, message='';
+  let active=false, generation=0, snapshot=cleanState('idle'), selected=null, busy=false, message='', view='home', data={}, account='', resumeSelection=null;
   const notify=()=>update();
-  const clear=state=>{snapshot=cleanState(state);selected=null;};
+  const clear=state=>{snapshot=cleanState(state);selected=null;data={};account='';view='home';};
   const apply=(raw,preferred)=>{snapshot=sanitizeSnapshot(raw);selected=snapshot.workspaces.some(w=>w.id===preferred)?preferred:null;};
   function begin(){const epoch=++generation;busy=true;clear('loading');message='';notify();return epoch;}
   function fail(err){clear('error');message=errors[err?.message]||'Não foi possível concluir a operação.';}
@@ -45,31 +45,79 @@ export function createRealController(native,update){
       if(!active||epoch!==generation)return;
       apply(result.snapshot, result.preferred??preferred);
       message=result.message||'';
+      if(selected&&result.view){view=result.view;data=result.data||{};account=result.account||'';}
     }catch(err){if(active&&epoch===generation)fail(err);}
     finally{if(active&&epoch===generation){busy=false;notify();}}
   }
   const request=(method,params={})=>native.request(method,params);
+  async function rows(kind,workspace,account=''){
+    let cursor='', out=[];
+    // Limite operacional explícito: nunca apresentar uma página parcial como lista completa.
+    for(let page=0;page<20;page++){
+      const r=await request('access.list',{workspace,account,kind,cursor});
+      if(!r||!Array.isArray(r.rows)||r.rows.length>50||typeof r.next!=='string'||(r.next&&r.next===cursor))throw Error('INVALID_RESPONSE');
+      out=out.concat(r.rows);
+      if(!r.next)return out;
+      cursor=r.next;
+    }
+    throw Error('LIST_LIMIT');
+  }
+  async function load(view,workspace,account=''){
+    const snap=sanitizeSnapshot(await request('auth.snapshot'));
+    const w=snap.workspaces.find(x=>x.id===workspace);
+    if(!w)return {snapshot:snap};
+    const admin=['owner','admin'].includes(w.role), data={};
+    if(view==='members'&&admin){data.members=await rows('members',workspace);data.invites=await rows('invites',workspace);}
+    else if(view==='groups'&&admin){data.groups=await rows('groups',workspace);data.members=await rows('members',workspace);data.associations=await rows('associations',workspace);}
+    else if(view==='access'){
+      data.accounts=await rows('accounts',workspace);
+      if(account&&data.accounts.some(x=>x.id===account)){
+        data.effective=(await rows('effective',workspace,account))[0];
+        if(data.effective?.can_read===true){
+          data.direct=await rows('direct',workspace,account);data.inherited=await rows('inherited',workspace,account);
+          if(data.effective.is_holder===true){data.targets_user=await rows('targets_user',workspace,account);data.targets_group=await rows('targets_group',workspace,account);}
+        }else account='';
+      }else account='';
+    }else if(view==='audit'){data.audit=await rows('audit',workspace);}
+    else if(!['home','settings'].includes(view))view='home';
+    // Confere cargo/ambiente novamente após as leituras; não renderiza se houve revogação durante carregamento.
+    const final=sanitizeSnapshot(await request('auth.snapshot'));
+    const current=final.workspaces.find(x=>x.id===workspace);
+    if(!current||current.role!==w.role)return {snapshot:final};
+    return {snapshot:final,preferred:workspace,view,data,account};
+  }
+  function change(action,fields){
+    const workspace=selected,target=view,scope=account;
+    return run(async()=>{
+      await request('access.change',{workspace,action,subject:'',account:'',member:'',name:'',role:'',active:'',write:'',comment:'',revision:'',...fields});
+      return {...await load(target,workspace,scope),message:'Alteração registrada no servidor.'};
+    },workspace);
+  }
   return {
-    get:()=>({active,snapshot,selected,busy,message}),
+    get:()=>({active,snapshot,selected,busy,message,view,data,account}),
     enter(configured){
       if(active)return;
-      active=true;message='';selected=null;busy=false;clear(configured?'idle':'unavailable');notify();
+      active=true;message='';selected=null;resumeSelection=null;busy=false;clear(configured?'idle':'unavailable');notify();
       if(configured)this.refresh();
     },
-    leave(){active=false;generation++;busy=false;message='';clear('idle');},
-    invalidate(){if(active){generation++;busy=false;clear('loading');message='';notify();}},
-    refresh(){return run(async()=>({snapshot:await request('auth.snapshot')}),selected);},
+    leave(){active=false;generation++;busy=false;message='';resumeSelection=null;clear('idle');},
+    invalidate(){if(active){resumeSelection=selected;generation++;busy=false;clear('loading');message='';notify();}},
+    refresh(){const workspace=selected||resumeSelection;resumeSelection=null;const target=view,scope=account;return run(async()=>workspace?load(target,workspace,scope):({snapshot:await request('auth.snapshot')}),workspace);},
     open(){return run(async()=>{await request('auth.open');return {snapshot:{state:'signedOut'}};});},
     logout(){return run(async()=>{
       const result=await request('auth.logout');
       return {snapshot:{state:'signedOut'},message:result.remoteRevoked===true?'Sessão encerrada.':'Sessão local encerrada. Não foi possível confirmar a revogação remota.'};
     });},
-    select(id){if(!busy&&snapshot.workspaces.some(w=>w.id===id)){selected=id;message='';notify();}},
-    back(){selected=null;message='';notify();},
+    select(id){if(!busy&&snapshot.workspaces.some(w=>w.id===id)){selected=id;view='home';data={};account='';message='';notify();}},
+    back(){selected=null;view='home';data={};account='';message='';notify();},
+    page(target,scope=''){const workspace=selected;if(workspace)return run(()=>load(target,workspace,scope),workspace);},
+    change,
+    cancel(invite){const workspace=selected;return run(async()=>{await request('invite.cancel',{workspace,invite});return {...await load('members',workspace),message:'Convite cancelado.'};},workspace);},
+    updateProfile(name){const workspace=selected;return run(async()=>{await request('profile.update',{name});const result=workspace?await load('settings',workspace):{snapshot:await request('auth.snapshot')};if(result.snapshot.displayName!==name.trim())throw Error('REJECTED');return {...result,message:'Perfil atualizado.'};},workspace);},
     profile(name){return run(async()=>{await request('profile.create',{name});return {snapshot:await request('auth.snapshot'),message:'Perfil criado.'};});},
     create(name,kind){return run(async()=>{const r=await request('workspace.create',{name,kind});return {snapshot:await request('auth.snapshot'),preferred:r.id,message:'Ambiente criado.'};});},
     accept(invite){return run(async()=>{const r=await request('invite.accept',{invite});return {snapshot:await request('auth.snapshot'),preferred:r.id,message:'Convite aceito.'};});},
-    invite(email){const workspace=selected;return run(async()=>{await request('invite.create',{workspace,email});return {snapshot:await request('auth.snapshot'),preferred:workspace,message:'Convite disponibilizado na caixa de entrada do destinatário.'};},workspace);}
+    invite(email){const workspace=selected;return run(async()=>{await request('invite.create',{workspace,email});return {...await load('members',workspace),preferred:workspace,message:'Convite disponibilizado na caixa de entrada do destinatário.'};},workspace);}
   };
 }
 const card=(title,body)=>'<section class="card"><h2>'+esc(title)+'</h2>'+body+'</section>';
@@ -77,7 +125,7 @@ function field(label,name,type='text',max=100){return '<label class="field"><spa
 const submit=label=>'<button class="btn primary" type="submit">'+esc(label)+'</button>';
 function form(id,fields,label){return '<form class="fields" id="'+id+'">'+fields+submit(label)+'</form>';}
 function expiry(x){const date=new Date(x);return Number.isNaN(date.getTime())?'Validade no servidor':date.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});}
-export function realPage({snapshot,selected,busy,message}){
+export function realPage({snapshot,selected,busy,message,view='home',data={},account='',theme='system'}){
   const header='<header class="card-head">'+brand()+'<span class="badge demo">Desenvolvimento conectado</span></header>';
   let body='';
   if(snapshot.state==='loading'||busy)body=card('Conectando','<p role="status">Aguarde a resposta do ambiente de desenvolvimento.</p>');
@@ -88,19 +136,79 @@ export function realPage({snapshot,selected,busy,message}){
   else if(snapshot.state==='ready'){
     const w=snapshot.workspaces.find(x=>x.id===selected);
     if(w){
+      const admin=['owner','admin'].includes(w.role);
       body=card(w.name,'<p class="muted">'+esc(types[w.kind])+' · '+esc(roles[w.role])+'</p>'+action('real-back','Trocar ambiente','btn')+action('real-refresh','Atualizar','btn ghost'))+
-        card('Visão financeira',empty('Módulos financeiros em desenvolvimento','Não há valores fictícios nem saldos presumidos neste ambiente. Contas e movimentos serão integrados nas próximas etapas.'))+
-        (['owner','admin'].includes(w.role)?card('Convidar membro',form('real-invite',field('E-mail do convidado','email','email',254),'Criar convite')):'');
+        '<nav class="real-nav" aria-label="Menu do ambiente">'+[['home','Início','home'],...(admin?[['members','Membros e convites','users'],['groups','Grupos','folder']]:[]),['access','Permissões','shield'],['audit','Auditoria','notebook'],['settings','Perfil e configurações','settings']].map(([key,label,ico])=>'<button type="button" class="btn" data-action="real-page" data-value="'+key+'" aria-pressed="'+(view===key)+'">'+icon(ico)+esc(label)+'</button>').join('')+'</nav>'+
+        connectedView(view,data,w,account,snapshot,theme);
     }else{
       body=card('Seus ambientes','<p>Olá, '+esc(snapshot.displayName)+'. Selecione um ambiente autorizado.</p>'+
         (snapshot.workspaces.length?'<div class="fields">'+snapshot.workspaces.map(w=>action('real-select',w.name+' · '+roles[w.role],'btn','folder',w.id)).join('')+'</div>':empty('Nenhum ambiente','Crie um ambiente ou aceite um convite.')))+
         card('Criar ambiente',form('real-workspace',field('Nome','name')+'<label class="field"><span class="label">Tipo</span><select name="kind">'+Object.entries(types).map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join('')+'</select></label>','Criar ambiente'))+
         card('Meus convites',snapshot.invites.length?'<div class="fields">'+snapshot.invites.map(i=>'<div class="card"><strong>'+esc(i.name)+'</strong><small>Expira em '+esc(expiry(i.expires))+'</small>'+action('real-accept','Aceitar convite','btn primary','check',i.id)+'</div>').join('')+'</div>':empty('Sem convites','Novos convites aparecerão aqui.'))+
-        action('real-refresh','Atualizar','btn');
+        action('real-refresh','Atualizar','btn')+connectedView('settings',{},null,'',snapshot,theme);
     }
     body+=action('real-logout','Sair da conta','btn ghost','logout');
   }
   return '<main id="main-content" class="auth-layout real-layout" tabindex="-1"><section class="auth-panel">'+header+
     (message?'<div class="notice info" role="status">'+icon('info')+esc(message)+'</div>':'')+body+
     (!busy?link('/start','Voltar à demonstração','btn ghost'):'')+'</section></main>';
+}
+
+// P05: o servidor resolve os direitos; o menu apenas reduz ações indisponíveis.
+const listCards=(rows,render,label='Nenhum registro')=>rows?.length?'<div class="fields">'+rows.map(render).join('')+'</div>':empty(label,'Nenhum registro autorizado foi encontrado.');
+const item=(title,body)=>'<div class="card real-item"><strong>'+esc(title)+'</strong>'+body+'</div>';
+const selectField=(label,name,options)=>'<label class="field"><span class="label">'+esc(label)+'</span><select required name="'+esc(name)+'"><option value="">Selecione</option>'+options.map(([value,text])=>'<option value="'+esc(value)+'">'+esc(text)+'</option>').join('')+'</select></label>';
+const hidden=(name,value)=>'<input type="hidden" name="'+esc(name)+'" value="'+esc(value)+'">';
+const changeForm=(op,fields,label)=>form('real-change',hidden('operation',op)+fields,label).replace('id="real-change"','data-real-change="true"');
+const flags=(r)=>['can_read','can_write','can_comment'].map((k,i)=>['Ler','Escrever','Comentar'][i]+': '+(r[k]===true?'sim':'não')).join(' · ');
+const memberLabel=m=>m.display_name+' · '+(roles[m.member_role]||m.member_role);
+const checkbox=(name,label)=>'<label><input type="checkbox" name="'+name+'" value="true"> '+esc(label)+'</label>';
+function connectedView(view,d,w,account,snapshot,theme){
+  if(view==='members'){
+    const admin=['owner','admin'].includes(w.role);
+    if(!admin)return '';
+    return card('Membros',listCards(d.members,m=>{
+      const active=m.member_status==='active', manageable=active&&m.member_role!=='owner'&&(w.role==='owner'||m.member_role==='member');
+      return item(memberLabel(m),'<small>'+esc(active?'Ativo':'Revogado')+'</small>'+
+        (manageable&&w.role==='owner'?changeForm('member_role',hidden('subject',m.member_id)+hidden('role',m.member_role==='admin'?'member':'admin'),m.member_role==='admin'?'Rebaixar para membro':'Promover a administrador'):'')+
+        (manageable?changeForm('member_revoke',hidden('subject',m.member_id),'Revogar membro'):''));
+    }))+card('Convidar membro',form('real-invite',field('E-mail do convidado','email','email',254),'Criar convite')+'<p class="muted">O convite cria um acesso de membro comum; promoção e permissões são operações separadas.</p>')+
+    card('Convites pendentes',listCards(d.invites,i=>item(i.invited_email,'<small>Expira em '+esc(expiry(i.expires_at))+'</small>'+action('real-cancel','Cancelar convite','btn','',i.invite_id))));
+  }
+  if(view==='groups'){
+    if(!['owner','admin'].includes(w.role))return '';
+    const members=(d.members||[]).filter(m=>m.member_status==='active');
+    return card('Criar grupo',changeForm('group_create',field('Nome do grupo','name'),'Criar grupo'))+
+      card('Grupos', '<p class="notice info">Alterar estado ou membros invalida concessões herdadas até o titular aprovar a nova revisão.</p>'+listCards(d.groups,g=>{
+        const links=(d.associations||[]).filter(x=>x.group_id===g.id&&x.active===true);
+        return item(g.name,'<small>'+esc(g.active?'Ativo':'Inativo')+' · Revisão '+esc(g.membership_revision)+'</small>'+
+          changeForm('group_state',hidden('subject',g.id)+hidden('active',g.active?'false':'true'),g.active?'Inativar grupo':'Reativar grupo')+
+          (g.active?links.map(x=>'<div>'+esc(members.find(m=>m.member_id===x.member_id)?.display_name||x.member_id)+changeForm('group_member',hidden('subject',g.id)+hidden('member',x.member_id)+hidden('active','false'),'Remover associação')+'</div>').join('')+
+          (members.some(m=>!links.some(x=>x.member_id===m.member_id))?changeForm('group_member',hidden('subject',g.id)+hidden('active','true')+selectField('Adicionar membro','member',members.filter(m=>!links.some(x=>x.member_id===m.member_id)).map(m=>[m.member_id,memberLabel(m)])),'Associar membro'):''):''));
+      }));
+  }
+  if(view==='access'){
+    const e=d.effective;
+    let body=card('Escopos autorizados', '<p class="muted">A identificação é técnica até a integração de contas na P06. Nenhum saldo está disponível.</p>'+
+      listCards(d.accounts,a=>item(a.id,action('real-account',a.id===account?'Atualizar direitos':'Ver permissões','btn','shield',a.id))));
+    if(!account||!e||e.can_read!==true)return body;
+    const holder=e.is_holder===true;
+    body+=card('Direitos efetivos', '<p>'+esc(flags(e))+'</p><p>'+esc(holder?'Titular':e.is_admin?'Leitura administrativa; escrita/comentário exigem concessão.':'Acesso concedido')+'</p>');
+    for(const [kind,title,targetKey,idKey] of [['direct','Concessões individuais','targets_user','member_id'],['inherited','Concessões de grupo','targets_group','group_id']]){
+      const group=kind==='inherited',targets=d[targetKey]||[],grants=d[kind]||[];
+      body+=card(title,listCards(grants,r=>{
+        const target=targets.find(t=>t.subject_id===r[idKey]);
+        const stale=group&&holder&&(!target||String(target.group_revision)!==String(r.approved_membership_revision));
+        return item(target?.display_name||r[idKey],'<small>'+esc(flags(r))+' · '+esc(r.revoked_at?'Revogada':stale?'Revisão desatualizada/inativa':'Concessão registrada')+'</small>'+
+          (holder&&!r.revoked_at?changeForm(group?'revoke_group':'revoke_user',hidden('subject',r[idKey])+hidden('account',account),'Revogar concessão'):''));
+      })+(holder&&targets.length?changeForm(group?'grant_group':'grant_user',hidden('account',account)+selectField(group?'Grupo e revisão atual':'Membro','target',targets.map(t=>[t.subject_id+(group?'|'+t.group_revision:''),t.display_name+(group?' · revisão '+t.group_revision:'')]))+'<p>Leitura obrigatória</p>'+checkbox('write','Permitir escrita')+checkbox('comment','Permitir comentários'),'Conceder / atualizar'):''));
+    }
+    return body+card('Revogação','<p>Outras concessões válidas, titularidade ou leitura administrativa podem manter acesso. Consulte novamente os direitos efetivos.</p>');
+  }
+  if(view==='audit')return card('Auditoria de acesso',listCards(d.audit,r=>item(r.action,'<small>'+esc(r.occurred_at)+' · '+esc(r.subject_id)+'</small>')));
+  if(view==='settings')return card('Perfil',form('real-profile-update','<label class="field"><span class="label">Nome de exibição</span><input required maxlength="100" name="name" value="'+esc(snapshot.displayName)+'"></label>','Salvar nome'))+
+    card('Aparência','<div class="theme-row">'+[['system','Sistema','monitor'],['light','Claro','sun'],['dark','Escuro','moon']].map(([v,l,i])=>'<button type="button" class="btn" data-action="theme" data-value="'+v+'" aria-pressed="'+(theme===v)+'">'+icon(i)+l+'</button>').join('')+'</div><p class="muted">Tema salvo neste dispositivo; nenhuma credencial é armazenada no WebView.</p>')+
+    card('Sobre e privacidade','<p>GestaMax · desenvolvimento conectado. Moeda BRL, sem dados financeiros simulados ou envio de notificações neste incremento.</p>');
+  return card('Visão financeira',empty('Módulos financeiros em desenvolvimento','Não há valores fictícios nem saldos presumidos neste ambiente. Contas e movimentos serão integrados nas próximas etapas.'))+
+    (['owner','admin'].includes(w.role)?card('Convidar membro',form('real-invite',field('E-mail do convidado','email','email',254),'Criar convite')):'');
 }

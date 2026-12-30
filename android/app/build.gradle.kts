@@ -10,8 +10,8 @@ android {
         minSdk = 26
         // Distribuição privada de teste; rever API e assinatura antes da publicação.
         targetSdk = 34
-        versionCode = 4
-        versionName = "0.1.0-dev.P04"
+        versionCode = 5
+        versionName = "0.1.0-dev.P05"
         // Chave pública de cliente, injetada apenas no build; sem service_role ou chaves secretas.
         val publishable = providers.environmentVariable("GESTAMAX_SUPABASE_PUBLISHABLE_KEY").orElse("").get()
         require(publishable.isEmpty() || Regex("sb_publishable_[A-Za-z0-9_-]{10,200}").matches(publishable))

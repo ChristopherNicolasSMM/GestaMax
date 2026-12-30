@@ -1,0 +1,53 @@
+package io.gestamax.app
+
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+
+class AccessContractTest {
+    private val workspace="10000000-0000-4000-8000-000000000001"
+    private val subject="20000000-0000-4000-8000-000000000001"
+    private val account="30000000-0000-4000-8000-000000000001"
+    private fun change(action:String,vararg args:Pair<String,String>)=JSONObject().apply {
+        AccessContract.fields.getValue("access.change").forEach{put(it,"")}
+        put("workspace",workspace);put("action",action);args.forEach{put(it.first,it.second)}
+    }
+    private fun read(kind:String,acct:String="",cursor:String="")=JSONObject().put("workspace",workspace).put("kind",kind).put("account",acct).put("cursor",cursor)
+    private fun reject(block:()->Unit){try{block();fail("expected invalid params")}catch(e:AuthFailure){assertEquals("INVALID_PARAMS",e.code)}}
+    @Test fun grantGroupUsesExplicitRevisionAndFlags(){
+        val result=AccessContract.execute("access.change",change("grant_group","subject" to subject,"account" to account,"revision" to "2","write" to "false","comment" to "true"),subject){path,method,body->
+            assertEquals("/rest/v1/rpc/manage_access",path);assertEquals("POST",method)
+            val b=body!!
+            assertEquals(workspace,b.getString("p_workspace"));assertEquals(subject,b.getString("p_subject"))
+            assertEquals(2L,b.getLong("p_revision"));assertTrue(b.getBoolean("p_read"));assertFalse(b.getBoolean("p_write"));assertTrue(b.getBoolean("p_comment"))
+            assertFalse(b.has("p_name"));subject
+        }
+        assertEquals(subject,result.getString("id"))
+    }
+    @Test fun invalidActionsAndParametersNeverReachTransport(){
+        val bad=listOf(change("sql"),change("member_role","subject" to subject,"role" to "owner"),
+            change("grant_group","subject" to subject,"account" to account,"revision" to "0","write" to "false","comment" to "true"),
+            change("group_create","name" to "Test","account" to account))
+        bad.forEach{p->reject{AccessContract.execute("access.change",p,subject){_,_,_->error("unexpected transport")}}}
+        reject{AccessContract.execute("access.list",read("groups",cursor="0&select=*"),subject){_,_,_->error("unexpected transport")}}
+    }
+    @Test fun fixedRestProjectionAndNoUnrequestedFields(){
+        val r=AccessContract.execute("access.list",read("groups"),subject){path,method,_->
+            assertTrue(AccessContract.allowedPath(path,method));assertTrue(path.contains("workspace_id=eq.$workspace"))
+            JSONArray().put(JSONObject().put("id",subject).put("name","group").put("active",true).put("membership_revision",1).put("secret","private"))
+        }
+        assertFalse(r.toString().contains("private"));assertEquals("",r.getString("next"))
+        assertFalse(AccessContract.allowedPath("/rest/v1/groups?select=*", "GET"))
+        assertFalse(AccessContract.allowedPath("/rest/v1/profiles?id=eq.$subject&select=*", "PATCH"))
+    }
+    @Test fun profileUpdateOnlyOwnNameAndCancelUsesRpc(){
+        AccessContract.execute("profile.update",JSONObject().put("name"," New "),subject){path,method,body->
+            assertEquals("/rest/v1/profiles?id=eq.$subject",path);assertEquals("PATCH",method);assertTrue(AccessContract.allowedPath(path,method))
+            assertEquals(setOf("display_name"),body!!.keys().asSequence().toSet());assertEquals("New",body.getString("display_name"));null
+        }
+        AccessContract.execute("invite.cancel",JSONObject().put("workspace",workspace).put("invite",subject),subject){path,method,body->
+            assertEquals("/rest/v1/rpc/cancel_invite",path);assertEquals("POST",method);assertEquals(subject,body!!.getString("p_invite"));true
+        }
+    }
+}

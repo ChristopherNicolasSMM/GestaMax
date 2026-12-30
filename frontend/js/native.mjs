@@ -21,7 +21,10 @@ export function createNativeClient(transport, timeoutMs=1500) {
     if(!available)return Promise.reject(new Error('BRIDGE_UNAVAILABLE'));
     const fields={
       'app.info':[], 'appearance.set':['theme'], 'auth.open':[], 'auth.snapshot':[], 'auth.logout':[],
-      'profile.create':['name'], 'workspace.create':['name','kind'], 'invite.create':['workspace','email'], 'invite.accept':['invite']
+      'profile.create':['name'], 'workspace.create':['name','kind'], 'invite.create':['workspace','email'], 'invite.accept':['invite'],
+      'profile.update':['name'], 'invite.cancel':['workspace','invite'],
+      'access.list':['workspace','account','kind','cursor'],
+      'access.change':['workspace','action','subject','account','member','name','role','active','write','comment','revision']
     };
     if(!Object.hasOwn(fields,method))return Promise.reject(new Error('METHOD_NOT_ALLOWED'));
     const keys=fields[method];
@@ -32,7 +35,7 @@ export function createNativeClient(transport, timeoutMs=1500) {
     if(pending.size>=8)return Promise.reject(new Error('BRIDGE_BUSY'));
     const id='p02-'+(++sequence);
     return new Promise((resolve,reject)=>{
-      const timer=setTimeout(()=>{pending.delete(id);reject(new Error('BRIDGE_TIMEOUT'));},method.startsWith("auth.")||method.startsWith("profile.")||method.startsWith("workspace.")||method.startsWith("invite.")?120000:timeoutMs);
+      const timer=setTimeout(()=>{pending.delete(id);reject(new Error('BRIDGE_TIMEOUT'));},method.startsWith("auth.")||method.startsWith("profile.")||method.startsWith("workspace.")||method.startsWith("invite.")||method.startsWith("access.")?120000:timeoutMs);
       pending.set(id,{resolve,reject,timer});
       try{transport.postMessage(JSON.stringify({v:1,id,method,params}));}
       catch{clearTimeout(timer);pending.delete(id);reject(new Error('BRIDGE_TRANSPORT_ERROR'));}

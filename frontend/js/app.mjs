@@ -1,7 +1,7 @@
 import {createStore,resolvedTheme} from './store.mjs';
 import {guardRoute} from './router.mjs';
 import {shiftMonth} from './model.mjs';
-import {pageTitle,empty,link} from './ui.mjs';
+import {pageTitle,empty,link,esc} from './ui.mjs';
 import * as pages from './pages.mjs';
 import {createNativeClient} from './native.mjs';
 import {createRealController,realPage} from './real.mjs';
@@ -48,7 +48,7 @@ function render(){
   const state=store.get(),raw=location.hash||'#/start';
   if(raw==='#/real'){
     if(!real.get().active){real.enter(nativeInfo?.authConfigured===true);return;}
-    app.innerHTML=realPage(real.get());
+    app.innerHTML=realPage({...real.get(),theme:state.theme});
     if(activePath!=='/real'){activePath='/real';document.querySelector('#main-content')?.focus({preventScroll:true});window.scrollTo(0,0);}
     document.title='GestaMax · desenvolvimento conectado';
     return;
@@ -91,6 +91,19 @@ function render(){
   const title=app.querySelector('h1')?.textContent||'Demonstração';
   document.title=title+' · GestaMax demo';
 }
+// Diálogo local: não depende de onJsConfirm do WebView e nunca dispara ação ao abrir.
+function confirmAccess(message,callback){
+  const dialog=document.createElement('dialog');
+  dialog.className='card real-confirm';
+  dialog.setAttribute('aria-labelledby','confirm-access-title');
+  dialog.innerHTML='<h2 id="confirm-access-title">Confirmar alteração</h2><p>'+esc(message)+'</p><div class="fields"><button type="button" class="btn primary" data-confirm>Confirmar</button><button type="button" class="btn" data-cancel autofocus>Cancelar</button></div>';
+  app.append(dialog);
+  const close=()=>{dialog.close();dialog.remove();};
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  dialog.querySelector('[data-cancel]').addEventListener('click',close);
+  dialog.querySelector('[data-confirm]').addEventListener('click',()=>{close();callback();});
+  dialog.showModal();
+}
 function announce(message){live.textContent=''; requestAnimationFrame(()=>{live.textContent=message;});}
 app.addEventListener('click',event=>{
   const el=event.target.closest('[data-action]');
@@ -103,6 +116,9 @@ app.addEventListener('click',event=>{
     case 'real-logout':real.logout();break;
     case 'real-select':real.select(value);break;
     case 'real-back':real.back();break;
+    case 'real-page':real.page(value);break;
+    case 'real-account':real.page('access',value);break;
+    case 'real-cancel':confirmAccess('Cancelar este convite?',()=>real.cancel(value));break;
     case 'real-accept':real.accept(value);break;
     case 'login':store.login();navigate('/workspaces',{replace:true});announce('Sessão fictícia iniciada.');break;
     case 'logout':store.logout();navigate('/start',{replace:true});announce('Demonstração encerrada.');break;
@@ -119,6 +135,14 @@ app.addEventListener('submit',event=>{
   const form=event.target;
   if(!form.checkValidity())return;
   const values=Object.fromEntries(new FormData(form));
+  if(form.dataset.realChange){
+    const op=values.operation;delete values.operation;
+    if(values.target){const [subject,revision]=values.target.split('|');values.subject=subject;if(revision)values.revision=revision;delete values.target;}
+    if(op.startsWith('grant_')){values.write=values.write||'false';values.comment=values.comment||'false';}
+    confirmAccess('O servidor verificará as permissões. Alterar grupos pode suspender concessões herdadas.',()=>real.change(op,values));
+    return;
+  }
+  if(form.id==='real-profile-update'){real.updateProfile(values.name);return;}
   if(form.id==='real-profile'){real.profile(values.name);return;}
   if(form.id==='real-workspace'){real.create(values.name,values.kind);return;}
   if(form.id==='real-invite'){real.invite(values.email);return;}

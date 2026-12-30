@@ -53,3 +53,7 @@ RPCs de ambientes/convites com wrappers invoker e funções privadas validadas. 
 
 ## P04 incremento 2
 AuthActivity nativa e AuthService sincronizado (HTTPS com host fixo, JWT apenas nativo e refresh cifrado via Keystore). Bridge com métodos específicos, JS de modo conectado separado do demo. [P04](P04_AUTH_WORKSPACES.md). Cliente testado no JVM/HTTP dev; Android/e-mail real pendente.
+
+
+## P05 — cliente (30/12/2026)
+Cliente em desenvolvimento integrado às RPCs dev: membros/convites, grupos, ACL efetiva, auditoria, perfil, tema e shell sem métricas fictícias. Ver [contrato, validação e limitações](P05_ADMIN_CANDIDATE.md). Gate ainda aberto; P04 permanece com as pendências registradas. Sem APK/AAB e sem P06.

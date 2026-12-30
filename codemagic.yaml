@@ -1,6 +1,6 @@
 workflows:
   gestamax-android-check:
-    name: GestaMax P04 - verificações sem APK
+    name: GestaMax P05 - verificações sem APK
     instance_type: mac_mini_m2
     max_build_duration: 30
     environment:

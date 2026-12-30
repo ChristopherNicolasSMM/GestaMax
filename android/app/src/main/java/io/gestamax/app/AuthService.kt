@@ -30,13 +30,15 @@ internal class SupabaseTransport(private val publishableKey: String) : DevTransp
             "/rest/v1/workspaces?select=id,name,kind&order=name",
             
             "/rest/v1/rpc/create_workspace", "/rest/v1/rpc/my_invites",
-            "/rest/v1/rpc/invite_member", "/rest/v1/rpc/accept_invite"
+            "/rest/v1/rpc/invite_member", "/rest/v1/rpc/accept_invite",
+            "/rest/v1/rpc/cancel_invite", "/rest/v1/rpc/admin_roster", "/rest/v1/rpc/admin_pending_invites",
+            "/rest/v1/rpc/grant_targets", "/rest/v1/rpc/my_account_permissions", "/rest/v1/rpc/manage_access", "/rest/v1/rpc/read_access_audit"
         )
     }
     val configured get() = publishableKey.matches(Regex("sb_publishable_[A-Za-z0-9_-]{10,200}"))
     override fun call(path: String, method: String, token: String?, body: JSONObject?): Any? {
         if (!configured) throw AuthFailure("DEV_NOT_CONFIGURED")
-        if ((path !in routes && !Regex("/rest/v1/members[?]select=workspace_id,role,profile_id&status=eq[.]active&profile_id=eq[.][0-9a-fA-F-]{36}").matches(path)) || method !in setOf("GET", "POST", "PUT")) throw AuthFailure("METHOD_NOT_ALLOWED")
+        if ((path !in routes && !AccessContract.allowedPath(path,method) && !Regex("/rest/v1/members[?]select=workspace_id,role,profile_id&status=eq[.]active&profile_id=eq[.][0-9a-fA-F-]{36}").matches(path)) || method !in setOf("GET", "POST", "PUT", "PATCH") || (method=="PATCH" && !AccessContract.allowedPath(path,method))) throw AuthFailure("METHOD_NOT_ALLOWED")
         val connection = URL(BASE + path).openConnection() as HttpsURLConnection
         try {
             connection.instanceFollowRedirects = false
@@ -254,4 +256,8 @@ internal class AuthService(
         AuthInput.uuid(authorized("/rest/v1/rpc/invite_member","POST",JSONObject().put("p_workspace",AuthInput.uuid(workspace)).put("p_email",AuthInput.email(email))) as? String ?: "")
     @Synchronized fun accept(invite: String): String =
         AuthInput.uuid(authorized("/rest/v1/rpc/accept_invite","POST",JSONObject().put("p_invite",AuthInput.uuid(invite))) as? String ?: "")
+
+    // Toda operação usa o JWT atual; RLS/RPC continuam sendo a autoridade.
+    @Synchronized fun accessRequest(method: String, params: JSONObject): JSONObject =
+        AccessContract.execute(method,params,current().userId) { path, verb, body -> authorized(path,verb,body) }
 }

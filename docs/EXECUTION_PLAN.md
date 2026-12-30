@@ -1,7 +1,7 @@
 # Plano de execução — GestaMax
 [Central de documentação](README.md) · [Backlog](../BACKLOG.md) · [Projeto](../README.md)
 
-> **Estado em 30/12/2026:** P01–P03 gates técnicos aprovados. P04 backend/cliente e Codemagic #4 aprovados tecnicamente; confirmação e entrega de e-mails comprovadas. Redefinição/login pós-recuperação, retorno (localhost), expiração e homologação física/Keystore continuam pendentes por decisão do usuário; não são testes aprovados. Usuário autorizou antecipar P05 exclusivamente no GestaMax-dev. Backend P05 instalado e SQL local/dev aprovado; integração cliente T39/T40/T42/T07 e homologação restantes. Sem APK/AAB.
+> **Estado em 30/12/2026:** P01–P03 gates técnicos aprovados. P04 backend/cliente e Codemagic #4 aprovados tecnicamente; confirmação e entrega de e-mails comprovadas. Redefinição/login pós-recuperação, retorno (localhost), expiração e homologação física/Keystore continuam pendentes por decisão do usuário; não são testes aprovados. Usuário autorizou antecipar P05 exclusivamente no GestaMax-dev. Backend P05 instalado e SQL local/dev aprovado; cliente T39/T40/T42/T07 implementado, gate técnico CI e homologação restantes. Sem APK/AAB.
 
 ## Estratégia e acordo de execução
 O desenvolvimento ocorrerá prompt após prompt no repositório GestaMax. Cada incremento deve ler AGENTS.md, esta sequência e BACKLOG, conferir branch/head, selecionar tarefa pendente, implementar somente escopo acordado, testar o que for possível, documentar resultados reais, registrar commit e indicar bloqueios e próximo ID. Um prompt pode exigir divisão adicional se o tamanho/risco justificar; não pular dependências nem fingir aprovação. Sem cronograma de prazo fictício. Manter main consistente, sem force-push; commits identificados por tarefa, mudanças de contrato e migrações explícitas. Não usar dados financeiros reais, nem inserir credenciais no Git. Não introduzir serviço pago sem aprovação.
@@ -42,7 +42,7 @@ Estas são propostas conservadoras, não aprovação formal de requisitos ainda 
 | D11 | Namespace Android, SDK, Gradle, dependências, modalidade de distribuição (privada ou loja), assinatura e destino de build. Revisar documentação oficial antes de escrever configuração. | P02/P23 |
 
 ## Sequência de prompts / unidades de trabalho
-Status atual: **Estado em 30/12/2026:** P01–P03 gates técnicos aprovados. P04 backend/cliente e Codemagic #4 aprovados tecnicamente; confirmação e entrega de e-mails comprovadas. Redefinição/login pós-recuperação, retorno (localhost), expiração e homologação física/Keystore continuam pendentes por decisão do usuário; não são testes aprovados. Usuário autorizou antecipar P05 exclusivamente no GestaMax-dev. Backend P05 instalado e SQL local/dev aprovado; integração cliente T39/T40/T42/T07 e homologação restantes. Sem APK/AAB.
+Status atual: **Estado em 30/12/2026:** P01–P03 gates técnicos aprovados. P04 backend/cliente e Codemagic #4 aprovados tecnicamente; confirmação e entrega de e-mails comprovadas. Redefinição/login pós-recuperação, retorno (localhost), expiração e homologação física/Keystore continuam pendentes por decisão do usuário; não são testes aprovados. Usuário autorizou antecipar P05 exclusivamente no GestaMax-dev. Backend P05 instalado e SQL local/dev aprovado; cliente T39/T40/T42/T07 implementado, gate técnico CI e homologação restantes. Sem APK/AAB.
 
 ### 0.1.0 — Fundação (P01–P05)
 | ID | Escopo | Dependência | Gate de aceite técnico |
@@ -106,7 +106,7 @@ Status atual: **Estado em 30/12/2026:** P01–P03 gates técnicos aprovados. P04
 | Marco | Prompts | Estado | Próximo |
 |---|---|---|---|
 | 0.0.5 | plano | Documentado | P01 entregue |
-| 0.1.0 | P01–P05 | Backend P05 aplicado/verificado em dev; P04 com homologação diferida | Integração P05 e pendências P04 |
+| 0.1.0 | P01–P05 | Backend P05 aplicado/verificado em dev; cliente implementado; P04 com homologação diferida | CI e homologação P05; pendências P04 |
 | 0.2.0 | P06–P09 | Planejado | — |
 | 0.3.0 | P10–P12 | Planejado | — |
 | 0.4.0 | P13–P14 | Planejado | — |
@@ -163,3 +163,7 @@ P04 gate final permanece aberto: redefinição/login, callback, expiração e ru
 - Limpeza HTTP confirmada por consulta: zero usuários, sessões, refresh tokens e ambientes sintéticos; contagens preexistentes intactas antes/depois: ambientes 1, perfis 2, membros 2, escopos 1; grupos, grants de usuário/grupo e auditoria 0. Nenhuma conta real modificada.
 - Advisors: INFO RLS sem policy em workspace_invites/access_audit (privadas, intencionalmente vedadas ao cliente); WARN proteção de senhas vazadas desativada (pré-existente, revisar antes de produção); INFO índices ainda não usados (incluindo novos FK, manter). [RLS](https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy), [senhas](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection), [índices](https://supabase.com/docs/guides/database/database-linter?lint=0005_unused_index).
 - Gate P05 ainda aberto: T39/T40 integrar administração/grupos/concessões ao cliente nativo com bridge fechada e consulta de direitos; T42 perfil/configurações/preferências/logout e T07 shell sem métricas fictícias, menu por papel, testes JS/JVM/Android, acessibilidade/revisão de concorrência. Nenhum novo Codemagic Android executado neste incremento exclusivamente backend; último #4 aprovado na P04. Não gerar APK/AAB nem avançar P06 antes dos gates aplicáveis.
+
+
+## P05 — cliente (30/12/2026)
+Cliente em desenvolvimento integrado às RPCs dev: membros/convites, grupos, ACL efetiva, auditoria, perfil, tema e shell sem métricas fictícias. Ver [contrato, validação e limitações](P05_ADMIN_CANDIDATE.md). Gate ainda aberto; P04 permanece com as pendências registradas. Sem APK/AAB e sem P06.

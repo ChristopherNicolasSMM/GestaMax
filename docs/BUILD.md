@@ -68,3 +68,7 @@ P02 Codemagic #2: BUILD SUCCESSFUL, JUnit/lint, 35 tasks. P01 CI timeout no prep
 Para habilitar modo conectado, injetar a variável de build `GESTAMAX_SUPABASE_PUBLISHABLE_KEY` com a chave publishable ativa do GestaMax-dev (não inserir service_role, JWT anon legado ou segredo). Sem variável, tarefa JUnit/lint ainda roda e app demo funciona; não usar APK antes de P23. `gestamax-android-check` continua manual, `testDebugUnitTest :app:lintDebug`, nenhum assemble/bundle/publicação. Não versionar chave ou fixture de teste. [P04](P04_AUTH_WORKSPACES.md).
 
 29/12/2026 — Codemagic [P04 #3](https://codemagic.io/app/6b33abaaaa8d15f132d0e86d/build/6b33ea7bd453491484462d7d), commit `3949ae9`, workflow JUnit/lint sem assemble: iniciado manualmente e observado aguardando máquina Mac mini M2; nenhum resultado de JUnit/lint remoto ainda. Não solicitar upgrade pago.
+
+
+## P05 — cliente (30/12/2026)
+Cliente em desenvolvimento integrado às RPCs dev: membros/convites, grupos, ACL efetiva, auditoria, perfil, tema e shell sem métricas fictícias. Ver [contrato, validação e limitações](P05_ADMIN_CANDIDATE.md). Gate ainda aberto; P04 permanece com as pendências registradas. Sem APK/AAB e sem P06.

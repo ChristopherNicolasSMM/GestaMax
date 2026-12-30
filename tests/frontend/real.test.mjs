@@ -48,3 +48,48 @@ test('error and logout remove cached authorized data',async()=>{
   await c.logout();assert.equal(c.get().snapshot.state,'signedOut');
   assert.ok(c.get().message.includes('Não foi possível confirmar'));
 });
+const memberId='20000000-0000-4000-8000-000000000001';
+const accountId='30000000-0000-4000-8000-000000000001';
+test('P05 ordinary member has no administration navigation; holder rights not inferred from role',()=>{
+  const state=sanitizeSnapshot({...snapshot,workspaces:[{...w,role:'member'}]});
+  const html=realPage({snapshot:state,selected:id,view:'access',account:accountId,data:{
+    accounts:[{id:accountId}],effective:{can_read:true,can_write:false,can_comment:true,is_holder:false},direct:[],inherited:[]
+  }});
+  assert.ok(!html.includes('Membros e convites'));assert.ok(!html.includes('Conceder / atualizar'));
+  assert.ok(html.includes('Escrever: não'));assert.ok(html.includes('Comentar: sim'));
+});
+test('P05 owner sees roster and role operations, never owner revoke',()=>{
+  const html=realPage({snapshot:sanitizeSnapshot(snapshot),selected:id,view:'members',data:{members:[
+    {member_id:id,display_name:'Owner',member_role:'owner',member_status:'active'},
+    {member_id:memberId,display_name:'<b>Member</b>',member_role:'member',member_status:'active'}
+  ],invites:[]}});
+  assert.ok(html.includes('&lt;b&gt;Member'));assert.equal((html.match(/Revogar membro/g)||[]).length,1);
+  assert.ok(html.includes('Promover a administrador'));
+});
+test('P05 holder sees current group revision; stale grants marked and read-only admin cannot grant',()=>{
+  const data={accounts:[{id:accountId}],effective:{can_read:true,is_holder:true},direct:[],
+    inherited:[{group_id:memberId,approved_membership_revision:1,can_read:true,revoked_at:null}],
+    targets_group:[{subject_id:memberId,display_name:'Group',group_revision:2}],targets_user:[]};
+  let html=realPage({snapshot:sanitizeSnapshot(snapshot),selected:id,view:'access',account:accountId,data});
+  assert.ok(html.includes('Revisão desatualizada'));assert.ok(html.includes(memberId+'|2'));
+  html=realPage({snapshot:sanitizeSnapshot(snapshot),selected:id,view:'access',account:accountId,data:{...data,effective:{can_read:true,is_admin:true,is_holder:false}}});
+  assert.ok(!html.includes('Conceder / atualizar'));assert.ok(!html.includes('Revogar concessão'));
+});
+test('P05 controller collects pages, revalidates role and clears data after revoked membership',async()=>{
+  let current=snapshot;let pages=0;
+  const c=createRealController({request:async(m,p)=>{
+    if(m==='auth.snapshot')return current;
+    assert.equal(m,'access.list');assert.equal(p.workspace,id);
+    if(p.kind==='members'){pages++;return {rows:[{member_id:memberId}],next:p.cursor?'':memberId};}
+    return {rows:[],next:''};
+  }},()=>{});
+  c.enter(true);await settle();c.select(id);await c.page('members');
+  assert.equal(pages,2);assert.equal(c.get().data.members.length,2);
+  current={...snapshot,workspaces:[]};await c.refresh();
+  assert.equal(c.get().selected,null);assert.deepEqual(c.get().data,{});
+});
+test('P05 bridge rejects injected route and arbitrary method',async()=>{
+  const n=createNativeClient({postMessage(){assert.fail('must not send');}});
+  await assert.rejects(n.request('access.list',{workspace:id,account:'',kind:'groups',cursor:'',url:'https://evil.invalid'}),/INVALID_PARAMS/);
+  await assert.rejects(n.request('access.sql',{query:'select 1'}),/METHOD_NOT_ALLOWED/);
+});

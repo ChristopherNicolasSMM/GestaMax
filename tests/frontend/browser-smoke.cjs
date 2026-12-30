@@ -93,6 +93,7 @@ const server=createServer(async(req,res)=>{
      if(method==='auth.snapshot')result=state==='ready'?{state,displayName:'Pessoa sintética',workspaces,invites:[]}:{state};
      if(method==='profile.create'){state='ready';result={created:true};}
      if(method==='workspace.create'){const id2='10000000-0000-4000-8000-000000000002';workspaces.push({id:id2,name:params.name,kind:params.kind,role:'owner'});result={id:id2};}
+     if(method==='access.list')result={rows:[],next:''};
      if(method==='invite.create')result={id:'20000000-0000-4000-8000-000000000001'};
      if(method==='auth.logout'){state='signedOut';result={remoteRevoked:true};}
      setTimeout(()=>this.onmessage({data:JSON.stringify({v:1,id:request,ok:true,result})}),10);
@@ -112,6 +113,14 @@ const server=createServer(async(req,res)=>{
    await connected.locator('#real-invite input').fill('test@example.invalid');
    await connected.getByRole('button',{name:'Criar convite'}).click();
    await connected.getByText('Convite disponibilizado na caixa de entrada do destinatário.').waitFor();
+   await connected.getByRole('button',{name:'Grupos',exact:true}).click();
+   await connected.getByRole('heading',{name:'Criar grupo'}).waitFor();
+   await connected.getByRole('button',{name:'Permissões',exact:true}).click();
+   await connected.getByRole('heading',{name:'Escopos autorizados'}).waitFor();
+   await connected.getByRole('button',{name:'Perfil e configurações'}).click();
+   await connected.getByRole('heading',{name:'Aparência'}).waitFor();
+   await connected.getByRole('button',{name:'Escuro',exact:true}).click();
+   assert.equal(await connected.locator('html').getAttribute('data-theme'),'dark');
    assert.equal(await connected.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    await connected.getByRole('button',{name:'Trocar ambiente'}).click();
    await connected.getByRole('heading',{name:'Seus ambientes'}).waitFor();

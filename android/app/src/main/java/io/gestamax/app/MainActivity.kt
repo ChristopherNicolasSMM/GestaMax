@@ -139,7 +139,7 @@ class MainActivity : Activity() {
         "workspace.create" -> JSONObject().put("id",auth.createWorkspace(params.getString("name"),params.getString("kind")))
         "invite.create" -> JSONObject().put("id",auth.invite(params.getString("workspace"),params.getString("email")))
         "invite.accept" -> JSONObject().put("id",auth.accept(params.getString("invite")))
-        else -> throw AuthFailure("METHOD_NOT_ALLOWED")
+        else -> if(method in AccessContract.fields) auth.accessRequest(method,params) else throw AuthFailure("METHOD_NOT_ALLOWED")
     }
 
     override fun onResume() {

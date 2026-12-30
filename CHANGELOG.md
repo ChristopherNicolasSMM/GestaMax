@@ -1,7 +1,7 @@
 # Changelog
 
 ## P05 — backend dev e validação (30/12/2026)
-**Estado em 30/12/2026:** P01–P03 gates técnicos aprovados. P04 backend/cliente e Codemagic #4 aprovados tecnicamente; confirmação e entrega de e-mails comprovadas. Redefinição/login pós-recuperação, retorno (localhost), expiração e homologação física/Keystore continuam pendentes por decisão do usuário; não são testes aprovados. Usuário autorizou antecipar P05 exclusivamente no GestaMax-dev. Backend P05 instalado e SQL local/dev aprovado; integração cliente T39/T40/T42/T07 e homologação restantes. Sem APK/AAB.
+**Estado em 30/12/2026:** P01–P03 gates técnicos aprovados. P04 backend/cliente e Codemagic #4 aprovados tecnicamente; confirmação e entrega de e-mails comprovadas. Redefinição/login pós-recuperação, retorno (localhost), expiração e homologação física/Keystore continuam pendentes por decisão do usuário; não são testes aprovados. Usuário autorizou antecipar P05 exclusivamente no GestaMax-dev. Backend P05 instalado e SQL local/dev aprovado; cliente T39/T40/T42/T07 implementado, gate técnico CI e homologação restantes. Sem APK/AAB.
 
 ## Atualização de 30/12/2026 — P05, backend validado em desenvolvimento
 
@@ -83,3 +83,16 @@
 
 ## 0.0.1 — modelagem inicial (29/12/2026)
 - MER, DER, casos de uso, arquitetura de referência TermoIO, contas, lançamentos, recorrências, categorias, atas, permissões, relatórios e roadmap.
+
+
+## Incremento cliente P05 — 30/12/2026
+
+Base: `02b013f8f00d0dccac3154b5111c2f2327349295`. Somente GestaMax-dev. P05 cliente implementado, gate ainda aberto até CI e homologação. Sem APK/AAB, sem P06.
+
+- T39: roster administrativo, promoção/rebaixamento por owner, revogação conforme cargo, criação e cancelamento de convites. Histórico de membro revogado permanece visível ao administrador; convite não envia e-mail.
+- T40: grupos, estado, associação/desassociação, escopos autorizados, direitos efetivos por RPC, concessões individuais/coletivas e revogação somente pelo titular, leitura obrigatória, flags de escrita/comentário independentes, revisão vigente do grupo e aviso de invalidação. Auditoria de acesso somente leitura, com RLS/RPC. Identificador técnico do escopo até P06; sem nomes/saldos fictícios. Origem direta/grupo exibida nos registros disponíveis por RLS, não inferida pelo cargo. Transferência/reingresso ficam fora do escopo.
+- T42: edição de nome próprio, tema claro/escuro/sistema (preferência local ao dispositivo), logout já nativo, tela de configurações inclusive sem ambiente. Outros ajustes futuros (troca de senha em sessão, sessões, ambiente padrão, preferências financeiras/alertas e privacidade/captura) não são apresentados como funcionais.
+- T07: shell responsivo com ambiente e papel reais, menu administrativo condicionado ao cargo, estados vazios e sem métricas financeiras inventadas; dashboard financeiro completo fica para as etapas do plano.
+- Bridge v1 mantém métodos fechados, sessão JWT exclusivamente nativa, sem URL arbitrária, credencial ou SQL; chamadas GET projetadas e RPCs fixas, escrita de nome próprio por PATCH. Paginação de 50 e teto explícito de 1.000 por lista, falha sem dados parciais. Reconsulta de sessão/cargo antes/depois da carga; geração descarta respostas após saída/invalidação; alteração de ACL exige diálogo local e confirmação. Direitos são validados pelo servidor, não pelo menu. Nenhuma migration ou configuração de Auth alterada.
+- Evidências deste incremento: Node 30/30; estáticos Android 6/6; SQL local P03 59/59, P04 27/27, P05 61/61 (147/147), rollback; P05 SQL repetido no PostgreSQL dev com claims simuladas, sem erro, zero usuários e ambientes sintéticos após rollback. Histórico de migrations e assinaturas RPC conferidos no dev. HTTP real 37/37 do incremento backend anterior não foi reexecutado pelo novo cliente.
+- Limitações atuais: Chromium local não iniciou (binário ausente), Gradle local não iniciou (SDK ausente); testes Kotlin adicionados mas ainda não executados neste incremento; executar workflows manuais Codemagic sem APK. Revisão física/acessibilidade e concorrência real permanecem pendentes. P04 mantém redefinição/login pós-recuperação, callback localhost, expiração e Keystore/homologação física sem aprovação. Não avançar P06.

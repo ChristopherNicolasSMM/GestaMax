@@ -62,3 +62,9 @@ P04 incremento 1 não altera esta bridge; o backend real foi validado separadame
 ## P04 incremento 2 — extensão compatível v1
 
 `app.info` inclui `authConfigured`. `auth.open`, `auth.snapshot`, `auth.logout` não aceitam parâmetros. `profile.create` aceita name; `workspace.create` name/kind; `invite.create` workspace/email; `invite.accept` invite. Somente tipos string e campos exatos; sem credenciais/token/URL/HTTP/SQL genérico. Erros sanitizados. AuthActivity não exportada, `FLAG_SECURE`, solicita credenciais/códigos em widgets nativos. Rede exclusivamente no Kotlin com INTERNET e TLS; WebView continua `blockNetworkLoads=true`, CSP connect-src none, origem/frame/página restritos. Worker serial e fila limitada, resposta só à WebView vigente; método financeiro continua proibido. `auth.snapshot` apresenta estado/nomes/tipos/cargos/convites autorizados, não usuário Auth bruto. [P04](P04_AUTH_WORKSPACES.md).
+
+
+## P05 — cliente (30/12/2026)
+Cliente em desenvolvimento integrado às RPCs dev: membros/convites, grupos, ACL efetiva, auditoria, perfil, tema e shell sem métricas fictícias. Ver [contrato, validação e limitações](P05_ADMIN_CANDIDATE.md). Gate ainda aberto; P04 permanece com as pendências registradas. Sem APK/AAB e sem P06.
+
+Métodos v1 novos: `profile.update(name)`, `invite.cancel(workspace,invite)`, `access.list(workspace,account,kind,cursor)` e `access.change(workspace,action,subject,account,member,name,role,active,write,comment,revision)`. Todos os argumentos são strings; campos não utilizados são vazios, validados por ação. Listas fixas: members, invites, groups, associations, accounts, direct, inherited, targets_user, targets_group, effective, audit. Resultado `rows,next`, sem tokens. RPCs de ACL preservam revisão de grupo, flags explícitas e autoria no servidor.
