@@ -237,3 +237,63 @@ test('P09.1 dashboard sums only active non-card accounts and preserves exact cen
  assert.ok(!html.includes('Arquivada'));assert.ok(!html.includes('Cartão'));
  assert.ok(html.includes('R$ 1,00'));assert.match(html,/max="100" value="25"/);assert.ok(!html.includes('style='));
 });
+
+test('P09.1 dashboard discards all financial values when account access changes during load',async()=>{
+ let reads=0;
+ const c=createRealController({request:async(m,p)=>{
+   if(m==='auth.snapshot')return snapshot;
+   const list=rows=>({rows,next:''});
+   if(p.kind==='financial_accounts')return list(++reads===1?[{id:accountId,name:'Conta privada',kind:'cash'}]:[]);
+   if(p.kind==='account_balances')return list([{account_id:accountId,balance_cents:'99999'}]);
+   if(p.kind==='entries')return list([{id:memberId,description:'Descrição privada',source_id:accountId,amount_cents:99999}]);
+   if(p.kind==='month_summary')return list([{accounts_count:1,income_cents:'99999'}]);
+   assert.fail('unexpected '+p.kind);
+ }},()=>{});
+ c.enter(true);await settle();c.select(id);await c.page('home');
+ assert.deepEqual(c.get().data,{financial:[],scopeChanged:true});
+ const html=realPage(c.get());
+ assert.match(html,/O acesso às contas mudou/);
+ assert.doesNotMatch(html,/Descrição privada|Conta privada|999,99/);
+});
+test('P09.1 dashboard loads balances, recent movements and summary for a stable scope',async()=>{
+ const c=createRealController({request:async(m,p)=>{
+   if(m==='auth.snapshot')return snapshot;
+   const list=rows=>({rows,next:''});
+   if(p.kind==='financial_accounts')return list([{id:accountId,name:'Carteira',kind:'cash'}]);
+   if(p.kind==='account_balances')return list([{account_id:accountId,balance_cents:'12345'},{account_id:memberId,balance_cents:'99999'}]);
+   if(p.kind==='entries')return list([
+    {id:memberId,description:'Salário',kind:'income',destination_id:accountId,amount_cents:10000,competence:'2026-12-30',status:'paid'},
+    {id:id,description:'Contraparte privada',kind:'transfer',source_id:accountId,destination_id:memberId,amount_cents:99999,competence:'2026-12-30'}]);
+   if(p.kind==='month_summary')return list([{accounts_count:1,income_cents:'10000',expense_cents:'0',expected_income_cents:'10000',expected_expense_cents:'0'}]);
+   assert.fail('unexpected '+p.kind);
+ }},()=>{});
+ c.enter(true);await settle();c.select(id);await c.page('home');
+ const html=realPage(c.get());
+ assert.match(html,/Salário/);assert.match(html,/R\$ 123,45/);assert.doesNotMatch(html,/Contraparte privada|999,99/);
+ assert.equal(c.get().data.entries.length,1);assert.equal(c.get().data.balances.length,1);
+});
+test('P09.1 monthly report never shows a stale aggregate after account revocation',async()=>{
+ let reads=0;
+ const c=createRealController({request:async(m,p)=>{
+   if(m==='auth.snapshot')return snapshot;
+   const list=rows=>({rows,next:''});
+   if(p.kind==='financial_accounts')return list(++reads===1?[{id:accountId}]:[{id:memberId}]);
+   if(p.kind==='month_summary')return list([{accounts_count:1,closing_cents:'99999'}]);
+   assert.fail('unexpected '+p.kind);
+ }},()=>{});
+ c.enter(true);await settle();c.select(id);await c.page('summary','2026-12');
+ assert.deepEqual(c.get().data,{scopeChanged:true});
+ const html=realPage(c.get());assert.match(html,/O acesso às contas mudou/);assert.doesNotMatch(html,/999,99/);
+});
+test('P09.1 acceptance loads the authorized dashboard immediately',async()=>{
+ const c=createRealController({request:async(m,p)=>{
+   if(m==='auth.snapshot')return snapshot;
+   if(m==='invite.accept')return {id};
+   if(p.kind==='financial_accounts')return {rows:[{id:accountId,kind:'cash'}],next:''};
+   if(p.kind==='account_balances')return {rows:[{account_id:accountId,balance_cents:'100'}],next:''};
+   return {rows:[],next:''};
+ }},()=>{});
+ c.enter(true);await settle();await c.accept(memberId);
+ assert.equal(c.get().selected,id);assert.equal(c.get().view,'home');
+ assert.equal(c.get().data.balances[0].balance_cents,'100');
+});

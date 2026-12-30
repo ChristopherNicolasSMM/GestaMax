@@ -18,6 +18,13 @@ const server=createServer(async(req,res)=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   browser=await chromium.launch({headless:true,...(process.env.GESTAMAX_CHROMIUM_EXECUTABLE?{executablePath:process.env.GESTAMAX_CHROMIUM_EXECUTABLE}:{})});
   if(captureDir)await mkdir(captureDir,{recursive:true});
+  async function capture(page,viewport,screen){
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'overflow: '+screen+' '+viewport.width);
+   if(!captureDir)return;
+   const name=screen+'-'+viewport.width+'x'+viewport.height+'.png';
+   await page.screenshot({path:path.join(captureDir,name),fullPage:true,animations:'disabled'});
+   captures.push({file:name,screen,viewport,mode:'bridge simulada'});
+  }
   for(const viewport of [{width:1366,height:900},{width:390,height:844},{width:320,height:640}]){
    const page=await browser.newPage({viewport});
    const errors=[];const outside=[];
@@ -86,6 +93,7 @@ const server=createServer(async(req,res)=>{
    await connected.getByRole('button',{name:'Criar ambiente',exact:true}).click();
    await connected.getByRole('heading',{name:'Novo ambiente sintético'}).waitFor();
    assert.equal(await connected.getByText('Saldo atual · contas ativas autorizadas',{exact:true}).count(),1);
+   await capture(connected,viewport,'inicio');
    assert.equal(await connected.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    await connected.getByRole('button',{name:'Mais',exact:true}).click();
    await connected.getByRole('button',{name:'Membros e convites',exact:true}).click();
@@ -101,6 +109,7 @@ const server=createServer(async(req,res)=>{
    await connected.getByRole('button',{name:'Contas',exact:true}).click();
    await connected.getByRole('heading',{name:'Contas financeiras'}).waitFor();
    await connected.getByRole('heading',{name:'Cadastrar conta ou cartão'}).waitFor();
+   await capture(connected,viewport,'contas');
    await connected.getByRole('button',{name:'Detalhes',exact:true}).click();
    await connected.getByRole('button',{name:'Salvar metadados'}).waitFor();
    assert.ok(await connected.getByText('Saldo de abertura: R$ 123,45').count());
@@ -122,6 +131,7 @@ const server=createServer(async(req,res)=>{
    await ef.getByRole('button',{name:'Registrar previsão'}).click();
    await connected.getByRole('button',{name:'Confirmar',exact:true}).click();
    await connected.getByText('Salário previsto',{exact:true}).waitFor();
+   await capture(connected,viewport,'movimentos');
    await connected.getByText('Filtros',{exact:true}).click();
    await connected.locator('[data-entry-filter] [name=kind]').selectOption('expense');
    await connected.getByRole('button',{name:'Aplicar filtros'}).click();
@@ -162,7 +172,9 @@ const server=createServer(async(req,res)=>{
    await connected.getByText('Movimento: R$ 123,45 · Saldo: R$ 123,45').waitFor();
    await connected.getByRole('button',{name:'Relatórios',exact:true}).click();
    await connected.getByText('Saldo final: R$ 123,45').waitFor();
+   await capture(connected,viewport,'relatorios');
    await connected.getByRole('button',{name:'Mais',exact:true}).click();
+   await capture(connected,viewport,'mais');
    await connected.getByRole('button',{name:'Auditoria',exact:true}).click();
    await connected.getByRole('heading',{name:'Auditoria financeira'}).waitFor();
    await connected.getByRole('button',{name:'Mais',exact:true}).click();

@@ -16,6 +16,7 @@ const centsLabel=value=>{
   const n=BigInt(value), a=n<0n?-n:n;
   return (n<0n?'-':'')+'R$ '+(a/100n).toLocaleString('pt-BR')+','+(a%100n).toString().padStart(2,'0');
 };
+const sameAccountScope=(a,b)=>a.length===b.length&&a.every(x=>b.some(y=>x.id===y.id));
 const cleanState=state=>({state,workspaces:[],invites:[]});
 export function sanitizeSnapshot(raw){
   if(!raw||typeof raw!=='object')throw Error('INVALID_RESPONSE');
@@ -92,18 +93,22 @@ export function createRealController(native,update){
     const admin=['owner','admin'].includes(w.role), data={};
     if(view==='home'){
       account=new Date().toLocaleDateString('sv-SE').slice(0,7);
-      const [balances,entries,amounts]=await Promise.all([
-        rows('account_balances',workspace),rows('entries',workspace),rows('entry_amounts',workspace)]);
-      data.financial=await rows('financial_accounts',workspace);
-      data.balances=balances.filter(b=>data.financial.some(a=>a.id===b.account_id));
-      const fresh=await rows('entries',workspace);
-      data.entries=fresh.filter(e=>entries.some(x=>x.id===e.id&&x.revision===e.revision&&x.partial===e.partial)).map(e=>({...e,amounts:amounts.find(a=>a.entry_id===e.id&&a.revision===e.revision)||null}));
-      // Aggregate fetched last, with server-enforced account scope.
-      data.summary=(await rows('month_summary',workspace,account))[0];
+      // Bracket all financial reads with the authorized account scope. If it changed,
+      // discard every derived value rather than rendering a stale aggregate or transfer.
+      const initialAccounts=await rows('financial_accounts',workspace);
+      const [balances,entries,summary]=await Promise.all([
+        rows('account_balances',workspace),rows('entries',workspace),rows('month_summary',workspace,account)]);
       const finalAccounts=await rows('financial_accounts',workspace);
-      if(data.financial.length!==finalAccounts.length||data.financial.some(a=>!finalAccounts.some(f=>f.id===a.id)))delete data.summary;
       data.financial=finalAccounts;
-      data.balances=data.balances.filter(b=>finalAccounts.some(a=>a.id===b.account_id));
+      if(sameAccountScope(initialAccounts,finalAccounts)){
+        const allowed=new Set(finalAccounts.map(a=>a.id));
+        data.balances=balances.filter(b=>allowed.has(b.account_id));
+        data.entries=entries.filter(e=>{
+          const legs=[e.source_id,e.destination_id].filter(Boolean);
+          return legs.length>0&&legs.every(id=>allowed.has(id));
+        });
+        data.summary=summary[0];
+      }else data.scopeChanged=true;
     }else if(view==='members'&&admin){data.members=await rows('members',workspace);data.invites=await rows('invites',workspace);}
     else if(view==='groups'&&admin){data.groups=await rows('groups',workspace);data.members=await rows('members',workspace);data.associations=await rows('associations',workspace);}
     else if(view==='access'){
@@ -182,7 +187,11 @@ export function createRealController(native,update){
     }else if(view==='summary'){
       account=account||new Date().toLocaleDateString('sv-SE').slice(0,7);
       if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(account))throw Error('INVALID_PARAMS');
-      data.summary=(await rows('month_summary',workspace,account))[0];
+      const initialAccounts=await rows('financial_accounts',workspace);
+      const summary=(await rows('month_summary',workspace,account))[0];
+      const finalAccounts=await rows('financial_accounts',workspace);
+      if(sameAccountScope(initialAccounts,finalAccounts))data.summary=summary;
+      else data.scopeChanged=true;
     }
     else if(!['home','settings','more'].includes(view))view='home';
     // A associação ao ambiente pode continuar ativa após a revogação de um escopo.
@@ -275,7 +284,7 @@ export function createRealController(native,update){
     updateProfile(name){const workspace=selected;return run(async()=>{await request('profile.update',{name});const result=workspace?await load('settings',workspace):{snapshot:await request('auth.snapshot')};if(result.snapshot.displayName!==name.trim())throw Error('REJECTED');return {...result,message:'Perfil atualizado.'};},workspace);},
     profile(name){return run(async()=>{await request('profile.create',{name});return {snapshot:await request('auth.snapshot'),message:'Perfil criado.'};});},
     create(name,kind){return run(async()=>{const r=await request('workspace.create',{name,kind});return {...await load('home',r.id),preferred:r.id,message:'Ambiente criado.'};});},
-    accept(invite){return run(async()=>{const r=await request('invite.accept',{invite});return {snapshot:await request('auth.snapshot'),preferred:r.id,message:'Convite aceito.'};});},
+    accept(invite){return run(async()=>{const r=await request('invite.accept',{invite});return {...await load('home',r.id),preferred:r.id,message:'Convite aceito.'};});},
     invite(email){const workspace=selected;return run(async()=>{await request('invite.create',{workspace,email});return {...await load('members',workspace),preferred:workspace,message:'Convite disponibilizado na caixa de entrada do destinatário.'};},workspace);}
   };
 }
@@ -329,12 +338,14 @@ function cashChart(m){
   const max=vals.map(abs).reduce((a,b)=>a>b?a:b,1n);
   return '<div class="cash-chart">'+vals.map((v,i)=>'<div><div class="chart-label"><span>'+['Receitas efetivas','Despesas efetivas'][i]+'</span><strong>'+esc(centsLabel(v))+'</strong></div><progress class="cash-bar '+(i?'expense':'income')+'" max="100" value="'+String(abs(v)*100n/max)+'" aria-label="'+['Receitas efetivas','Despesas efetivas'][i]+'"></progress></div>').join('')+'</div>';
 }
+const scopeChangedNotice=()=>'<div class="notice info" role="status">O acesso às contas mudou durante a consulta. Atualize para carregar os valores autorizados.</div>';
 function dashboard(d,w){
+  if(d.scopeChanged)return scopeChangedNotice();
   const accounts=(d.financial||[]).filter(a=>a.kind!=='credit_card'&&!a.archived_at);
   const balance=accounts.length?exactSum(accounts.map(a=>(d.balances||[]).find(b=>b.account_id===a.id)?.balance_cents)):null;
   const m=Number(d.summary?.accounts_count)>0?d.summary:null;
   const entries=(d.entries||[]).slice().sort((a,b)=>b.competence.localeCompare(a.competence)).slice(0,5);
-  return '<div class="top-grid"><section class="card hero"><small>Saldo atual · contas ativas autorizadas</small><strong class="hero-number">'+esc(centsLabel(balance))+'</strong><div class="hero-actions">'+action('real-page','Ver contas','btn','wallet','finance')+action('real-page','Movimentos','btn','arrows','entries')+'</div></section><div class="metric-grid">'+metric('Receitas efetivas no mês',m?.income_cents,'income','positive')+metric('Despesas efetivas no mês',m?.expense_cents,'expense','negative')+metric('Receitas previstas',m?.expected_income_cents,'calendar')+metric('Despesas previstas',m?.expected_expense_cents,'clock')+'</div></div><div class="dashboard-grid">'+card('Movimentos recentes',entries.length?entries.map(e=>visualRow(e,e.competence)).join(''):empty('Sem movimentos','Os lançamentos autorizados aparecem aqui.'))+card('Minhas contas',accounts.length?accounts.map(a=>'<div class="list-item"><span class="tile-icon info">'+icon('wallet')+'</span><div class="item-main"><strong>'+esc(a.name)+'</strong><small>'+esc(accountKinds[a.kind]||a.kind)+'</small></div><strong>'+esc(centsLabel((d.balances||[]).find(b=>b.account_id===a.id)?.balance_cents))+'</strong></div>').join('')+action('real-page','Ver extrato','btn','wallet','statement'):empty('Sem contas','Cadastre ou solicite acesso a uma conta.'))+'</div>'+(m?card('Fluxo de caixa · mês atual',cashChart(m)):'')+action('real-page','Consultar resumo mensal','btn primary','chart','summary');
+  return '<div class="top-grid"><section class="card hero"><small>Saldo atual · contas ativas autorizadas</small><strong class="hero-number">'+esc(centsLabel(balance))+'</strong><div class="hero-actions">'+action('real-page','Ver contas','btn','wallet','finance')+action('real-page','Movimentos','btn','arrows','entries')+'</div></section><div class="metric-grid">'+metric('Receitas efetivas no mês',m?.income_cents,'income','positive')+metric('Despesas efetivas no mês',m?.expense_cents,'expense','negative')+metric('Receitas por competência',m?.expected_income_cents,'calendar')+metric('Despesas por competência',m?.expected_expense_cents,'clock')+'</div></div><div class="dashboard-grid">'+card('Movimentos recentes',entries.length?entries.map(e=>visualRow(e,e.competence)).join(''):empty('Sem movimentos','Os lançamentos autorizados aparecem aqui.'))+card('Minhas contas',accounts.length?accounts.map(a=>'<div class="list-item"><span class="tile-icon info">'+icon('wallet')+'</span><div class="item-main"><strong>'+esc(a.name)+'</strong><small>'+esc(accountKinds[a.kind]||a.kind)+'</small></div><strong>'+esc(centsLabel((d.balances||[]).find(b=>b.account_id===a.id)?.balance_cents))+'</strong></div>').join('')+action('real-page','Ver extrato','btn','wallet','statement'):empty('Sem contas','Cadastre ou solicite acesso a uma conta.'))+'</div>'+(m?card('Fluxo de caixa · mês atual',cashChart(m)):'')+action('real-page','Consultar resumo mensal','btn primary','chart','summary');
 }
 function moreView(w){
   const link=(k,l,i)=>action('real-page',l,'btn menu-action',i,k);
@@ -418,11 +429,12 @@ function connectedView(view,d,w,account,snapshot,theme){
       (a?card(a.name,'<p>Valores efetivos, saldo acumulado por data. Previsões não aparecem no extrato.</p>'+listCards(d.statement,r=>item(r.description,'<p>'+esc(r.effective_date)+' · '+esc(({opening:'Abertura',settle:'Liquidação',reverse:'Estorno'})[r.action]||r.action)+'</p><p>Movimento: '+esc(centsLabel(r.delta_cents))+' · Saldo: '+esc(centsLabel(r.balance_cents))+'</p>'+(r.entry_id?action('real-entry-detail','Ver lançamento','btn','notebook',r.entry_id):'')),'Nenhum movimento')):'');
   }
   if(view==='summary'){
+    if(d.scopeChanged)return scopeChangedNotice();
     const m=d.summary;
     const period='<form class="fields" data-month-filter="true"><label class="field">Mês<input type="month" required name="month" value="'+esc(account||'')+'"></label>'+submit('Consultar mês')+'</form>';
     return card('Resumo mensal',period+(m&&Number(m.accounts_count)>0?
       '<p>Contas autorizadas: '+esc(m.accounts_count)+'</p><p>Saldo inicial: '+esc(centsLabel(m.opening_cents))+'</p><p>Receitas efetivas: '+esc(centsLabel(m.income_cents))+'</p><p>Despesas efetivas: '+esc(centsLabel(m.expense_cents))+'</p><p>Transferências líquidas: '+esc(centsLabel(m.transfer_cents))+'</p><p>Aberturas de contas no mês: '+esc(centsLabel(m.opening_changes_cents))+'</p><p><strong>Saldo final: '+esc(centsLabel(m.closing_cents))+'</strong></p><p>Valores efetivos por data de liquidação/estorno; transferências só compensam quando as duas contas estão autorizadas.</p>'+
-      cashChart(m)+'<h3>Previsões por competência</h3><p>Receitas: '+esc(centsLabel(m.expected_income_cents))+' · Despesas: '+esc(centsLabel(m.expected_expense_cents))+'</p><p>Previsões não somadas ao caixa; cancelados excluídos.</p>':empty('Sem dados autorizados','Consulte um mês com contas financeiras autorizadas.')));
+      cashChart(m)+'<h3>Totais por competência</h3><p>Receitas: '+esc(centsLabel(m.expected_income_cents))+' · Despesas: '+esc(centsLabel(m.expected_expense_cents))+'</p><p>Valores integrais dos lançamentos, inclusive liquidados; cancelados excluídos. Não somados ao caixa.</p>':empty('Sem dados autorizados','Consulte um mês com contas financeiras autorizadas.')));
   }
   if(view==='entries'){
     const entries=d.entries||[], f=d.filters||{}, accounts=d.financial||[], versions=d.versions||[];

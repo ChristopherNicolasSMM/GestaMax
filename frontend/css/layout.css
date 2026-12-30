@@ -100,3 +100,5 @@
 .connected-shell progress.cash-bar.expense::-webkit-progress-value {background:var(--negative)}
 
 .connected-shell progress.cash-bar.expense {accent-color:var(--negative)}
+
+@media(max-width:760px){.connected-shell .bottom-nav .nav-link{text-align:center}}

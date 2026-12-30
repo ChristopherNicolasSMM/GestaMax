@@ -201,3 +201,5 @@ Cliente em desenvolvimento integrado às RPCs dev: membros/convites, grupos, ACL
 **P08/P09:** smoke JWT real 18/18, fixture eliminada e APK debug SDK verificado em 30/12/2026. CI Gradle completo e teste físico seguem pendentes.
 
 **P09.1 — gate corretivo de UX antes de P10:** restaurar shell original e cinco raízes com dados reais, sem fixtures no produto; seed incremental da demo autenticada com liquidações sintéticas. Aprovar testes JS, regressão em navegador desktop/mobile, build APK e validação física do usuário. Módulos futuros sinalizados; não considerar P10 iniciado.
+
+**P09.1 — revisão durante build:** proteção de escopo do dashboard/resumo e carregamento após aceite de convite, testes JS 50/50 e estáticos 7/7. Capturas das cinco raízes previstas no smoke em três resoluções; Chromium local indisponível, execução no CI e homologação permanecem abertas. Build em curso não contém esta revisão posterior. P10 continua condicionada ao gate visual.

@@ -154,3 +154,5 @@ Cliente em desenvolvimento integrado às RPCs dev: membros/convites, grupos, ACL
 **Fechamento JWT P08/P09:** 11/11 + 7/7 com login real e fixture autorizada, limpeza integral comprovada. APK debug SDK gerado e assinatura/integridade verificadas; CI Android integral e homologação física ainda pendentes.
 
 **30/12/2026 — P09.1 UX:** navegação original de cinco abas recuperada no frontend conectado; dashboard, movimentos, contas, relatório e menu administrativo usam dados autorizados do servidor. Demo: quatro liquidados, três parciais e dois previstos. 46 testes JS aprovados. Regressão visual/navegador e novo APK Codemagic pendentes; P10 após homologação UX.
+
+**P09.1 — revisão de segurança e QA:** 50/50 JS e 7/7 estáticos; painel e resumo descartam valores quando o escopo muda, aceite de convite carrega o dashboard e CI coleta capturas das cinco raízes. Visual/Android/homologação pendentes nesta revisão; P10 não iniciada.
