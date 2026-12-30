@@ -93,7 +93,12 @@ const server=createServer(async(req,res)=>{
      if(method==='auth.snapshot')result=state==='ready'?{state,displayName:'Pessoa sintética',workspaces,invites:[]}:{state};
      if(method==='profile.create'){state='ready';result={created:true};}
      if(method==='workspace.create'){const id2='10000000-0000-4000-8000-000000000002';workspaces.push({id:id2,name:params.name,kind:params.kind,role:'owner'});result={id:id2};}
-     if(method==='access.list')result={rows:[],next:''};
+     if(method==='access.list'){
+       const a='30000000-0000-4000-8000-000000000001';
+       const member={member_id:'20000000-0000-4000-8000-000000000001',display_name:'Pessoa sintética',member_role:'owner',member_status:'active'};
+       const lists={members:[member],financial_accounts:[{id:a,name:'Conta sintética',kind:'checking',currency_code:'BRL',opening_cents:12345,opening_date:'2026-12-30',institution:'',note:'',archived_at:null,revision:1}],effective:[{can_read:true,is_holder:true}]};
+       result={rows:lists[params.kind]||[],next:''};
+     }
      if(method==='invite.create')result={id:'20000000-0000-4000-8000-000000000001'};
      if(method==='auth.logout'){state='signedOut';result={remoteRevoked:true};}
      setTimeout(()=>this.onmessage({data:JSON.stringify({v:1,id:request,ok:true,result})}),10);
@@ -117,6 +122,16 @@ const server=createServer(async(req,res)=>{
    await connected.getByRole('heading',{name:'Criar grupo'}).waitFor();
    await connected.getByRole('button',{name:'Permissões',exact:true}).click();
    await connected.getByRole('heading',{name:'Escopos autorizados'}).waitFor();
+   await connected.getByRole('button',{name:'Contas',exact:true}).click();
+   await connected.getByRole('heading',{name:'Contas financeiras'}).waitFor();
+   await connected.getByRole('heading',{name:'Cadastrar conta ou cartão'}).waitFor();
+   await connected.getByRole('button',{name:'Detalhes',exact:true}).click();
+   await connected.getByRole('button',{name:'Salvar metadados'}).waitFor();
+   assert.ok(await connected.getByText('Saldo de abertura: R$ 123,45').count());
+   assert.equal(await connected.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+   await connected.getByRole('button',{name:'Categorias',exact:true}).click();
+   await connected.getByRole('heading',{name:'Nova categoria'}).waitFor();
+   assert.equal(await connected.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    await connected.getByRole('button',{name:'Perfil e configurações'}).click();
    await connected.getByRole('heading',{name:'Aparência'}).waitFor();
    await connected.getByRole('button',{name:'Escuro',exact:true}).click();

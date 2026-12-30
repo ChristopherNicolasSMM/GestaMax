@@ -1,0 +1,82 @@
+-- Apenas DB descartável ou GestaMax-dev, rollback integral. JWT simulado.
+begin;
+create function pg_temp.assert_true(ok boolean,label text) returns void language plpgsql as $$begin if ok is distinct from true then raise exception 'FAIL: %',label; end if; raise notice 'PASS: %',label; end$$;
+create function pg_temp.assert_denied(statement text,expected text,label text) returns void language plpgsql as $$begin begin execute statement; exception when others then if sqlstate<>expected then raise exception 'FAIL: % (SQLSTATE %, expected %)',label,sqlstate,expected; end if; raise notice 'PASS: %',label; return; end; raise exception 'FAIL: % (accepted)',label; end$$;
+insert into auth.users(id,email,email_confirmed_at) values
+('00000000-0000-4000-8600-000000000001','p06-1@example.invalid',now()),('00000000-0000-4000-8600-000000000002','p06-2@example.invalid',now()),('00000000-0000-4000-8600-000000000003','p06-3@example.invalid',now()),('00000000-0000-4000-8600-000000000004','p06-4@example.invalid',now()),('00000000-0000-4000-8600-000000000005','p06-5@example.invalid',now());
+insert into public.profiles(id,display_name) select id,'P06 Synthetic' from auth.users where id in ('00000000-0000-4000-8600-000000000001','00000000-0000-4000-8600-000000000002','00000000-0000-4000-8600-000000000003','00000000-0000-4000-8600-000000000004','00000000-0000-4000-8600-000000000005');
+insert into public.workspaces(id,name,kind) values('00000000-0000-4000-8600-000000000010','P06 A','family'),('00000000-0000-4000-8600-000000000011','P06 B','family');
+insert into public.members(id,workspace_id,profile_id,role) values
+('00000000-0000-4000-8600-000000000021','00000000-0000-4000-8600-000000000010','00000000-0000-4000-8600-000000000001','owner'),
+('00000000-0000-4000-8600-000000000022','00000000-0000-4000-8600-000000000010','00000000-0000-4000-8600-000000000002','admin'),
+('00000000-0000-4000-8600-000000000023','00000000-0000-4000-8600-000000000010','00000000-0000-4000-8600-000000000003','member'),
+('00000000-0000-4000-8600-000000000024','00000000-0000-4000-8600-000000000010','00000000-0000-4000-8600-000000000004','member'),
+('00000000-0000-4000-8600-000000000025','00000000-0000-4000-8600-000000000011','00000000-0000-4000-8600-000000000005','owner');
+select set_config('p06.w','00000000-0000-4000-8600-000000000010',true);
+select set_config('p06.h','00000000-0000-4000-8600-000000000023',true);
+set local role anon;
+select pg_temp.assert_denied('select * from public.accounts','42501','anon cannot read accounts');
+select pg_temp.assert_denied('select * from public.categories','42501','anon cannot read categories');
+select pg_temp.assert_denied($q$select public.create_financial_account(current_setting('p06.w')::uuid,current_setting('p06.h')::uuid,'A','cash',1,'2026-12-30')$q$,'42501','anon cannot create account');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8600-000000000002',true);
+select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8600-000000000002","role":"authenticated","is_anonymous":false}',true);
+select set_config('p06.a',public.create_financial_account(current_setting('p06.w')::uuid,current_setting('p06.h')::uuid,'Conta','checking',12345,'2026-12-30')::text,true);
+select pg_temp.assert_true((select opening_cents=12345 and currency_code='BRL' and opening_date='2026-12-30' from public.accounts where id=current_setting('p06.a')::uuid),'exact cents and date');
+select pg_temp.assert_true((select count(*)=1 from public.account_access_scopes where id=current_setting('p06.a')::uuid),'atomic ACL link');
+select pg_temp.assert_denied($q$select public.create_financial_account(current_setting('p06.w')::uuid,'00000000-0000-4000-8600-000000000025','B','cash',0,'2026-12-30')$q$,'42501','cross workspace holder rejected');
+select pg_temp.assert_denied($q$select public.create_financial_account(current_setting('p06.w')::uuid,current_setting('p06.h')::uuid,'X','cash',9007199254740992,'2026-12-30')$q$,'23514','unsafe cents rejected');
+select pg_temp.assert_denied($q$select public.create_financial_account(current_setting('p06.w')::uuid,current_setting('p06.h')::uuid,'X','credit_card',100,'2026-12-30',p_closing_day=>20,p_due_day=>5)$q$,'22023','card not opening cash');
+select pg_temp.assert_denied($q$select public.create_financial_account(current_setting('p06.w')::uuid,current_setting('p06.h')::uuid,'X','credit_card',0,'2026-12-30',p_closing_day=>32,p_due_day=>5)$q$,'23514','invalid cycle day rejected');
+select set_config('p06.card',public.create_financial_account(current_setting('p06.w')::uuid,current_setting('p06.h')::uuid,'Cartao','credit_card',0,'2026-12-30',p_closing_day=>25,p_due_day=>5,p_limit_cents=>100000)::text,true);
+select pg_temp.assert_true((select closing_day=25 and due_day=5 and credit_limit_cents=100000 from public.credit_cards where account_id=current_setting('p06.card')::uuid),'credit card config separate');
+select pg_temp.assert_true((select count(*)=2 from public.account_access_scopes where workspace_id=current_setting('p06.w')::uuid),'failed operations rolled back');
+select pg_temp.assert_denied($q$select public.update_financial_account(current_setting('p06.w')::uuid,current_setting('p06.a')::uuid,1,'Alterado','','',false)$q$,'42501','admin read not edit');
+select pg_temp.assert_denied('update public.accounts set opening_cents=0','42501','direct opening update denied');
+select pg_temp.assert_denied('delete from public.accounts','42501','direct account delete denied');
+select pg_temp.assert_denied('insert into public.card_invoices(workspace_id,card_id,closing_date,due_date) values(null,null,now(),now())','42501','invoice write deferred');
+select set_config('p06.c',public.create_category(current_setting('p06.w')::uuid,null,'expense','Moradia','','fixed_expense','2026-01-01')::text,true);
+select set_config('p06.v',(select id::text from public.category_versions where category_id=current_setting('p06.c')::uuid),true);
+select set_config('p06.v2',public.version_category(current_setting('p06.w')::uuid,current_setting('p06.c')::uuid,current_setting('p06.v')::uuid,'Habitação','','fixed_expense','2026-12-01',true)::text,true);
+select pg_temp.assert_true(public.category_for_competence(current_setting('p06.w')::uuid,current_setting('p06.c')::uuid,'2026-11-30')=current_setting('p06.v')::uuid,'history by competence');
+select pg_temp.assert_true(public.category_for_competence(current_setting('p06.w')::uuid,current_setting('p06.c')::uuid,'2026-12-01')=current_setting('p06.v2')::uuid,'exclusive interval boundary');
+select pg_temp.assert_denied($q$select public.version_category(current_setting('p06.w')::uuid,current_setting('p06.c')::uuid,current_setting('p06.v')::uuid,'X','','fixed_expense','2027-01-01',true)$q$,'23514','stale version rejected');
+select set_config('p06.v3',public.version_category(current_setting('p06.w')::uuid,current_setting('p06.c')::uuid,current_setting('p06.v2')::uuid,'Habitação','','fixed_expense','2027-01-01',false)::text,true);
+select pg_temp.assert_true(public.category_for_competence(current_setting('p06.w')::uuid,current_setting('p06.c')::uuid,'2027-01-01') is null,'disabled category cannot classify');
+select pg_temp.assert_true((select count(*)=3 from public.category_versions where category_id=current_setting('p06.c')::uuid),'disabled retains history');
+select pg_temp.assert_denied($q$select public.create_category(current_setting('p06.w')::uuid,current_setting('p06.c')::uuid,'income','X','','revenue','2026-12-30')$q$,'22023','parent direction checked');
+select pg_temp.assert_denied('update public.category_versions set name=''X''','42501','no direct category update');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8600-000000000003',true);
+select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8600-000000000003","role":"authenticated","is_anonymous":false}',true);
+select pg_temp.assert_true((select count(*)=2 from public.accounts where workspace_id=current_setting('p06.w')::uuid),'holder reads accounts');
+select pg_temp.assert_denied($q$select public.create_financial_account(current_setting('p06.w')::uuid,current_setting('p06.h')::uuid,'X','cash',0,'2026-12-30')$q$,'42501','ordinary member cannot create');
+select pg_temp.assert_true(public.update_financial_account(current_setting('p06.w')::uuid,current_setting('p06.a')::uuid,1,'Conta atualizada','','',true)=current_setting('p06.a')::uuid,'holder archives');
+select pg_temp.assert_true((select archived_at is not null and opening_cents=12345 and revision=2 from public.accounts where id=current_setting('p06.a')::uuid),'archive retains history and base');
+select pg_temp.assert_denied($q$select public.update_financial_account(current_setting('p06.w')::uuid,current_setting('p06.a')::uuid,1,'X','','',false)$q$,'23514','stale account revision');
+select pg_temp.assert_true(public.update_financial_account(current_setting('p06.w')::uuid,current_setting('p06.a')::uuid,2,'Conta atualizada','','',false)=current_setting('p06.a')::uuid,'holder restores');
+select pg_temp.assert_denied($q$select public.create_category(current_setting('p06.w')::uuid,null,'income','X','','revenue','2026-01-01')$q$,'42501','member cannot create category');
+select pg_temp.assert_true((select count(*)=3 from public.category_versions where category_id=current_setting('p06.c')::uuid),'member reads workspace category history');
+select pg_temp.assert_true(public.manage_access(current_setting('p06.w')::uuid,'grant_user','00000000-0000-4000-8600-000000000024',p_account=>current_setting('p06.a')::uuid,p_read=>true,p_write=>true,p_comment=>false)='00000000-0000-4000-8600-000000000024','ACL grant integrates finance');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8600-000000000004',true);
+select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8600-000000000004","role":"authenticated","is_anonymous":false}',true);
+select pg_temp.assert_true((select count(*)=1 from public.accounts where workspace_id=current_setting('p06.w')::uuid),'grant reads only permitted account');
+select pg_temp.assert_true((select count(*)=0 from public.credit_cards),'hidden card not leaked');
+select pg_temp.assert_denied($q$select public.update_financial_account(current_setting('p06.w')::uuid,current_setting('p06.a')::uuid,3,'X','','',false)$q$,'42501','write grant does not change metadata');
+select pg_temp.assert_denied('select * from gestamax_private.finance_audit','42501','private audit not exposed');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8600-000000000005',true);
+select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8600-000000000005","role":"authenticated","is_anonymous":false}',true);
+select pg_temp.assert_true((select count(*)=0 from public.accounts),'outsider accounts invisible');
+select pg_temp.assert_true((select count(*)=0 from public.category_versions),'outsider categories invisible');
+select pg_temp.assert_true(public.category_for_competence(current_setting('p06.w')::uuid,current_setting('p06.c')::uuid,'2026-11-30') is null,'outsider cannot resolve version');
+reset role;
+select pg_temp.assert_denied($q$update public.accounts set opening_cents=0 where id=current_setting('p06.a')::uuid$q$,'23514','base immutable even privileged update');
+select pg_temp.assert_denied($q$insert into public.category_versions(workspace_id,category_id,direction,name,dre_bucket,valid_from,created_by) values(current_setting('p06.w')::uuid,current_setting('p06.c')::uuid,'expense','Overlap','fixed_expense','2026-11-01','00000000-0000-4000-8600-000000000022')$q$,'23P01','database excludes overlapping dates');
+select pg_temp.assert_true((select count(*)=7 from gestamax_private.finance_audit where workspace_id=current_setting('p06.w')::uuid),'atomic finance audit tracks successful changes only');
+rollback;

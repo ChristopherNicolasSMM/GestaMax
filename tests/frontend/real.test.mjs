@@ -120,3 +120,28 @@ test('P05 drops holder controls when permissions change during load',async()=>{
   c.enter(true);await settle();c.select(id);await c.page('access',accountId);
   assert.deepEqual(c.get().data,{accounts:[{id:accountId}]});assert.equal(c.get().account,'');
 });
+test('P06 centavos exatos e formatos inválidos',async()=>{
+  const {centsFromDecimal}=await import('../../frontend/js/real.mjs');
+  assert.equal(centsFromDecimal('0,01'),'1');
+  assert.equal(centsFromDecimal('-123.45'),'-12345');
+  assert.equal(centsFromDecimal('90071992547409.91'),'9007199254740991');
+  for(const v of ['1,001','1e3','1.000,01','NaN','90071992547409.92'])assert.throws(()=>centsFromDecimal(v),/INVALID_PARAMS/);
+});
+test('P06 account list hides card cash and nonholder edit controls',()=>{
+  const state=sanitizeSnapshot({...snapshot,workspaces:[{...w,role:'member'}]});
+  const html=realPage({snapshot:state,selected:id,view:'finance',account:accountId,data:{financial:[{id:accountId,name:'Cartão',kind:'credit_card',opening_cents:0,opening_date:'2026-12-30',revision:1}],cards:[{account_id:accountId,closing_day:25,due_day:5,credit_limit_cents:100000}],effective:{can_read:true,is_holder:false}}});
+  assert.ok(html.includes('Obrigação do cartão'));assert.ok(html.includes('R$ 1.000,00'));assert.ok(!html.includes('Salvar metadados'));assert.ok(!html.includes('Criar conta'));
+});
+test('P06 finance revocation during load removes account and card config',async()=>{
+  let reads=0;
+  const c=createRealController({request:async(m,p)=>{
+    if(m==='auth.snapshot')return snapshot;
+    const list=rows=>({rows,next:''});
+    if(p.kind==='financial_accounts')return list(++reads===1?[{id:accountId,name:'Private'}]:[]);
+    if(p.kind==='credit_cards')return list([{account_id:accountId,credit_limit_cents:100000}]);
+    if(p.kind==='effective')return list([{can_read:true,is_holder:true}]);
+    return list([]);
+  }},()=>{});
+  c.enter(true);await settle();c.select(id);await c.page('finance',accountId);
+  assert.equal(c.get().account,'');assert.deepEqual(c.get().data.financial,[]);assert.deepEqual(c.get().data.cards,[]);assert.equal(c.get().data.effective,undefined);
+});

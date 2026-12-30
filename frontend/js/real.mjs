@@ -4,6 +4,18 @@ const types={personal:'Pessoal',family:'Familiar',business:'Empresarial',other:'
 const roles={owner:'Proprietário',admin:'Administrador',member:'Membro'};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const validName=x=>typeof x==='string'&&x.trim().length>=1&&x.length<=100;
+export function centsFromDecimal(value){
+  const m=/^(-?)([0-9]+)(?:[,.]([0-9]{1,2}))?$/.exec(String(value).trim());
+  if(!m)throw Error('INVALID_PARAMS');
+  const n=(BigInt(m[2])*100n+BigInt((m[3]||'').padEnd(2,'0')))*(m[1]? -1n:1n);
+  if(n>9007199254740991n||n< -9007199254740991n)throw Error('INVALID_PARAMS');
+  return n.toString();
+}
+const centsLabel=value=>{
+  if(!Number.isSafeInteger(value))return 'Valor indisponível';
+  const n=BigInt(value), a=n<0n?-n:n;
+  return (n<0n?'-':'')+'R$ '+(a/100n).toLocaleString('pt-BR')+','+(a%100n).toString().padStart(2,'0');
+};
 const cleanState=state=>({state,workspaces:[],invites:[]});
 export function sanitizeSnapshot(raw){
   if(!raw||typeof raw!=='object')throw Error('INVALID_RESPONSE');
@@ -78,6 +90,21 @@ export function createRealController(native,update){
           if(data.effective.is_holder===true){data.targets_user=await rows('targets_user',workspace,account);data.targets_group=await rows('targets_group',workspace,account);}
         }else account='';
       }else account='';
+    }else if(view==='finance'){
+      if(admin)data.members=await rows('members',workspace);
+      data.cards=await rows('credit_cards',workspace);
+      data.financial=await rows('financial_accounts',workspace);
+      if(account&&data.financial.some(x=>x.id===account)){
+        data.effective=(await rows('effective',workspace,account))[0];
+        if(data.effective?.can_read!==true)account='';
+      }else account='';
+      // Revalida somente os registros autorizados; não exibe metadados de cartões órfãos.
+      data.financial=await rows('financial_accounts',workspace);
+      data.cards=data.cards.filter(x=>data.financial.some(a=>a.id===x.account_id));
+      if(account&&!data.financial.some(x=>x.id===account)){account='';delete data.effective;}
+    }else if(view==='categories'){
+      data.categories=await rows('categories',workspace);
+      data.versions=await rows('category_versions',workspace);
     }else if(view==='audit'){data.audit=await rows('audit',workspace);}
     else if(!['home','settings'].includes(view))view='home';
     // A associação ao ambiente pode continuar ativa após a revogação de um escopo.
@@ -126,6 +153,17 @@ export function createRealController(native,update){
     back(){selected=null;view='home';data={};account='';message='';notify();},
     page(target,scope=''){const workspace=selected;if(workspace)return run(()=>load(target,workspace,scope),workspace);},
     change,
+    finance(method,fields){
+      const workspace=selected,target=view,scope=account;
+      return run(async()=>{
+        if(method==='finance.account.create'){
+          fields.cents=centsFromDecimal(fields.cents);
+          fields.limit=fields.limit.trim()?centsFromDecimal(fields.limit):'';
+        }
+        await request(method,{workspace,...fields});
+        return {...await load(target,workspace,scope),message:'Alteração registrada no servidor.'};
+      },workspace);
+    },
     cancel(invite){const workspace=selected;return run(async()=>{await request('invite.cancel',{workspace,invite});return {...await load('members',workspace),message:'Convite cancelado.'};},workspace);},
     updateProfile(name){const workspace=selected;return run(async()=>{await request('profile.update',{name});const result=workspace?await load('settings',workspace):{snapshot:await request('auth.snapshot')};if(result.snapshot.displayName!==name.trim())throw Error('REJECTED');return {...result,message:'Perfil atualizado.'};},workspace);},
     profile(name){return run(async()=>{await request('profile.create',{name});return {snapshot:await request('auth.snapshot'),message:'Perfil criado.'};});},
@@ -152,7 +190,7 @@ export function realPage({snapshot,selected,busy,message,view='home',data={},acc
     if(w){
       const admin=['owner','admin'].includes(w.role);
       body=card(w.name,'<p class="muted">'+esc(types[w.kind])+' · '+esc(roles[w.role])+'</p>'+action('real-back','Trocar ambiente','btn')+action('real-refresh','Atualizar','btn ghost'))+
-        '<nav class="real-nav" aria-label="Menu do ambiente">'+[['home','Início','home'],...(admin?[['members','Membros e convites','users'],['groups','Grupos','folder']]:[]),['access','Permissões','shield'],['audit','Auditoria','notebook'],['settings','Perfil e configurações','settings']].map(([key,label,ico])=>'<button type="button" class="btn" data-action="real-page" data-value="'+key+'" aria-pressed="'+(view===key)+'">'+icon(ico)+esc(label)+'</button>').join('')+'</nav>'+
+        '<nav class="real-nav" aria-label="Menu do ambiente">'+[['home','Início','home'],...(admin?[['members','Membros e convites','users'],['groups','Grupos','folder']]:[]),['finance','Contas','wallet'],['categories','Categorias','folder'],['access','Permissões','shield'],['audit','Auditoria','notebook'],['settings','Perfil e configurações','settings']].map(([key,label,ico])=>'<button type="button" class="btn" data-action="real-page" data-value="'+key+'" aria-pressed="'+(view===key)+'">'+icon(ico)+esc(label)+'</button>').join('')+'</nav>'+
         connectedView(view,data,w,account,snapshot,theme);
     }else{
       body=card('Seus ambientes','<p>Olá, '+esc(snapshot.displayName)+'. Selecione um ambiente autorizado.</p>'+
@@ -177,7 +215,52 @@ const changeForm=(op,fields,label)=>form('real-change',hidden('operation',op)+fi
 const flags=(r)=>['can_read','can_write','can_comment'].map((k,i)=>['Ler','Escrever','Comentar'][i]+': '+(r[k]===true?'sim':'não')).join(' · ');
 const memberLabel=m=>m.display_name+' · '+(roles[m.member_role]||m.member_role);
 const checkbox=(name,label)=>'<label><input type="checkbox" name="'+name+'" value="true"> '+esc(label)+'</label>';
+const accountKinds={checking:'Corrente',digital:'Digital',savings:'Poupança',investment:'Investimento',cash:'Dinheiro',personal:'Pessoal',business:'Empresarial',other:'Outra',credit_card:'Cartão de crédito'};
+const buckets={revenue:'Receita',fixed_expense:'Despesa fixa',variable_expense:'Despesa variável',financial_expense:'Despesa financeira',other_expense:'Outra despesa'};
+const optField=(label,name,value='',max=254)=>'<label class="field"><span class="label">'+esc(label)+'</span><input name="'+esc(name)+'" value="'+esc(value??'')+'" maxlength="'+max+'"></label>';
+const financeForm=(method,fields,label)=>form('finance-form',hidden('operation',method)+fields,label).replace('id="finance-form"','data-real-finance="true"');
+const stateField=(label,name)=>selectField(label,name,[['true','Sim'],['false','Não']]);
+const bucketField=()=>selectField('Classificação gerencial','bucket',Object.entries(buckets));
 function connectedView(view,d,w,account,snapshot,theme){
+  if(view==='finance'){
+    const admin=['owner','admin'].includes(w.role), members=(d.members||[]).filter(m=>m.member_status==='active');
+    let body=card('Contas financeiras', '<p class="muted">Saldo de abertura registrado; extrato e saldo realizado serão integrados após os lançamentos. Cartões não são dinheiro disponível.</p>'+
+      listCards(d.financial,a=>item(a.name,'<small>'+esc(accountKinds[a.kind]||a.kind)+' · '+esc(a.archived_at?'Arquivada':'Ativa')+'</small>'+
+       '<p>'+esc(a.kind==='credit_card'?'Obrigação do cartão — faturas ainda indisponíveis':centsLabel(a.opening_cents))+'</p>'+action('real-finance-account','Detalhes','btn','wallet',a.id))));
+    if(admin&&members.length)body+=card('Cadastrar conta ou cartão',financeForm('finance.account.create',
+      field('Nome','name')+selectField('Titular','holder',members.map(m=>[m.member_id,memberLabel(m)]))+
+      selectField('Tipo','kind',Object.entries(accountKinds))+field('Saldo de abertura em reais (cartão: 0)','cents')+
+      field('Data-base','date','date')+optField('Instituição','institution','',100)+optField('Observação','note')+
+      '<p class="muted">Somente para cartão: informe os dias de fechamento e vencimento (1 a 31) e, opcionalmente, o limite.</p>'+
+      optField('Dia de fechamento','closing','',2)+optField('Dia de vencimento','due','',2)+optField('Limite em reais','limit','',24),'Criar conta'));
+    const a=(d.financial||[]).find(x=>x.id===account);
+    if(a&&d.effective?.can_read===true){
+      const cc=(d.cards||[]).find(x=>x.account_id===a.id);
+      body+=card(a.name,'<p>'+esc(a.institution||'Sem instituição')+' · '+esc(a.opening_date)+'</p>'+
+       '<p>'+esc(a.note||'')+'</p>'+ (cc?'<p>Fechamento: dia '+esc(cc.closing_day)+' · Vencimento: dia '+esc(cc.due_day)+'</p><p>Limite: '+esc(cc.credit_limit_cents===null?'Não informado':centsLabel(cc.credit_limit_cents))+'</p>':'<p>Saldo de abertura: '+esc(centsLabel(a.opening_cents))+'</p>')+
+       action('real-account','Consultar permissões','btn','shield',a.id)+
+       (d.effective.is_holder===true?financeForm('finance.account.update',hidden('account',a.id)+hidden('revision',a.revision)+
+        '<label class="field"><span class="label">Nome</span><input name="name" required maxlength="100" value="'+esc(a.name)+'"></label>'+
+        optField('Instituição','institution',a.institution,100)+optField('Observação','note',a.note)+stateField('Arquivar conta','archived'),'Salvar metadados'):''));
+    }
+    return body;
+  }
+  if(view==='categories'){
+    const admin=['owner','admin'].includes(w.role), versions=d.versions||[], cats=d.categories||[];
+    let body=card('Categorias e vigências',listCards(cats,c=>{
+      const history=versions.filter(v=>v.category_id===c.id).sort((a,b)=>b.valid_from.localeCompare(a.valid_from)), latest=history.find(v=>v.valid_until===null);
+      if(!latest)return '';
+      return item(latest.name,'<small>'+esc(c.direction==='income'?'Receita':'Despesa')+' · '+esc(latest.enabled?'Última versão habilitada':'Última versão desabilitada')+'</small>'+
+        history.map(v=>'<p>'+esc(v.name)+' · '+esc(v.valid_from)+' até '+esc(v.valid_until||'sem término')+' (fim exclusivo) · '+esc(buckets[v.dre_bucket]||v.dre_bucket)+' · '+esc(v.enabled?'Habilitada':'Desabilitada')+'</p>').join('')+
+        (admin?financeForm('finance.category.version',hidden('category',c.id)+hidden('previous',latest.id)+field('Nome da nova versão','name')+optField('Descrição','description',latest.description)+bucketField()+field('Início da nova vigência','date','date')+stateField('Habilitar nova versão','enabled'),'Criar versão'):''));
+    }));
+    if(admin)body+=card('Nova categoria',financeForm('finance.category.create',field('Nome','name')+
+      selectField('Tipo','direction',[['income','Receita'],['expense','Despesa']])+
+      '<label class="field"><span class="label">Categoria pai (opcional)</span><select name="parent"><option value="">Nenhuma</option>'+cats.map(c=>{const v=versions.find(v=>v.category_id===c.id&&v.valid_until===null);return v?'<option value="'+esc(c.id)+'">'+esc(v.name)+'</option>':'';}).join('')+'</select></label>'+
+      optField('Descrição','description')+bucketField()+field('Início da vigência','date','date'),'Criar categoria'));
+    return body;
+  }
+
   if(view==='members'){
     const admin=['owner','admin'].includes(w.role);
     if(!admin)return '';

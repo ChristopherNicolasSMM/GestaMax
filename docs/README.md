@@ -20,6 +20,7 @@
 - [Captura, conciliação e DE-PARA](AUTOMATION.md)
 - [Segurança, permissões e privacidade](SECURITY.md)
 - [P03 — Auth, migrations e RLS](P03_ACCESS.md)
+- [P06 — fundação financeira](P06_FINANCE.md)
 - [P05 — backend de administração/ACL aplicado em dev](P05_ADMIN_CANDIDATE.md)
 - [P04 — Auth, ambientes e convites (backend)](P04_AUTH_WORKSPACES.md)
 - [Bridge nativa e política de origem (P02)](NATIVE_BRIDGE.md)
@@ -91,3 +92,6 @@ Cliente em desenvolvimento integrado às RPCs dev: membros/convites, grupos, ACL
 
 
 **30/12/2026 — evidências complementares P05:** revisão `a72a7db`: JavaScript 32/32, estáticos 6/6, Kotlin/JVM 23/23, SQL local 147/147, cliente Kotlin 45/45 com JWT real via adaptador curl de teste no GestaMax-dev (não transporte Android); corrida de revisão de grupo aprovada. Codemagic navegador #3 e Android #6 finished, sem APK/AAB. Fixture removida e zero registros sintéticos confirmado. Ver [evidências](VALIDATION.md) no repositório. P04/P05 ainda abertas para os gates físicos/recuperação; P06 não iniciada.
+
+
+**30/12/2026 — P06 iniciada por autorização expressa:** D03 competência para vigência da categoria; D04 cartão/fatura/parcelas no escopo inicial sem dupla contagem; D08 investimentos por saldo registrado, aporte/resgate como transferência e rendimento como receita, sem cotação automática; owner/admin cria conta com titular ativo, titular edita metadados. Fundação financeira aplicada em GestaMax-dev: contas BRL de centavos exatos, cartão/estrutura de faturas, categorias/versionamento, RLS e RPCs auditadas, telas conectadas sem saldo/extrato fictício. SQL local 188/188, P06 SQL dev com rollback sem erro, zero dados sintéticos; JS 35/35, estáticos 6/6. CI da revisão e HTTP JWT real P06 pendentes. Ver **[P06 — fundação financeira](P06_FINANCE.md)**. Gates P04/P05 físicos/recuperação diferidos ao marco final, P06 ainda aberta, P07 não iniciada, sem APK/AAB nem produção.

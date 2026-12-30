@@ -50,4 +50,18 @@ class AccessContractTest {
             assertEquals("/rest/v1/rpc/cancel_invite",path);assertEquals("POST",method);assertEquals(subject,body!!.getString("p_invite"));true
         }
     }
+    @Test fun financeUsesCentsAndFixedRpc(){
+        val p=JSONObject().put("workspace",workspace).put("holder",subject).put("name","Conta").put("kind","checking")
+            .put("cents","12345").put("date","2026-12-30").put("institution","").put("note","").put("closing","").put("due","").put("limit","")
+        AccessContract.execute("finance.account.create",p,subject){path,method,body->
+            assertEquals("/rest/v1/rpc/create_financial_account",path)
+            assertTrue(AccessContract.allowedPath(path,method))
+            assertEquals(12345L,body!!.getLong("p_opening_cents"))
+            assertEquals("2026-12-30",body.getString("p_opening_date"))
+            account
+        }
+        p.put("cents","1.01")
+        reject{AccessContract.execute("finance.account.create",p,subject){_,_,_->error("unexpected transport")}}
+        assertFalse(AccessContract.allowedPath("/rest/v1/rpc/create_financial_account","GET"))
+    }
 }

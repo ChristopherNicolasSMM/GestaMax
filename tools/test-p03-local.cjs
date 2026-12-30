@@ -1,12 +1,13 @@
 // PostgreSQL WASM em memória: não conecta a host externo nem aceita URL de banco.
 const {PGlite}=require('@electric-sql/pglite');
+const {btree_gist}=require('@electric-sql/pglite/contrib/btree_gist');
 const fs=require('node:fs');
 const path=require('node:path');
 const assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 (async()=>{
- const pg=new PGlite(); let passed=0;
+ const pg=new PGlite({extensions:{btree_gist}}); let passed=0;
  try {
   console.log((await pg.query('select version()')).rows[0].version);
   await pg.exec(read('supabase/tests/auth_mock.sql'));
@@ -14,7 +15,7 @@ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
    await pg.exec(read('supabase/migrations/'+file));
    console.log('Migration: '+file);
   }
-  const suites=['p03_access_assertions.sql','p04_workspace_assertions.sql','p05_access_assertions.sql'];
+  const suites=['p03_access_assertions.sql','p04_workspace_assertions.sql','p05_access_assertions.sql','p06_finance_assertions.sql'];
   for(const file of suites) {
   passed=0;
   const sql=read('supabase/tests/'+file);

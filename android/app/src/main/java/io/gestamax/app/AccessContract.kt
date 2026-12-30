@@ -9,6 +9,10 @@ internal object AccessContract {
         "profile.update" to setOf("name"),
         "invite.cancel" to setOf("workspace","invite"),
         "access.list" to setOf("workspace","account","kind","cursor"),
+        "finance.account.create" to setOf("workspace","holder","name","kind","cents","date","institution","note","closing","due","limit"),
+        "finance.account.update" to setOf("workspace","account","revision","name","institution","note","archived"),
+        "finance.category.create" to setOf("workspace","parent","direction","name","description","bucket","date"),
+        "finance.category.version" to setOf("workspace","category","previous","name","description","bucket","date","enabled"),
         "access.change" to setOf("workspace","action","subject","account","member","name","role","active","write","comment","revision")
     )
     fun validEnvelope(method:String,p:JSONObject):Boolean =
@@ -16,13 +20,20 @@ internal object AccessContract {
     private val uid="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
     private data class Table(val name:String,val columns:String,val sort:String,val account:Boolean=false)
     private val tables=mapOf(
+        "financial_accounts" to Table("accounts","id,name,institution,kind,currency_code,opening_cents,opening_date,note,archived_at,revision","id"),
+        "credit_cards" to Table("credit_cards","account_id,closing_day,due_day,credit_limit_cents","account_id"),
+        "categories" to Table("categories","id,parent_id,direction","id"),
+        "category_versions" to Table("category_versions","id,category_id,direction,name,description,dre_bucket,valid_from,valid_until,enabled","id"),
         "groups" to Table("groups","id,name,active,membership_revision","id"),
         "associations" to Table("group_members","group_id,member_id,active","group_id,member_id"),
         "accounts" to Table("account_access_scopes","id,active","id"),
         "direct" to Table("account_user_grants","member_id,can_read,can_write,can_comment,revoked_at","member_id",true),
         "inherited" to Table("account_group_grants","group_id,approved_membership_revision,can_read,can_write,can_comment,revoked_at","group_id",true)
     )
+    private val financeRpcs = setOf("create_financial_account","update_financial_account","create_category","version_category").map{"/rest/v1/rpc/$it"}.toSet()
     fun allowedPath(path:String,method:String):Boolean {
+        if(method=="POST" && path in financeRpcs)return true
+
         if(method=="PATCH") return Regex("/rest/v1/profiles[?]id=eq[.]$uid").matches(path)
         return method=="GET" && tables.values.any { t ->
             val prefix="/rest/v1/${t.name}?select=${t.columns}&workspace_id=eq."
@@ -35,6 +46,11 @@ internal object AccessContract {
     private fun invalid():Nothing=throw AuthFailure("INVALID_PARAMS")
     private fun flag(s:String):Boolean=when(s){"true"->true;"false"->false;else->invalid()}
     private fun revision(s:String):Long=s.toLongOrNull()?.takeIf{it in 1..9007199254740991L}?:invalid()
+    private fun cents(s:String):Long=s.toLongOrNull()?.takeIf{it in -9007199254740991L..9007199254740991L}?:invalid()
+    private fun date(s:String):String=try {
+        java.time.LocalDate.parse(s).takeIf{it.year in 1900..9999&&it.toString()==s}?.toString()?:invalid()
+    }catch(_:java.time.format.DateTimeParseException){invalid()}
+    private fun day(s:String):Int=s.toIntOrNull()?.takeIf{it in 1..31}?:invalid()
     private fun obj(vararg values:Pair<String,Any>):JSONObject=JSONObject().apply{values.forEach{put(it.first,it.second)}}
     private fun list(value:Any?):JSONArray=value as? JSONArray?:throw AuthFailure("INVALID_RESPONSE")
     // Remove campos não previstos também da resposta, mesmo se o servidor devolver outros.
@@ -56,6 +72,45 @@ internal object AccessContract {
             return obj("updated" to true)
         }
         val workspace=AuthInput.uuid(v("workspace"))
+        if(method.startsWith("finance.")){
+            val body=obj("p_workspace" to workspace)
+            val name=AuthInput.name(v("name"))
+            body.put("p_name",name)
+            val endpoint=when(method){
+                "finance.account.create"->{
+                    val kind=v("kind").takeIf{it in setOf("checking","digital","savings","investment","cash","personal","business","other","credit_card")}?:invalid()
+                    val value=cents(v("cents"))
+                    body.put("p_holder",AuthInput.uuid(v("holder"))).put("p_kind",kind).put("p_opening_cents",value).put("p_opening_date",date(v("date")))
+                        .put("p_institution",v("institution")).put("p_note",v("note"))
+                    if(kind=="credit_card"){
+                        if(value!=0L)invalid()
+                        body.put("p_closing_day",day(v("closing"))).put("p_due_day",day(v("due")))
+                        if(v("limit").isNotEmpty())body.put("p_limit_cents",cents(v("limit")).takeIf{it>=0}?:invalid())
+                    }else if(listOf("closing","due","limit").any{v(it).isNotEmpty()})invalid()
+                    "create_financial_account"
+                }
+                "finance.account.update"->{
+                    body.put("p_account",AuthInput.uuid(v("account"))).put("p_revision",revision(v("revision")))
+                        .put("p_institution",v("institution")).put("p_note",v("note")).put("p_archived",flag(v("archived")))
+                    "update_financial_account"
+                }
+                "finance.category.create","finance.category.version"->{
+                    val bucket=v("bucket").takeIf{it in setOf("revenue","fixed_expense","variable_expense","financial_expense","other_expense")}?:invalid()
+                    body.put("p_description",v("description")).put("p_bucket",bucket).put("p_from",date(v("date")))
+                    if(method=="finance.category.create"){
+                        val direction=v("direction").takeIf{it in setOf("income","expense")}?:invalid()
+                        if((direction=="income")!=(bucket=="revenue"))invalid()
+                        body.put("p_direction",direction).put("p_parent",if(v("parent").isEmpty())JSONObject.NULL else AuthInput.uuid(v("parent")))
+                        "create_category"
+                    }else{
+                        body.put("p_category",AuthInput.uuid(v("category"))).put("p_previous",AuthInput.uuid(v("previous"))).put("p_enabled",flag(v("enabled")))
+                        "version_category"
+                    }
+                }
+                else->invalid()
+            }
+            return obj("id" to AuthInput.uuid(rpc(endpoint,body) as? String?:""))
+        }
         if(method=="invite.cancel") {
             if(rpc("cancel_invite",obj("p_workspace" to workspace,"p_invite" to AuthInput.uuid(v("invite"))))!=true) throw AuthFailure("REJECTED")
             return obj("updated" to true)

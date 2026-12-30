@@ -24,6 +24,10 @@ export function createNativeClient(transport, timeoutMs=1500) {
       'profile.create':['name'], 'workspace.create':['name','kind'], 'invite.create':['workspace','email'], 'invite.accept':['invite'],
       'profile.update':['name'], 'invite.cancel':['workspace','invite'],
       'access.list':['workspace','account','kind','cursor'],
+      'finance.account.create':['workspace','holder','name','kind','cents','date','institution','note','closing','due','limit'],
+      'finance.account.update':['workspace','account','revision','name','institution','note','archived'],
+      'finance.category.create':['workspace','parent','direction','name','description','bucket','date'],
+      'finance.category.version':['workspace','category','previous','name','description','bucket','date','enabled'],
       'access.change':['workspace','action','subject','account','member','name','role','active','write','comment','revision']
     };
     if(!Object.hasOwn(fields,method))return Promise.reject(new Error('METHOD_NOT_ALLOWED'));
@@ -35,7 +39,7 @@ export function createNativeClient(transport, timeoutMs=1500) {
     if(pending.size>=8)return Promise.reject(new Error('BRIDGE_BUSY'));
     const id='p02-'+(++sequence);
     return new Promise((resolve,reject)=>{
-      const timer=setTimeout(()=>{pending.delete(id);reject(new Error('BRIDGE_TIMEOUT'));},method.startsWith("auth.")||method.startsWith("profile.")||method.startsWith("workspace.")||method.startsWith("invite.")||method.startsWith("access.")?120000:timeoutMs);
+      const timer=setTimeout(()=>{pending.delete(id);reject(new Error('BRIDGE_TIMEOUT'));},method.startsWith("auth.")||method.startsWith("profile.")||method.startsWith("workspace.")||method.startsWith("invite.")||method.startsWith("access.")||method.startsWith("finance.")?120000:timeoutMs);
       pending.set(id,{resolve,reject,timer});
       try{transport.postMessage(JSON.stringify({v:1,id,method,params}));}
       catch{clearTimeout(timer);pending.delete(id);reject(new Error('BRIDGE_TRANSPORT_ERROR'));}
