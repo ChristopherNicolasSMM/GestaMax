@@ -158,3 +158,5 @@ Cliente em desenvolvimento integrado às RPCs dev: membros/convites, grupos, ACL
 **P09.1 — revisão de segurança e QA:** 50/50 JS e 7/7 estáticos; painel e resumo descartam valores quando o escopo muda, aceite de convite carrega o dashboard e CI coleta capturas das cinco raízes. Visual/Android/homologação pendentes nesta revisão; P10 não iniciada.
 
 **P10 — candidata em branch própria:** recorrências T14/T15, calendário, lote inicial de previsões e expansão autenticada, SQL local 25/25 (total 298/298), JS 54/54, estáticos 7/7; sem deploy, cron, APK, JWT real ou homologação. P09.1 ainda condiciona integração na main. P11 permanece planejada.
+
+**P10 — integração dev:** homologação P09.1 confirmada pelo usuário; migration P10 instalada em GestaMax-dev. PostgreSQL WASM 303/303, SQL dev 30/30 sem erro/rollback, JS 54/54, estáticos 7/7. Worker autônomo privado pronto; ativação persistente cron pendente de autorização específica. Android/JWT real pendentes. Pausa/encerramento: preservar todos os lançamentos materializados.

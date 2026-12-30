@@ -1,4 +1,3 @@
--- P10 candidate: not in deployable migrations until the P09.1 gate.
 begin;
 create table gestamax_private.recurring_series (
  id uuid primary key, workspace_id uuid not null references public.workspaces(id),
@@ -152,4 +151,85 @@ language sql stable security invoker set search_path='' as $$select * from gesta
 revoke all on function gestamax_private.recurrence_date(date,text,integer,integer) from public,anon,authenticated,service_role;
 revoke all on function gestamax_private.create_recurring(uuid,uuid,text,text,bigint,uuid,uuid,uuid,date,integer,text,integer,date,integer,text),public.create_recurring(uuid,uuid,text,text,bigint,uuid,uuid,uuid,date,integer,text,integer,date,integer,text),gestamax_private.generate_recurring(uuid,uuid,date),public.generate_recurring(uuid,uuid,date),gestamax_private.list_recurring(uuid,integer),public.list_recurring(uuid,integer) from public,anon,authenticated,service_role;
 grant execute on function gestamax_private.create_recurring(uuid,uuid,text,text,bigint,uuid,uuid,uuid,date,integer,text,integer,date,integer,text),public.create_recurring(uuid,uuid,text,text,bigint,uuid,uuid,uuid,date,integer,text,integer,date,integer,text),gestamax_private.generate_recurring(uuid,uuid,date),public.generate_recurring(uuid,uuid,date),gestamax_private.list_recurring(uuid,integer),public.list_recurring(uuid,integer) to authenticated;
+
+
+alter table gestamax_private.recurring_series add column last_attempt_at timestamptz;
+alter table gestamax_private.recurring_series add column last_worker_result text check(last_worker_result in ('ok','blocked'));
+create index recurring_worker_order on gestamax_private.recurring_series(last_attempt_at nulls first,id);
+
+-- Explicit stored actor, not a forged JWT. Private helper can only be reached by
+-- the database-owner worker; its authority is revalidated for every generation.
+create function gestamax_private.recurring_actor_write(w uuid,a uuid,actor uuid)
+returns boolean language sql stable security definer set search_path='' as $$
+ select exists(
+ select 1 from public.account_access_scopes s
+ join public.members m on m.workspace_id=s.workspace_id and m.id=actor and m.status='active'
+ join public.workspaces ws on ws.id=m.workspace_id and ws.active and ws.currency_code='BRL'
+ join auth.users u on u.id=m.profile_id and u.email_confirmed_at is not null and u.email is not null
+ join public.members h on h.workspace_id=s.workspace_id and h.id=s.holder_member_id and h.status='active'
+ where s.workspace_id=w and s.id=a and s.active
+ and coalesce((to_jsonb(u)->>'is_anonymous')::boolean,false)=false
+ and coalesce((to_jsonb(u)->>'banned_until')::timestamptz,'-infinity'::timestamptz)<=now()
+ and (s.holder_member_id=actor
+ or exists(select 1 from public.account_user_grants g where g.workspace_id=w and g.account_id=a and g.member_id=actor and g.revoked_at is null and g.can_read and g.can_write)
+ or exists(select 1 from public.account_group_grants g join public.groups gr on (gr.workspace_id,gr.id)=(g.workspace_id,g.group_id)
+ join public.group_members gm on (gm.workspace_id,gm.group_id)=(gr.workspace_id,gr.id)
+ where g.workspace_id=w and g.account_id=a and gm.member_id=actor and gm.active and gr.active and g.revoked_at is null
+ and g.approved_membership_revision=gr.membership_revision and g.can_read and g.can_write)))
+$$;
+create function gestamax_private.worker_generate_recurring(w uuid,s uuid)
+returns integer language plpgsql security definer set search_path='' as $$
+declare v gestamax_private.recurring_versions%rowtype; e public.entries%rowtype; actor uuid; a uuid; n integer; d date; today date; horizon date; ver uuid; made integer:=0;
+begin
+ select (clock_timestamp() at time zone timezone)::date into today from public.workspaces where id=w and active and currency_code='BRL' for update;
+ if not found then raise exception 'ACCESS_DENIED' using errcode='42501'; end if;
+ select creator_member_id into actor from gestamax_private.recurring_series where workspace_id=w and id=s;
+ select * into v from gestamax_private.recurring_versions where workspace_id=w and series_id=s order by version desc limit 1;
+ if not found or actor is null then raise exception 'ACCESS_DENIED' using errcode='42501'; end if;
+ foreach a in array array[v.source_id,v.destination_id] loop
+  if a is not null and not gestamax_private.recurring_actor_write(w,a,actor) then raise exception 'ACCESS_DENIED' using errcode='42501'; end if;
+ end loop;
+ horizon:=(today+interval '12 months')::date;
+ select coalesce(max(ordinal)+1,0) into n from gestamax_private.recurring_occurrences where workspace_id=w and series_id=s;
+ while made<400 and n<=100000 loop
+  exit when v.end_count is not null and n>=v.end_count;
+  d:=gestamax_private.recurrence_date(v.anchor_date,v.unit,v.step,n);
+  exit when d is null or d>horizon or (v.end_date is not null and d>v.end_date);
+  foreach a in array array[v.source_id,v.destination_id] loop
+   if a is not null and not exists(select 1 from public.accounts where workspace_id=w and id=a and archived_at is null and kind<>'credit_card' and opening_date<=d) then raise exception 'INVALID_ACCOUNT' using errcode='22023'; end if;
+  end loop;
+  ver:=null;
+  if v.kind<>'transfer' then
+   select id into ver from public.category_versions where workspace_id=w and category_id=v.category_id and direction=v.kind and enabled and valid_from<=d and (valid_until is null or d<valid_until);
+   if not found then raise exception 'INVALID_CATEGORY' using errcode='22023'; end if;
+  end if;
+  insert into public.entries(id,workspace_id,kind,description,amount_cents,source_id,destination_id,category_version_id,competence,due_date,note,created_by,updated_by)
+   values(gen_random_uuid(),w,v.kind,v.description,v.amount_cents,v.source_id,v.destination_id,ver,d,d+v.due_offset,v.note,actor,actor) returning * into e;
+  insert into gestamax_private.entry_audit(workspace_id,entry_id,actor_member_id,action,before_row,after_row) values(w,e.id,actor,'create',null,to_jsonb(e));
+  insert into gestamax_private.recurring_occurrences values(w,s,n,v.version,d,e.id);
+  n:=n+1; made:=made+1;
+ end loop;
+ return made;
+end $$;
+
+-- Called exclusively by a database-owner cron job after separate activation.
+-- Fair bounded work; one invalid series never rolls back another.
+create function gestamax_private.run_recurring_worker()
+returns integer language plpgsql security definer set search_path='' as $$
+declare r record; made integer:=0; outcome text;
+begin
+ if not pg_try_advisory_xact_lock(19460010) then return 0; end if;
+ for r in select id,workspace_id from gestamax_private.recurring_series
+ where last_attempt_at is null or last_attempt_at<now()-interval '20 hours'
+ order by last_attempt_at nulls first,id limit 20
+ loop
+  begin
+   made:=made+gestamax_private.worker_generate_recurring(r.workspace_id,r.id);outcome:='ok';
+  exception when insufficient_privilege or invalid_parameter_value or check_violation or foreign_key_violation then outcome:='blocked';
+  end;
+  update gestamax_private.recurring_series set last_attempt_at=clock_timestamp(),last_worker_result=outcome where id=r.id and workspace_id=r.workspace_id;
+ end loop;
+ return made;
+end $$;
+revoke all on function gestamax_private.recurring_actor_write(uuid,uuid,uuid),gestamax_private.worker_generate_recurring(uuid,uuid),gestamax_private.run_recurring_worker() from public,anon,authenticated,service_role;
 commit;

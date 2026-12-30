@@ -53,10 +53,31 @@ select pg_temp.assert_true((select count(*)=0 from public.entries where descript
 select pg_temp.assert_true((select count(*)=0 from public.list_recurring(current_setting('p10.w')::uuid) where id=current_setting('p10.atomic')::uuid),'failed create leaves no series');
 select pg_temp.assert_denied('select * from gestamax_private.recurring_series','42501','series private tables denied');
 select pg_temp.assert_denied('select * from gestamax_private.recurring_occurrences','42501','occurrence mapping private');
+
+-- Worker cannot be called by clients, and no JWT is needed or fabricated inside the privileged job.
+select pg_temp.assert_denied('select gestamax_private.run_recurring_worker()','42501','authenticated worker denied');
+select set_config('p10.worker',gen_random_uuid()::text,true);
+
+reset role;
+select set_config('request.jwt.claim.sub','',true);
+select set_config('request.jwt.claims','{}',true);
+-- Private synthetic fixture with zero materialized occurrences, to simulate a due worker.
+insert into gestamax_private.recurring_series(id,workspace_id,creator_member_id) values(current_setting('p10.worker')::uuid,current_setting('p10.w')::uuid,'00000000-0000-4000-9000-000000000021');
+insert into gestamax_private.recurring_versions(workspace_id,series_id,version,kind,description,amount_cents,source_id,category_id,anchor_date,due_offset,unit,step)
+values(current_setting('p10.w')::uuid,current_setting('p10.worker')::uuid,1,'expense','Worker scheduled',39,current_setting('p10.a')::uuid,current_setting('p10.c')::uuid,current_date,0,'month',1);
+select pg_temp.assert_true(gestamax_private.run_recurring_worker()>0,'worker creates future forecasts without JWT');
+select pg_temp.assert_true(gestamax_private.worker_generate_recurring(current_setting('p10.w')::uuid,current_setting('p10.worker')::uuid)=0,'worker retry no duplicate');
+select pg_temp.assert_true((select bool_and(status='planned' and amount_cents=39) from public.entries where description='Worker scheduled'),'worker only planned exact cents');
+update public.account_access_scopes set active=false where id=current_setting('p10.a')::uuid;
+select pg_temp.assert_denied($q$select gestamax_private.worker_generate_recurring(current_setting('p10.w')::uuid,current_setting('p10.worker')::uuid)$q$,'42501','worker respects account scope revocation');
+update public.account_access_scopes set active=true where id=current_setting('p10.a')::uuid;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-9000-000000000001',true);
+select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-9000-000000000001","role":"authenticated","is_anonymous":false}',true);
 select public.manage_access(current_setting('p10.w')::uuid,'grant_user','00000000-0000-4000-9000-000000000024',p_account=>current_setting('p10.a')::uuid,p_read=>true,p_write=>false,p_comment=>false);
 select set_config('request.jwt.claim.sub','00000000-0000-4000-9000-000000000004',true);
 select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-9000-000000000004","role":"authenticated","is_anonymous":false}',true);
-select pg_temp.assert_true((select count(*)=3 and bool_and(not can_generate) from public.list_recurring(current_setting('p10.w')::uuid)),'viewer cannot generate and partial transfer series hidden');
+select pg_temp.assert_true((select count(*)=4 and bool_and(not can_generate) from public.list_recurring(current_setting('p10.w')::uuid)),'viewer cannot generate and partial transfer series hidden');
 select pg_temp.assert_denied($q$select public.generate_recurring(current_setting('p10.w')::uuid,current_setting('p10.daily')::uuid)$q$,'42501','viewer generation denied');
 select pg_temp.assert_true((select count(*)=0 from public.list_recurring('00000000-0000-4000-9000-000000000011')),'other workspace hidden');
 reset role;

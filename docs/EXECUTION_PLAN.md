@@ -205,3 +205,5 @@ Cliente em desenvolvimento integrado às RPCs dev: membros/convites, grupos, ACL
 **P09.1 — revisão durante build:** proteção de escopo do dashboard/resumo e carregamento após aceite de convite, testes JS 50/50 e estáticos 7/7. Capturas das cinco raízes previstas no smoke em três resoluções; Chromium local indisponível, execução no CI e homologação permanecem abertas. Build em curso não contém esta revisão posterior. P10 continua condicionada ao gate visual.
 
 **P10 — continuidade isolada autorizada:** fatia candidata em branch própria, SQL em `supabase/pending/` (não deployável), tela/bridge/RPC e testes isolados. Ver [P10](P10_RECURRING.md). Não considerar P09.1 homologada nem P10 integrada; revisão D07 de encerramento e agendador autônomo permanecem abertos.
+
+**P09.1 homologação confirmada pelo usuário; P10 aplicada em GestaMax-dev.** Worker privado implementado, 303/303 SQL local e 30/30 SQL dev com rollback, sem alterar dados existentes. Ativação cron aguarda autorização persistente específica; CI Android e JWT real pendentes. D07 decidido: preservar previsões materializadas ao pausar/encerrar. P11 pode ser preparada isoladamente.
