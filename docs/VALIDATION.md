@@ -198,3 +198,15 @@ Commit funcional testado: `a72a7db5a17bade362b6f30b24a060bc5e53bc56`. Node 32/32
 
 
 **30/12/2026 — P06 iniciada por autorização expressa:** D03 competência para vigência da categoria; D04 cartão/fatura/parcelas no escopo inicial sem dupla contagem; D08 investimentos por saldo registrado, aporte/resgate como transferência e rendimento como receita, sem cotação automática; owner/admin cria conta com titular ativo, titular edita metadados. Fundação financeira aplicada em GestaMax-dev: contas BRL de centavos exatos, cartão/estrutura de faturas, categorias/versionamento, RLS e RPCs auditadas, telas conectadas sem saldo/extrato fictício. SQL local 188/188, P06 SQL dev com rollback sem erro, zero dados sintéticos; JS 35/35, estáticos 6/6. CI da revisão e HTTP JWT real P06 pendentes. Ver **[P06 — fundação financeira](P06_FINANCE.md)**. Gates P04/P05 físicos/recuperação diferidos ao marco final, P06 ainda aberta, P07 não iniciada, sem APK/AAB nem produção.
+
+
+## CI P06 — evidências de 30/12/2026
+
+Revisão funcional `df2fb3885cedf8c06c564036de6fd548f0430ab8`, versão `0.2.0-dev.P06` (versionCode 6), main exclusivamente destinada ao desenvolvimento nesta entrega.
+
+- [Android #7](https://codemagic.io/app/6b33abaaaa8d15f132d0e86d/build/6b34e6ca67357fbc819e27b9): **finished**, 2m27s; `BUILD SUCCESSFUL in 1m 38s`, compileDebugUnitTestKotlin, testDebugUnitTest e lintDebug executados; ZIP de relatórios 37,22 KB, sem assemble/bundle/APK/AAB.
+- [Navegador #4](https://codemagic.io/app/6b33abaaaa8d15f132d0e86d/build/6b34e6da67357fbc819e27c3): **finished**, 1m05s; seis cenários PASS, demo e bridge simulada em 1366×900, 390×844 e 320×640, incluindo contas, detalhes e categorias; ZIP 1,86 MB. Não equivale a WebView físico, JWT real nem inspeção visual integral.
+- [SQL isolado #1](https://codemagic.io/app/6b33abaaaa8d15f132d0e86d/build/6b34e75267357fbc819e280b): **finished**, 47s; PostgreSQL descartável, sem acesso remoto, suíte P03–P06 concluída com sucesso; log confirma P05 61/61 e P06 41/41, rollback confirmado, Auth simulado; ZIP 2,30 KB.
+- SQL local 188/188 (P03 59, P04 27, P05 61, P06 41), P06 SQL dev executado em transação revertida, sem erro e zero registros sintéticos. HTTP com JWT real P06 não executado: tentativa de conexão HTTPS direta ao dev via executor esgotou tempo (sem alteração TLS e sem criação de fixture adicional). Browser local sem binário, regressão suprida pelo Codemagic com bridge simulada.
+
+Gate P06 permanece aberto para integração HTTP real, homologação/acessibilidade integral e itens de escopo no documento P06. P04/P05 continuam não homologadas, diferidas ao marco final. Não iniciar P07, gerar APK/AAB ou alterar produção. Commit posterior exclusivamente documental não invalida evidência do código testado.

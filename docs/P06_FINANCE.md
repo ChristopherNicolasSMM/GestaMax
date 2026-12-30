@@ -20,3 +20,15 @@ Cliente: bridge fechada AccessContract, rotas fixas, autenticação nativa. Tela
 SQL local P03 59/59, P04 27/27, P05 61/61, P06 41/41 (188/188). Suite P06 também executada em PostgreSQL dev numa transação rollback (claims simuladas): sem erro; zero usuários/ambientes sintéticos, contas, cartões, faturas, categorias e auditorias financeiras após rollback. Advisor: INFO de RLS sem policy na tabela privada finance_audit (intencional, acesso negado; também INFO preexistentes de access_audit/workspace_invites), WARN preexistente proteção de senhas vazadas. Sem alteração de configuração. JS 35/35, estáticos 6/6; Chromium local falhou por binário ausente. Codemagic novo pendente neste registro. Ainda faltam HTTP com JWT real para P06, validação física/Keystore e acessibilidade integral. Gate P06 aberto; P04/P05 não homologadas; P07 não iniciada.
 
 Fontes técnicas: Supabase [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security), [Data API](https://supabase.com/docs/guides/api/securing-your-api), changelog Supabase atualizado e constraints PostgreSQL.
+
+
+## CI P06 — evidências de 30/12/2026
+
+Revisão funcional `df2fb3885cedf8c06c564036de6fd548f0430ab8`, versão `0.2.0-dev.P06` (versionCode 6), main exclusivamente destinada ao desenvolvimento nesta entrega.
+
+- [Android #7](https://codemagic.io/app/6b33abaaaa8d15f132d0e86d/build/6b34e6ca67357fbc819e27b9): **finished**, 2m27s; `BUILD SUCCESSFUL in 1m 38s`, compileDebugUnitTestKotlin, testDebugUnitTest e lintDebug executados; ZIP de relatórios 37,22 KB, sem assemble/bundle/APK/AAB.
+- [Navegador #4](https://codemagic.io/app/6b33abaaaa8d15f132d0e86d/build/6b34e6da67357fbc819e27c3): **finished**, 1m05s; seis cenários PASS, demo e bridge simulada em 1366×900, 390×844 e 320×640, incluindo contas, detalhes e categorias; ZIP 1,86 MB. Não equivale a WebView físico, JWT real nem inspeção visual integral.
+- [SQL isolado #1](https://codemagic.io/app/6b33abaaaa8d15f132d0e86d/build/6b34e75267357fbc819e280b): **finished**, 47s; PostgreSQL descartável, sem acesso remoto, suíte P03–P06 concluída com sucesso; log confirma P05 61/61 e P06 41/41, rollback confirmado, Auth simulado; ZIP 2,30 KB.
+- SQL local 188/188 (P03 59, P04 27, P05 61, P06 41), P06 SQL dev executado em transação revertida, sem erro e zero registros sintéticos. HTTP com JWT real P06 não executado: tentativa de conexão HTTPS direta ao dev via executor esgotou tempo (sem alteração TLS e sem criação de fixture adicional). Browser local sem binário, regressão suprida pelo Codemagic com bridge simulada.
+
+Gate P06 permanece aberto para integração HTTP real, homologação/acessibilidade integral e itens de escopo no documento P06. P04/P05 continuam não homologadas, diferidas ao marco final. Não iniciar P07, gerar APK/AAB ou alterar produção. Commit posterior exclusivamente documental não invalida evidência do código testado.
