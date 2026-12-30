@@ -10,3 +10,5 @@
 - Pendências antes de fechamento integral: executar CI Android/lint de revisão nova, homologação física acumulada, provisionar demo principal via seed autenticado, testar fluxo UI de retry após perda de resposta (servidor é idempotente por UUID, formulário em memória não recupera solicitação perdida). P08 não iniciada.
 
 Limpeza pós-teste confirmada: zero usuários, ambientes, lançamentos e sessões da fixture P07; nenhum usuário real ou demo principal foi alterado. Commit funcional `c4411e7c601410be89e1cf000349b52a059042ad` verificado em main.
+
+**Fechamento técnico 30/12/2026:** usuário autorizou seed administrativo exclusivamente demo, sem alterar senha. Nove previsões reais inseridas via RPC sob identidade/escopo restrito, segunda execução conservou nove. Correção de retry WebView mantém UUID e payload em memória até confirmação explícita; limpa ao sair/inativar sessão. JS 39/39 e navegador 6/6; Codemagic abriu página incompleta e SDK local não obteve manifest do Android 35, CI Android integral segue pendente. Homologação física diferida. P08 iniciada sob autorização expressa.

@@ -43,12 +43,21 @@ const errors={
   INVALID_PARAMS:'Verifique os dados informados.',BRIDGE_UNAVAILABLE:'O acesso conectado está disponível no Android.'
 };
 export function createRealController(native,update){
-  let active=false, generation=0, snapshot=cleanState('idle'), selected=null, busy=false, message='', view='home', data={}, account='', resumeSelection=null, entryFilters={};
+  let active=false, generation=0, snapshot=cleanState('idle'), selected=null, busy=false, message='', view='home', data={}, account='', resumeSelection=null, entryFilters={}, pendingMutation=null;
   const notify=()=>update();
   const clear=state=>{snapshot=cleanState(state);selected=null;data={};account='';view='home';};
   const apply=(raw,preferred)=>{snapshot=sanitizeSnapshot(raw);selected=snapshot.workspaces.some(w=>w.id===preferred)?preferred:null;};
   function begin(){const epoch=++generation;busy=true;clear('loading');message='';notify();return epoch;}
   function fail(err){clear('error');message=errors[err?.message]||'Não foi possível concluir a operação.';}
+  const ambiguous=new Set(['NETWORK_ERROR','BRIDGE_TIMEOUT','SERVICE_UNAVAILABLE','INVALID_RESPONSE']);
+  async function submitMutation(job){
+    const snap=sanitizeSnapshot(await request('auth.snapshot'));
+    if(!snap.workspaces.some(w=>w.id===job.workspace)){pendingMutation=null;throw Error('ACCESS_DENIED');}
+    try{await request(job.method,job.params);}
+    catch(e){if(!ambiguous.has(e?.message))pendingMutation=null;throw e;}
+    pendingMutation=null;
+    return {...await load(job.view,job.workspace,job.scope),message:'Alteração registrada no servidor.'};
+  }
   async function run(task,preferred=null){
     if(!active||busy)return;
     const epoch=begin();
@@ -149,17 +158,17 @@ export function createRealController(native,update){
     },workspace);
   }
   return {
-    get:()=>({active,snapshot,selected,busy,message,view,data,account}),
+    get:()=>({active,snapshot,selected,busy,message,view,data,account,pendingMutation:!!pendingMutation}),
     enter(configured){
       if(active)return;
       active=true;message='';selected=null;resumeSelection=null;busy=false;clear(configured?'idle':'unavailable');notify();
       if(configured)this.refresh();
     },
-    leave(){active=false;generation++;busy=false;message='';resumeSelection=null;clear('idle');},
-    invalidate(){if(active){resumeSelection=selected;generation++;busy=false;clear('loading');message='';notify();}},
+    leave(){pendingMutation=null;active=false;generation++;busy=false;message='';resumeSelection=null;clear('idle');},
+    invalidate(){pendingMutation=null;if(active){resumeSelection=selected;generation++;busy=false;clear('loading');message='';notify();}},
     refresh(){const workspace=selected||resumeSelection;resumeSelection=null;const target=view,scope=account;return run(async()=>workspace?load(target,workspace,scope):({snapshot:await request('auth.snapshot')}),workspace);},
     open(){return run(async()=>{await request('auth.open');return {snapshot:{state:'signedOut'}};});},
-    logout(){return run(async()=>{
+    logout(){pendingMutation=null;return run(async()=>{
       const result=await request('auth.logout');
       return {snapshot:{state:'signedOut'},message:result.remoteRevoked===true?'Sessão encerrada.':'Sessão local encerrada. Não foi possível confirmar a revogação remota.'};
     });},
@@ -175,8 +184,18 @@ export function createRealController(native,update){
       notify();
     },
     change,
+    retryMutation(){const job=pendingMutation;if(job)return run(()=>submitMutation(job),job.workspace);},
+    discardMutation(){pendingMutation=null;notify();},
     finance(method,fields){
       const workspace=selected,target=view,scope=account;
+      if(method==='finance.entry.save'){
+        if(pendingMutation)return;
+        try{
+          const cents=centsFromDecimal(fields.cents);if(BigInt(cents)<=0n)throw Error('INVALID_PARAMS');
+          pendingMutation={method,workspace,view:target,scope,params:{workspace,...fields,cents}};
+        }catch(e){message=errors[e.message]||errors.INVALID_PARAMS;notify();return;}
+        const job=pendingMutation;return run(()=>submitMutation(job),workspace);
+      }
       return run(async()=>{
         if(method==='finance.account.create'){
           fields.cents=centsFromDecimal(fields.cents);
@@ -204,7 +223,7 @@ function field(label,name,type='text',max=100){return '<label class="field"><spa
 const submit=label=>'<button class="btn primary" type="submit">'+esc(label)+'</button>';
 function form(id,fields,label){return '<form class="fields" id="'+id+'">'+fields+submit(label)+'</form>';}
 function expiry(x){const date=new Date(x);return Number.isNaN(date.getTime())?'Validade no servidor':date.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});}
-export function realPage({snapshot,selected,busy,message,view='home',data={},account='',theme='system'}){
+export function realPage({snapshot,selected,busy,message,view='home',data={},account='',theme='system',pendingMutation=false}){
   const header='<header class="card-head">'+brand()+'<span class="badge demo">Desenvolvimento conectado</span></header>';
   let body='';
   if(snapshot.state==='loading'||busy)body=card('Conectando','<p role="status">Aguarde a resposta do ambiente de desenvolvimento.</p>');
@@ -228,6 +247,7 @@ export function realPage({snapshot,selected,busy,message,view='home',data={},acc
     }
     body+=action('real-logout','Sair da conta','btn ghost','logout');
   }
+  if(pendingMutation&&!busy)body=card('Confirmação pendente','<p>A resposta da operação anterior não chegou. Reenvie a mesma solicitação para evitar duplicação ou descarte e consulte os lançamentos antes de criar outra.</p>'+action('real-mutation-retry','Reenviar mesma operação','btn primary')+action('real-mutation-discard','Descartar e consultar','btn'));
   return '<main id="main-content" class="auth-layout real-layout" tabindex="-1"><h1 class="sr-only">GestaMax</h1><section class="auth-panel">'+header+
     (message?'<div class="notice info" role="status">'+icon('info')+esc(message)+'</div>':'')+body+
     '</section></main>';

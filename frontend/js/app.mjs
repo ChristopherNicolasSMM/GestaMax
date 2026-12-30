@@ -71,6 +71,8 @@ app.addEventListener('click',event=>{
     case 'real-back':real.back();break;
     case 'real-page':real.page(value);break;
     case 'real-account':real.page('access',value);break;
+    case 'real-mutation-retry':real.retryMutation();break;
+    case 'real-mutation-discard':real.discardMutation();real.refresh();break;
     case 'real-entry-detail':real.page('entries',value);break;
     case 'real-entry-back':real.page('entries');break;
     case 'real-entry-clear':real.entryFilter({});break;

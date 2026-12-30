@@ -170,3 +170,18 @@ test('P07 combina filtros sem contar contraparte oculta',async()=>{
  assert.deepEqual(filterEntries([a,b],{status:'overdue',base:'due'},'2026-12-30'),[b]);
  assert.deepEqual(filterEntries([a,b],{account:'hidden'},'2026-12-30'),[]);
 });
+
+test('P07 perda de resposta preserva UUID e centavos no retry explícito',async()=>{
+ const sent=[];
+ const c=createRealController({request:async(m,p)=>{
+   if(m==='auth.snapshot')return snapshot;
+   if(m==='finance.entry.save'){sent.push({...p});if(sent.length===1)throw Error('BRIDGE_TIMEOUT');return {id:p.id};}
+   return {rows:[],next:''};
+ }},()=>{});
+ c.enter(true);await settle();c.select(id);await c.page('entries');
+ const fields={id:memberId,revision:'0',kind:'income',name:'Teste',cents:'123,45',source:'',destination:accountId,category:memberId,competence:'2026-12-30',due:'2026-12-30',note:''};
+ await c.finance('finance.entry.save',fields);
+ assert.equal(c.get().pendingMutation,true);assert.equal(c.get().snapshot.state,'error');
+ await c.retryMutation();assert.equal(c.get().pendingMutation,false);
+ assert.deepEqual(sent[0],sent[1]);assert.equal(sent[1].cents,'12345');
+});
