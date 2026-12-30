@@ -89,4 +89,21 @@ class AccessContractTest {
         reject{AccessContract.execute("finance.entry.save",p,subject){_,_,_->error("unexpected transport")}}
         assertFalse(AccessContract.allowedPath("/rest/v1/rpc/save_entry","GET"))
     }
+
+    @Test fun settlementUsesFixedRpcAndExactCents(){
+        val p=JSONObject().put("workspace",workspace).put("entry",subject).put("id",account).put("revision","1")
+            .put("action","settle").put("principal","5000").put("interest","10").put("discount","5")
+            .put("date","2026-12-30").put("reversal","").put("reason","")
+        AccessContract.execute("finance.entry.event",p,subject){path,method,body->
+            assertEquals("/rest/v1/rpc/apply_entry_event",path);assertTrue(AccessContract.allowedPath(path,method))
+            assertEquals(5000L,body!!.getLong("p_principal"));assertEquals(10L,body.getLong("p_interest"));assertTrue(body.isNull("p_reversal"));account
+        }
+        p.put("principal","0")
+        reject{AccessContract.execute("finance.entry.event",p,subject){_,_,_->error("unexpected transport")}}
+        assertFalse(AccessContract.allowedPath("/rest/v1/rpc/apply_entry_event","GET"))
+        AccessContract.execute("access.list",read("account_balances"),subject){path,_,_->
+            assertEquals("/rest/v1/rpc/account_balances",path)
+            JSONArray().put(JSONObject().put("account_id",account).put("balance_cents","90071992547409910"))
+        }.also{assertEquals("90071992547409910",it.getJSONArray("rows").getJSONObject(0).getString("balance_cents"))}
+    }
 }

@@ -1,0 +1,11 @@
+# P08 — Liquidação, estorno e saldo
+
+30/12/2026 — versão 0.2.0-dev.P08. Implantação exclusiva GestaMax-dev: migration `20261230165417_p08_settlements.sql`.
+
+- Previsões não mudam caixa. Liquidação total/parcial registra principal, juros, desconto, data efetiva e observação; saldo pendente = previsto − principal líquido; caixa = principal + juros − desconto. As contas têm saldo de abertura e saldo atual calculado no servidor por eventos; cartão excluído de caixa. Não há pagamento bancário nem sincronização bancária.
+- Estorno integral de cada evento de liquidação, com motivo/data obrigatórios, reverte exatamente principal e caixa. Histórico imutável; cancelamento com motivo permitido apenas após reverter todo principal realizado; cancelamento não apaga histórico. Transferência única, duas pernas com valores iguais, sem ajuste de juros/descontos, escrita nas duas contas.
+- RPCs `apply_entry_event`, `account_balances`, `entry_amounts`, `list_entry_events`; revisão otimista, UUID idempotente, autorização no servidor, transação única e auditoria privada. Valores agregados em texto decimal de centavos para preservar precisão além do limite JS. Detalhes da transferência ocultos quando só uma conta é legível. Sem escrita direta, grants públicos ou anon.
+- WebView: detalhe, liquidação, estorno individual, cancelamento, histórico, filtros de situação/data efetiva, saldo de contas. Revalidação de revisão e acesso durante carregamento; retry explícito mantém mesmo UUID/payload na sessão em memória.
+- P07: demo principal provisionada administrativamente com autorização expressa, sem mudar senha; 9 previsões em 3 ambientes, segunda execução conservou nove. Nenhum pagamento presumido.
+- Validação: SQL local 255/255 (P08 31/31) e remoto P08 com claims simuladas/rollback sem erro; JVM 27/27, JS 41/41, estáticos 7/7, navegador 6/6 com bridge simulada. Smoke JWT vivo P08 compilado, não executado: provisionamento de fixture remota bloqueado; nenhuma fixture criada, demo 9 previsões/0 eventos intacta. CI Android integral e APK debug não realizados: painel Codemagic inacessível e SDK 35 indisponível localmente. Homologação física diferida.
+- Próximo: autorizar fixture temporária com limpeza explícita e executar smoke JWT vivo; executar CI Android e homologar APK debug. P09 não iniciada.

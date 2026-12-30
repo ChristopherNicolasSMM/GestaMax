@@ -185,3 +185,25 @@ test('P07 perda de resposta preserva UUID e centavos no retry explícito',async(
  await c.retryMutation();assert.equal(c.get().pendingMutation,false);
  assert.deepEqual(sent[0],sent[1]);assert.equal(sent[1].cents,'12345');
 });
+
+test('P08 filtro de liquidação efetiva e parcial',async()=>{
+ const {filterEntries}=await import('../../frontend/js/real.mjs');
+ const a={kind:'expense',description:'Mercado',amount_cents:10000,competence:'2026-12-01',due_date:'2026-12-29',status:'partial',amounts:{last_effective_date:'2026-12-30'}};
+ const b={...a,status:'planned',amounts:{last_effective_date:null}};
+ assert.deepEqual(filterEntries([a,b],{base:'payment',from:'2026-12-30',status:'partial'},'2026-12-30'),[a]);
+ assert.deepEqual(filterEntries([a,b],{status:'overdue'},'2026-12-30'),[a,b]);
+});
+test('P08 retry mantém evento, revisão e ajustes exatos',async()=>{
+ const sent=[];
+ const c=createRealController({request:async(m,p)=>{
+   if(m==='auth.snapshot')return snapshot;
+   if(m==='finance.entry.event'){sent.push({...p});if(sent.length===1)throw Error('NETWORK_ERROR');return {id:p.id};}
+   return {rows:[],next:''};
+ }},()=>{});
+ c.enter(true);await settle();c.select(id);await c.page('entries');
+ await c.finance('finance.entry.event',{entry:accountId,id:memberId,revision:'2',action:'settle',principal:'12,34',interest:'0,03',discount:'0,02',date:'2026-12-30',reversal:'',reason:''});
+ assert.equal(c.get().pendingMutation,true);
+ await c.retryMutation();
+ assert.deepEqual(sent[0],sent[1]);assert.equal(sent[1].principal,'1234');assert.equal(sent[1].interest,'3');assert.equal(sent[1].discount,'2');
+ assert.equal(c.get().pendingMutation,false);
+});

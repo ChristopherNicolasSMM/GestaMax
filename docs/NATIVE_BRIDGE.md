@@ -77,3 +77,5 @@ Métodos v1 novos: `profile.update(name)`, `invite.cancel(workspace,invite)`, `a
 
 ### P07
 `finance.entry.save`: envelope fechado com workspace/id/revision/kind/name/cents/source/destination/category/competence/due/note, todos strings; revision 0 cria e UUID repetido com o mesmo payload é idempotente. Valores em centavos positivos; UUIDs opcionais convertidos em null. `access.list`, kind entries: RPC fixa list_entries paginada a 50 com projeção redigida pelo servidor. Sem URLs arbitrárias nem credenciais no WebView.
+
+P08: `finance.entry.event` (workspace, entry, id, revision, action, principal, interest, discount, date, reversal, reason) → RPC `apply_entry_event`. Centavos inteiros em strings no envelope. `access.list`: `account_balances`, `entry_amounts` e `entry_events` (scope = id de lançamento); projeções fixas e paginação 50.

@@ -127,3 +127,5 @@ Base: `02b013f8f00d0dccac3154b5111c2f2327349295`. Somente GestaMax-dev. P05 clie
 - 30/12/2026: P06 gate técnico confirmado: 21/21 JWT real, 25/25 JVM, 37/37 JS, 7/7 estáticos, 201/201 SQL, 6/6 navegador; limpeza confirmada. Homologação física diferida; CI Android integral última revisão pendente.
 
 - 30/12/2026: P07 lançamentos avulsos previstos, filtros, edição, RLS, auditoria e nove exemplos no seed; SQL P07 23/23, JWT real 9/9 e seed idempotente 26/0. Sem liquidação, APK ou produção; CI integral e seed demo principal pendentes.
+
+**30/12/2026 — P08**: RPCs de eventos, liquidação total/parcial com ajustes, estorno e cancelamento, saldo exato e transferência atômica. WebView conecta histórico, filtros e saldos; versão 0.2.0-dev.P08. Migration aplicada somente em dev; SQL 255/255, JS 41/41, JVM 27/27, navegador 6/6. Demo P07 provisionada sem senha; CI integral/JWT vivo/APK físico pendentes.

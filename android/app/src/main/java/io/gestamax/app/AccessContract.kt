@@ -9,6 +9,7 @@ internal object AccessContract {
         "profile.update" to setOf("name"),
         "invite.cancel" to setOf("workspace","invite"),
         "access.list" to setOf("workspace","account","kind","cursor"),
+        "finance.entry.event" to setOf("workspace","entry","id","revision","action","principal","interest","discount","date","reversal","reason"),
         "finance.entry.save" to setOf("workspace","id","revision","kind","name","cents","source","destination","category","competence","due","note"),
         "finance.account.create" to setOf("workspace","holder","name","kind","cents","date","institution","note","closing","due","limit"),
         "finance.card.update" to setOf("workspace","account","revision","closing","due","limit"),
@@ -32,7 +33,7 @@ internal object AccessContract {
         "direct" to Table("account_user_grants","member_id,can_read,can_write,can_comment,revoked_at","member_id",true),
         "inherited" to Table("account_group_grants","group_id,approved_membership_revision,can_read,can_write,can_comment,revoked_at","group_id",true)
     )
-    private val financeRpcs = setOf("create_financial_account","update_financial_account","update_card_configuration","create_category","version_category","save_entry","list_entries").map{"/rest/v1/rpc/$it"}.toSet()
+    private val financeRpcs = setOf("create_financial_account","update_financial_account","update_card_configuration","create_category","version_category","save_entry","list_entries","apply_entry_event","account_balances","entry_amounts","list_entry_events").map{"/rest/v1/rpc/$it"}.toSet()
     fun allowedPath(path:String,method:String):Boolean {
         if(method=="POST" && path in financeRpcs)return true
 
@@ -76,8 +77,22 @@ internal object AccessContract {
         val workspace=AuthInput.uuid(v("workspace"))
         if(method.startsWith("finance.")){
             val body=obj("p_workspace" to workspace)
-            if(method!="finance.card.update" && method!="finance.entry.save") body.put("p_name",AuthInput.name(v("name")))
+            if(method!="finance.card.update" && method!="finance.entry.save" && method!="finance.entry.event") body.put("p_name",AuthInput.name(v("name")))
             val endpoint=when(method){
+                "finance.entry.event"->{
+                    val action=v("action").takeIf{it in setOf("settle","reverse","cancel")}?:invalid()
+                    val principal=cents(v("principal")).takeIf{it>=0}?:invalid()
+                    val interest=cents(v("interest")).takeIf{it>=0}?:invalid()
+                    val discount=cents(v("discount")).takeIf{it>=0}?:invalid()
+                    if(action=="settle"&&(principal==0L||v("reversal").isNotEmpty()))invalid()
+                    if(action!="settle"&&(principal!=0L||interest!=0L||discount!=0L||v("reason").isBlank()))invalid()
+                    if((action=="reverse")!=(v("reversal").isNotEmpty()))invalid()
+                    body.put("p_entry",AuthInput.uuid(v("entry"))).put("p_id",AuthInput.uuid(v("id"))).put("p_revision",revision(v("revision")))
+                        .put("p_action",action).put("p_principal",principal).put("p_interest",interest).put("p_discount",discount)
+                        .put("p_date",date(v("date"))).put("p_reversal",if(v("reversal").isEmpty())JSONObject.NULL else AuthInput.uuid(v("reversal")))
+                        .put("p_reason",v("reason"))
+                    "apply_entry_event"
+                }
                 "finance.entry.save"->{
                     val kind=v("kind").takeIf{it in setOf("income","expense","transfer")}?:invalid()
                     val value=cents(v("cents")).takeIf{it>0}?:invalid()
@@ -160,6 +175,18 @@ internal object AccessContract {
             return obj("id" to AuthInput.uuid(rpc("manage_access",body) as? String?:""))
         }
         val kind=v("kind");val cursor=v("cursor");val account=v("account")
+        if(kind in setOf("account_balances","entry_amounts","entry_events")){
+            if((kind=="entry_events")!=account.isNotEmpty())invalid()
+            val offset=if(cursor.isEmpty())0 else cursor.toIntOrNull()?.takeIf{it in 0..999950 && it%50==0}?:invalid()
+            val b=obj("p_workspace" to workspace,"p_offset" to offset)
+            val (rpcName,cols)=when(kind){
+                "account_balances"->"account_balances" to "account_id,balance_cents"
+                "entry_amounts"->"entry_amounts" to "entry_id,settled_cents,remaining_cents,cash_cents,has_history,last_effective_date,revision"
+                else->{b.put("p_entry",AuthInput.uuid(account));"list_entry_events" to "id,action,principal_cents,interest_cents,discount_cents,cash_cents,effective_date,reversal_of,reason,reversed,created_at"}
+            }
+            val rows=projected(list(rpc(rpcName,b)),cols.split(","))
+            return obj("rows" to rows,"next" to if(rows.length()==50 && offset<999950)(offset+50).toString() else "")
+        }
         if(kind=="entries"){
             if(account.isNotEmpty())invalid()
             val offset=if(cursor.isEmpty())0 else cursor.toIntOrNull()?.takeIf{it in 0..999950 && it%50==0}?:invalid()

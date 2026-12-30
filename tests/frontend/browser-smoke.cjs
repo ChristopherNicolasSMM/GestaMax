@@ -41,7 +41,7 @@ const server=createServer(async(req,res)=>{
    connected.on('pageerror',e=>realErrors.push(e.message));
    connected.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:'))realOutside.push(r.url());});
    await connected.addInitScript(()=>{
-    let state='signedOut';const entries=[];const id='10000000-0000-4000-8000-000000000001';
+    let state='signedOut';const entries=[];const events=[];const id='10000000-0000-4000-8000-000000000001';
     const workspaces=[{id,name:'Ambiente sintético',kind:'family',role:'owner'}];
     window.GestaMaxNative={postMessage(raw){
      const {id:request,method,params}=JSON.parse(raw);let result={};
@@ -53,11 +53,19 @@ const server=createServer(async(req,res)=>{
      if(method==='access.list'){
        const a='30000000-0000-4000-8000-000000000001';
        const member={member_id:'20000000-0000-4000-8000-000000000001',display_name:'Pessoa sintética',member_role:'owner',member_status:'active'};
-       const lists={entries,category_versions:[{id:'40000000-0000-4000-8000-000000000001',category_id:'40000000-0000-4000-8000-000000000002',direction:'income',name:'Salário',valid_from:'2026-01-01',valid_until:null,enabled:true}],members:[member],financial_accounts:[{id:a,name:'Conta sintética',kind:'checking',currency_code:'BRL',opening_cents:12345,opening_date:'2026-12-30',institution:'',note:'',archived_at:null,revision:1}],effective:[{can_read:true,can_write:true,is_holder:true}]};
+       const amounts=entries.map(e=>{const settle=events.filter(x=>x.action==='settle'&&!x.reversed);const principal=settle.reduce((a,x)=>a+x.principal_cents,0);return {entry_id:e.id,revision:e.revision,settled_cents:principal,remaining_cents:e.status==='canceled'?0:e.amount_cents-principal,cash_cents:String(settle.reduce((a,x)=>a+x.cash_cents,0)),has_history:events.length>0};});
+       const lists={entries,entry_amounts:amounts,entry_events:events,account_balances:[{account_id:a,balance_cents:String(12345+amounts.reduce((n,x)=>n+Number(x.cash_cents),0))}],category_versions:[{id:'40000000-0000-4000-8000-000000000001',category_id:'40000000-0000-4000-8000-000000000002',direction:'income',name:'Salário',valid_from:'2026-01-01',valid_until:null,enabled:true}],members:[member],financial_accounts:[{id:a,name:'Conta sintética',kind:'checking',currency_code:'BRL',opening_cents:12345,opening_date:'2026-12-30',institution:'',note:'',archived_at:null,revision:1}],effective:[{can_read:true,can_write:true,is_holder:true}]};
        result={rows:lists[params.kind]||[],next:''};
      }
      if(method==='finance.entry.save'){
        entries.push({id:params.id,kind:params.kind,description:params.name,amount_cents:Number(params.cents),source_id:params.source||null,destination_id:params.destination||null,category_version_id:'40000000-0000-4000-8000-000000000001',competence:params.competence,due_date:params.due,note:params.note,status:'planned',revision:1,created_at:'2026-12-30T12:00:00Z',updated_at:'2026-12-30T12:00:00Z',partial:false,can_write:true});result={id:params.id};
+     }
+     if(method==='finance.entry.event'){
+       const e=entries.find(x=>x.id===params.entry);const principal=Number(params.principal),interest=Number(params.interest),discount=Number(params.discount);
+       if(params.action==='reverse')events.find(x=>x.id===params.reversal).reversed=true;
+       events.push({id:params.id,action:params.action,principal_cents:principal,interest_cents:interest,discount_cents:discount,cash_cents:principal+interest-discount,effective_date:params.date,reason:params.reason,reversed:false});
+       const paid=events.filter(x=>x.action==='settle'&&!x.reversed).reduce((a,x)=>a+x.principal_cents,0);
+       e.status=params.action==='cancel'?'canceled':paid===e.amount_cents?'paid':paid?'partial':'planned';e.revision++;result={id:params.id};
      }
      if(method==='invite.create')result={id:'20000000-0000-4000-8000-000000000001'};
      if(method==='auth.logout'){state='signedOut';result={remoteRevoked:true};}
@@ -110,6 +118,24 @@ const server=createServer(async(req,res)=>{
    await connected.getByRole('button',{name:'Limpar filtros'}).click();
    await connected.getByRole('button',{name:'Detalhes',exact:true}).click();
    await connected.getByText('Realizado: R$ 0,00 · Pendente: R$ 123,45').waitFor();
+   await connected.getByText('Liquidar total ou parcial',{exact:true}).click();
+   const payment=connected.locator('form[data-real-finance]').filter({has:connected.getByRole('button',{name:'Registrar liquidação'})});
+   await payment.locator('[name=principal]').fill('50,00');
+   await payment.getByRole('button',{name:'Registrar liquidação'}).click();
+   await connected.getByRole('button',{name:'Confirmar',exact:true}).click();
+   await connected.getByText('Realizado: R$ 50,00 · Pendente: R$ 73,45').waitFor();
+   await connected.getByText('Estornar este registro',{exact:true}).click();
+   const reversal=connected.locator('form[data-real-finance]').filter({has:connected.getByRole('button',{name:'Confirmar estorno'})});
+   await reversal.locator('[name=reason]').fill('Teste de estorno');
+   await reversal.getByRole('button',{name:'Confirmar estorno'}).click();
+   await connected.getByRole('button',{name:'Confirmar',exact:true}).click();
+   await connected.getByText('Realizado: R$ 0,00 · Pendente: R$ 123,45').waitFor();
+   await connected.getByText('Cancelar previsão',{exact:true}).click();
+   const cancel=connected.locator('form[data-real-finance]').filter({has:connected.getByRole('button',{name:'Cancelar lançamento'})});
+   await cancel.locator('[name=reason]').fill('Teste de cancelamento');
+   await cancel.getByRole('button',{name:'Cancelar lançamento'}).click();
+   await connected.getByRole('button',{name:'Confirmar',exact:true}).click();
+   await connected.getByText('Realizado: R$ 0,00 · Pendente: R$ 0,00').waitFor();
    await connected.getByRole('button',{name:'Voltar à lista'}).click();
    await connected.getByRole('heading',{name:'Novo lançamento'}).waitFor();
    assert.equal(await connected.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);

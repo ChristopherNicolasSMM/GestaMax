@@ -12,7 +12,7 @@ export function centsFromDecimal(value){
   return n.toString();
 }
 const centsLabel=value=>{
-  if(!Number.isSafeInteger(value))return 'Valor indisponível';
+  if(!(Number.isSafeInteger(value)||(typeof value==='string'&&/^-?[0-9]{1,100}$/.test(value))))return 'Valor indisponível';
   const n=BigInt(value), a=n<0n?-n:n;
   return (n<0n?'-':'')+'R$ '+(a/100n).toLocaleString('pt-BR')+','+(a%100n).toString().padStart(2,'0');
 };
@@ -51,7 +51,9 @@ export function createRealController(native,update){
   function fail(err){clear('error');message=errors[err?.message]||'Não foi possível concluir a operação.';}
   const ambiguous=new Set(['NETWORK_ERROR','BRIDGE_TIMEOUT','SERVICE_UNAVAILABLE','INVALID_RESPONSE']);
   async function submitMutation(job){
-    const snap=sanitizeSnapshot(await request('auth.snapshot'));
+    let snap;
+    try{snap=sanitizeSnapshot(await request('auth.snapshot'));}
+    catch(e){if(!ambiguous.has(e?.message))pendingMutation=null;throw e;}
     if(!snap.workspaces.some(w=>w.id===job.workspace)){pendingMutation=null;throw Error('ACCESS_DENIED');}
     try{await request(job.method,job.params);}
     catch(e){if(!ambiguous.has(e?.message))pendingMutation=null;throw e;}
@@ -110,10 +112,14 @@ export function createRealController(native,update){
       // Revalida somente os registros autorizados; não exibe metadados de cartões órfãos.
       data.financial=await rows('financial_accounts',workspace);
       data.cards=data.cards.filter(x=>data.financial.some(a=>a.id===x.account_id));
+      data.balances=await rows('account_balances',workspace);
+      data.financial=await rows('financial_accounts',workspace);
+      data.balances=data.balances.filter(b=>data.financial.some(a=>a.id===b.account_id));
+      data.cards=data.cards.filter(b=>data.financial.some(a=>a.id===b.account_id));
       if(account&&!data.financial.some(x=>x.id===account)){account='';delete data.effective;}
       if(account){
         const finalEffective=(await rows('effective',workspace,account))[0];
-        if(!finalEffective?.can_read){data.financial=data.financial.filter(x=>x.id!==account);data.cards=data.cards.filter(x=>x.account_id!==account);account='';delete data.effective;}
+        if(!finalEffective?.can_read){data.financial=data.financial.filter(x=>x.id!==account);data.balances=data.balances.filter(x=>x.account_id!==account);data.cards=data.cards.filter(x=>x.account_id!==account);account='';delete data.effective;}
         else data.effective=finalEffective;
       }
     }else if(view==='entries'){
@@ -123,7 +129,21 @@ export function createRealController(native,update){
       data.financial=await rows('financial_accounts',workspace);
       data.writable=data.financial.filter(x=>!x.archived_at&&x.kind!=='credit_card'&&rights.some(([id,ok])=>id===x.id&&ok));
       data.entries=await rows('entries',workspace);
+      const amounts=await rows('entry_amounts',workspace);
+      data.entries=data.entries.map(e=>({...e,amounts:amounts.find(a=>a.entry_id===e.id&&a.revision===e.revision)||null}));
       if(account&&!data.entries.some(x=>x.id===account))account='';
+      if(account&&data.entries.some(e=>e.id===account&&!e.partial&&e.amounts))data.events=await rows('entry_events',workspace,account);
+      // Do not retain previously fetched full detail if a scope changed during loading.
+      const fresh=await rows('entries',workspace);
+      const previous=data.entries;
+      data.entries=fresh.map(e=>{
+        const old=previous.find(x=>x.id===e.id&&x.revision===e.revision&&x.partial===e.partial&&x.can_write===e.can_write);
+        return {...e,amounts:old?.amounts||null};
+      });
+      if(account&&!data.entries.some(e=>e.id===account))account='';
+      if(!account||!data.entries.some(e=>e.id===account&&!e.partial&&e.amounts))delete data.events;
+      data.financial=await rows('financial_accounts',workspace);
+      data.writable=data.writable.filter(a=>data.financial.some(f=>f.id===a.id&&!f.archived_at));
       data.filters={...entryFilters};
     }else if(view==='categories'){
       data.categories=await rows('categories',workspace);
@@ -188,11 +208,17 @@ export function createRealController(native,update){
     discardMutation(){pendingMutation=null;notify();},
     finance(method,fields){
       const workspace=selected,target=view,scope=account;
-      if(method==='finance.entry.save'){
+      if(method==='finance.entry.save'||method==='finance.entry.event'){
         if(pendingMutation)return;
         try{
-          const cents=centsFromDecimal(fields.cents);if(BigInt(cents)<=0n)throw Error('INVALID_PARAMS');
-          pendingMutation={method,workspace,view:target,scope,params:{workspace,...fields,cents}};
+          const params={workspace,...fields};
+          if(method==='finance.entry.save'){
+            params.cents=centsFromDecimal(fields.cents);if(BigInt(params.cents)<=0n)throw Error('INVALID_PARAMS');
+          }else{
+            for(const k of ['principal','interest','discount']){params[k]=centsFromDecimal(fields[k]||'0');if(BigInt(params[k])<0n)throw Error('INVALID_PARAMS');}
+            if(params.action==='settle'&&(BigInt(params.principal)<=0n||BigInt(params.principal)+BigInt(params.interest)-BigInt(params.discount)<0n))throw Error('INVALID_PARAMS');
+          }
+          pendingMutation={method,workspace,view:target,scope,params};
         }catch(e){message=errors[e.message]||errors.INVALID_PARAMS;notify();return;}
         const job=pendingMutation;return run(()=>submitMutation(job),workspace);
       }
@@ -277,11 +303,12 @@ export function filterEntries(entries,filters={},today=new Date().toLocaleDateSt
   const bound=x=>{try{return x?BigInt(centsFromDecimal(x)):null;}catch{return null;}};
   const min=bound(filters.min),max=bound(filters.max);
   const result=entries.filter(e=>{
-    const ref=filters.base==='due'?e.due_date:filters.base==='created'?e.created_at.slice(0,10):e.competence;
+    const ref=filters.base==='payment'?e.amounts?.last_effective_date:filters.base==='due'?e.due_date:filters.base==='created'?e.created_at.slice(0,10):e.competence;
+    if(filters.base==='payment'&&!ref)return false;
     return (min===null||BigInt(e.amount_cents)>=min)&&(max===null||BigInt(e.amount_cents)<=max)&&(!filters.kind||e.kind===filters.kind)&&(!filters.from||ref>=filters.from)&&(!filters.to||ref<=filters.to)
       &&(!filters.account||e.source_id===filters.account||e.destination_id===filters.account)
       &&(!filters.category||e.category_version_id===filters.category)
-      &&(!filters.status||(filters.status==='overdue'?e.due_date<today:e.due_date>=today))
+      &&(!filters.status||(filters.status==='overdue'?['planned','partial',undefined].includes(e.status)&&e.due_date<today:filters.status==='planned'?(e.status===undefined||e.status==='planned')&&e.due_date>=today:e.status===filters.status))
       &&(!filters.query||e.description.toLocaleLowerCase('pt-BR').includes(filters.query.trim().toLocaleLowerCase('pt-BR')));
   });
   return filters.sort==='amount'?result.sort((a,b)=>b.amount_cents-a.amount_cents):
@@ -301,6 +328,16 @@ function entryForm(kind,d,e=null){
     dateField('Competência','competence',e?.competence||'')+dateField('Vencimento','due',e?.due_date||'')+optField('Observação','note',e?.note||'');
   return financeForm('finance.entry.save',fields,e?'Salvar edição':'Registrar previsão');
 }
+const statusLabel=e=>e.status==='canceled'?'Cancelado':e.status==='paid'?'Liquidado':e.status==='partial'?'Parcial'+(e.due_date<new Date().toLocaleDateString('sv-SE')?' · Vencido':''):e.due_date<new Date().toLocaleDateString('sv-SE')?'Vencido':'Previsto';
+function eventForm(e,op,original=null){
+  const settle=op==='settle',today=new Date().toLocaleDateString('sv-SE');
+  const fields=hidden('entry',e.id)+hidden('id',crypto.randomUUID())+hidden('revision',String(e.revision))+hidden('action',op)+hidden('reversal',original?.id||'')+
+    (settle?optField('Principal a liquidar (R$)','principal',decimalCents(e.amounts.remaining_cents),25)+
+      (e.kind==='transfer'?hidden('interest','0')+hidden('discount','0'):optField('Juros (R$)','interest','0',25)+optField('Desconto (R$)','discount','0',25)):
+      hidden('principal','0')+hidden('interest','0')+hidden('discount','0'))+
+    dateField('Data efetiva','date',today)+(settle?optField('Observação','reason'):field('Motivo','reason','text',254));
+  return financeForm('finance.entry.event',fields,settle?'Registrar liquidação':op==='reverse'?'Confirmar estorno':'Cancelar lançamento');
+}
 function connectedView(view,d,w,account,snapshot,theme){
   if(view==='entries'){
     const entries=d.entries||[], f=d.filters||{}, accounts=d.financial||[], versions=d.versions||[];
@@ -308,30 +345,37 @@ function connectedView(view,d,w,account,snapshot,theme){
     const category=id=>versions.find(v=>v.id===id)?.name||'—';
     const filtered=filterEntries(entries,f);
     const chosen=entries.find(x=>x.id===account);
-    const label=e=>entryTypes[e.kind]+' · '+centsLabel(e.amount_cents)+' · '+(e.due_date<new Date().toLocaleDateString('sv-SE')?'Vencido':'Previsto');
+    const label=e=>entryTypes[e.kind]+' · '+centsLabel(e.amount_cents)+' · '+statusLabel(e);
     if(chosen){
-      const e=chosen;
+      const e=chosen, a=e.amounts, events=d.events||[];
+      const can=e.can_write&&!e.partial&&a&&e.status!=='canceled';
+      const history=e.partial?'':card('Histórico de liquidações',listCards(events,v=>item(({settle:'Liquidação',reverse:'Estorno',cancel:'Cancelamento'})[v.action]||v.action,
+        '<p>'+esc(v.effective_date)+' · Principal '+esc(centsLabel(v.principal_cents))+' · Caixa '+esc(centsLabel(v.cash_cents))+'</p><p>Juros '+esc(centsLabel(v.interest_cents))+' · Desconto '+esc(centsLabel(v.discount_cents))+'</p><p>'+esc(v.reason)+'</p>'+
+        (v.reversed?'<p>Estornado</p>':'')+(can&&v.action==='settle'&&!v.reversed?'<details><summary>Estornar este registro</summary>'+eventForm(e,'reverse',v)+'</details>':'')),'Nenhuma liquidação'));
       return card(e.description,'<p>'+esc(label(e))+'</p><p>Competência: '+esc(e.competence)+' · Vencimento: '+esc(e.due_date)+'</p>'+
         (e.source_id?'<p>Origem: '+esc(name(e.source_id))+'</p>':'')+(e.destination_id?'<p>Destino: '+esc(name(e.destination_id))+'</p>':'')+
-        '<p>Categoria: '+esc(category(e.category_version_id))+'</p><p>'+esc(e.note)+'</p><p>Realizado: R$ 0,00 · Pendente: '+esc(centsLabel(e.amount_cents))+'</p>'+
+        '<p>Categoria: '+esc(category(e.category_version_id))+'</p><p>'+esc(e.note)+'</p>'+
+        (a?'<p>Realizado: '+esc(centsLabel(a.settled_cents))+' · Pendente: '+esc(centsLabel(a.remaining_cents))+'</p><p>Caixa efetivo: '+esc(centsLabel(a.cash_cents))+'</p>':'<p>Dados financeiros não sincronizados. Atualize antes de operar.</p>')+
         (e.partial?'<p>Contraparte não autorizada.</p>':'<p>Revisão '+esc(String(e.revision))+'</p>')+
-        (e.can_write&&!e.partial?'<details><summary>Editar previsão</summary>'+entryForm(e.kind,d,e)+'</details>':'')+action('real-entry-back','Voltar à lista','btn'));
+        (can&&!a.has_history&&e.status==='planned'?'<details><summary>Editar previsão</summary>'+entryForm(e.kind,d,e)+'</details>':'')+
+        (can&&a.remaining_cents>0?'<details><summary>Liquidar total ou parcial</summary><p>Principal reduz o pendente; juros e descontos ajustam apenas o caixa. Não executa pagamento bancário.</p>'+eventForm(e,'settle')+'</details>':'')+
+        (can&&a.settled_cents===0?'<details><summary>Cancelar previsão</summary>'+eventForm(e,'cancel')+'</details>':'')+action('real-entry-back','Voltar à lista','btn'))+history;
     }
     const filter='<form class="fields" data-entry-filter="true">'+optionalSelect('Tipo','kind',Object.entries(entryTypes),f.kind)+
-      optionalSelect('Data de referência','base',[['competence','Competência'],['due','Vencimento'],['created','Cadastro']],f.base)+
+      optionalSelect('Data de referência','base',[['competence','Competência'],['due','Vencimento'],['created','Cadastro'],['payment','Última liquidação/estorno']],f.base)+
       '<label class="field">De<input type="date" name="from" value="'+esc(f.from||'')+'"></label><label class="field">Até<input type="date" name="to" value="'+esc(f.to||'')+'"></label>'+
       optionalSelect('Conta','account',accounts.map(a=>[a.id,a.name]),f.account)+optionalSelect('Categoria','category',versions.map(v=>[v.id,v.name+' · '+v.valid_from]),f.category)+
-      optionalSelect('Situação','status',[['overdue','Vencido'],['planned','Previsto']],f.status)+optField('Valor mínimo (R$)','min',f.min||'',25)+optField('Valor máximo (R$)','max',f.max||'',25)+optionalSelect('Ordenação','sort',[['competence','Competência (recente)'],['due','Vencimento'],['amount','Maior valor']],f.sort)+optField('Buscar descrição','query',f.query||'')+submit('Aplicar filtros')+action('real-entry-clear','Limpar filtros','btn')+'</form>';
+      optionalSelect('Situação','status',[['overdue','Vencido'],['planned','Previsto'],['partial','Parcial'],['paid','Liquidado'],['canceled','Cancelado']],f.status)+optField('Valor mínimo (R$)','min',f.min||'',25)+optField('Valor máximo (R$)','max',f.max||'',25)+optionalSelect('Ordenação','sort',[['competence','Competência (recente)'],['due','Vencimento'],['amount','Maior valor']],f.sort)+optField('Buscar descrição','query',f.query||'')+submit('Aplicar filtros')+action('real-entry-clear','Limpar filtros','btn')+'</form>';
     const totals=Object.keys(entryTypes).map(k=>{const n=filtered.filter(e=>e.kind===k).reduce((a,e)=>a+BigInt(e.amount_cents),0n);return esc(entryTypes[k])+': '+esc(n<=9007199254740991n?centsLabel(Number(n)):'Total acima do limite');}).join(' · ');
-    return card('Lançamentos','<p class="muted">Previsões registradas no servidor. Não alteram saldo nem executam pagamentos.</p><p>'+totals+'</p><details open><summary>Filtros</summary>'+filter+'</details>'+
+    return card('Lançamentos','<p class="muted">Previsões não alteram saldo. Somente liquidações e estornos registrados alteram o caixa; não executam operações bancárias.</p><p>'+totals+'</p><details open><summary>Filtros</summary>'+filter+'</details>'+
       listCards(filtered,e=>item(e.description,'<p>'+esc(label(e))+'</p><p>Competência: '+esc(e.competence)+' · '+esc(e.source_id?name(e.source_id):name(e.destination_id))+'</p>'+action('real-entry-detail','Detalhes','btn','notebook',e.id)),'Nenhum lançamento'))+
       ((d.writable||[]).length?card('Novo lançamento',Object.keys(entryTypes).filter(k=>k!=='transfer'||d.writable.length>1).map(k=>'<details><summary>'+entryTypes[k]+'</summary>'+entryForm(k,d)+'</details>').join('')):'');
   }
   if(view==='finance'){
     const admin=['owner','admin'].includes(w.role), members=(d.members||[]).filter(m=>m.member_status==='active');
-    let body=card('Contas financeiras', '<p class="muted">Saldo de abertura registrado; extrato e saldo realizado serão integrados após os lançamentos. Cartões não são dinheiro disponível.</p>'+
+    let body=card('Contas financeiras', '<p class="muted">Saldo atual registrado a partir da abertura e das liquidações/estornos efetivos. Cartões não são dinheiro disponível.</p>'+
       listCards(d.financial,a=>item(a.name,'<small>'+esc(accountKinds[a.kind]||a.kind)+' · '+esc(a.archived_at?'Arquivada':'Ativa')+'</small>'+
-       '<p>'+esc(a.kind==='credit_card'?'Obrigação do cartão — faturas ainda indisponíveis':centsLabel(a.opening_cents))+'</p>'+action('real-finance-account','Detalhes','btn','wallet',a.id))));
+       '<p>'+esc(a.kind==='credit_card'?'Obrigação do cartão — faturas ainda indisponíveis':centsLabel((d.balances||[]).find(b=>b.account_id===a.id)?.balance_cents))+'</p>'+action('real-finance-account','Detalhes','btn','wallet',a.id))));
     if(admin&&members.length)body+=card('Cadastrar conta ou cartão',financeForm('finance.account.create',
       field('Nome','name')+selectField('Titular','holder',members.map(m=>[m.member_id,memberLabel(m)]))+
       selectField('Tipo','kind',Object.entries(accountKinds))+field('Saldo de abertura em reais (cartão: 0)','cents')+
@@ -342,7 +386,7 @@ function connectedView(view,d,w,account,snapshot,theme){
     if(a&&d.effective?.can_read===true){
       const cc=(d.cards||[]).find(x=>x.account_id===a.id);
       body+=card(a.name,'<p>'+esc(a.institution||'Sem instituição')+' · '+esc(a.opening_date)+'</p>'+
-       '<p>'+esc(a.note||'')+'</p>'+ (cc?'<p>Fechamento: dia '+esc(cc.closing_day)+' · Vencimento: dia '+esc(cc.due_day)+'</p><p>Limite: '+esc(cc.credit_limit_cents===null?'Não informado':centsLabel(cc.credit_limit_cents))+'</p>':'<p>Saldo de abertura: '+esc(centsLabel(a.opening_cents))+'</p>')+
+       '<p>'+esc(a.note||'')+'</p>'+ (cc?'<p>Fechamento: dia '+esc(cc.closing_day)+' · Vencimento: dia '+esc(cc.due_day)+'</p><p>Limite: '+esc(cc.credit_limit_cents===null?'Não informado':centsLabel(cc.credit_limit_cents))+'</p>':'<p>Saldo de abertura: '+esc(centsLabel(a.opening_cents))+'</p><p>Saldo realizado: '+esc(centsLabel((d.balances||[]).find(b=>b.account_id===a.id)?.balance_cents))+'</p>')+
        action('real-account','Consultar permissões','btn','shield',a.id)+
        (d.effective.is_holder===true?financeForm('finance.account.update',hidden('account',a.id)+hidden('revision',a.revision)+
         '<label class="field"><span class="label">Nome</span><input name="name" required maxlength="100" value="'+esc(a.name)+'"></label>'+
