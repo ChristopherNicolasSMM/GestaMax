@@ -1,5 +1,5 @@
 // Modo conectado separado do protótipo; não importa fixtures/model/store demo.
-import {esc,brand,action,icon,link,empty} from './ui.mjs';
+import {esc,brand,action,icon,empty} from './ui.mjs';
 const types={personal:'Pessoal',family:'Familiar',business:'Empresarial',other:'Outro'};
 const roles={owner:'Proprietário',admin:'Administrador',member:'Membro'};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -102,6 +102,11 @@ export function createRealController(native,update){
       data.financial=await rows('financial_accounts',workspace);
       data.cards=data.cards.filter(x=>data.financial.some(a=>a.id===x.account_id));
       if(account&&!data.financial.some(x=>x.id===account)){account='';delete data.effective;}
+      if(account){
+        const finalEffective=(await rows('effective',workspace,account))[0];
+        if(!finalEffective?.can_read){data.financial=data.financial.filter(x=>x.id!==account);data.cards=data.cards.filter(x=>x.account_id!==account);account='';delete data.effective;}
+        else data.effective=finalEffective;
+      }
     }else if(view==='categories'){
       data.categories=await rows('categories',workspace);
       data.versions=await rows('category_versions',workspace);
@@ -159,6 +164,8 @@ export function createRealController(native,update){
         if(method==='finance.account.create'){
           fields.cents=centsFromDecimal(fields.cents);
           fields.limit=fields.limit.trim()?centsFromDecimal(fields.limit):'';
+        }else if(method==='finance.card.update'){
+          fields.limit=fields.limit.trim()?centsFromDecimal(fields.limit):'';
         }
         await request(method,{workspace,...fields});
         return {...await load(target,workspace,scope),message:'Alteração registrada no servidor.'};
@@ -181,9 +188,9 @@ export function realPage({snapshot,selected,busy,message,view='home',data={},acc
   const header='<header class="card-head">'+brand()+'<span class="badge demo">Desenvolvimento conectado</span></header>';
   let body='';
   if(snapshot.state==='loading'||busy)body=card('Conectando','<p role="status">Aguarde a resposta do ambiente de desenvolvimento.</p>');
-  else if(snapshot.state==='unavailable')body=card('Acesso conectado indisponível','<p>Este build não possui configuração de acesso ao Supabase. A demonstração continua disponível.</p>');
+  else if(snapshot.state==='unavailable')body=card('Acesso conectado indisponível','<p>Abra o aplicativo Android configurado para acessar o Supabase. Nenhum dado local é simulado.</p>');
   else if(snapshot.state==='error')body=card('Não foi possível carregar',action('real-refresh','Tentar novamente','btn primary')+action('real-logout','Encerrar sessão local','btn'));
-  else if(snapshot.state==='signedOut'||snapshot.state==='idle')body=card('Entrar na GestaMax','<p>Cadastro, login e recuperação usam uma tela segura do Android.</p>'+action('real-open','Acessar conta','btn primary')+action('real-refresh','Atualizar sessão','btn ghost'));
+  else if(snapshot.state==='signedOut'||snapshot.state==='idle')body=card('Entrar na GestaMax','<p>Use sua conta ou a conta de demonstração fornecida pelo administrador. Cadastro, login e recuperação usam uma tela segura do Android.</p>'+action('real-open','Acessar conta','btn primary')+action('real-refresh','Atualizar sessão','btn ghost'));
   else if(snapshot.state==='profileRequired')body=card('Complete seu perfil',form('real-profile',field('Nome de exibição','name'),'Criar perfil')+action('real-logout','Sair','btn ghost'));
   else if(snapshot.state==='ready'){
     const w=snapshot.workspaces.find(x=>x.id===selected);
@@ -201,9 +208,9 @@ export function realPage({snapshot,selected,busy,message,view='home',data={},acc
     }
     body+=action('real-logout','Sair da conta','btn ghost','logout');
   }
-  return '<main id="main-content" class="auth-layout real-layout" tabindex="-1"><section class="auth-panel">'+header+
+  return '<main id="main-content" class="auth-layout real-layout" tabindex="-1"><h1 class="sr-only">GestaMax</h1><section class="auth-panel">'+header+
     (message?'<div class="notice info" role="status">'+icon('info')+esc(message)+'</div>':'')+body+
-    (!busy?link('/start','Voltar à demonstração','btn ghost'):'')+'</section></main>';
+    '</section></main>';
 }
 
 // P05: o servidor resolve os direitos; o menu apenas reduz ações indisponíveis.
@@ -219,7 +226,9 @@ const accountKinds={checking:'Corrente',digital:'Digital',savings:'Poupança',in
 const buckets={revenue:'Receita',fixed_expense:'Despesa fixa',variable_expense:'Despesa variável',financial_expense:'Despesa financeira',other_expense:'Outra despesa'};
 const optField=(label,name,value='',max=254)=>'<label class="field"><span class="label">'+esc(label)+'</span><input name="'+esc(name)+'" value="'+esc(value??'')+'" maxlength="'+max+'"></label>';
 const financeForm=(method,fields,label)=>form('finance-form',hidden('operation',method)+fields,label).replace('id="finance-form"','data-real-finance="true"');
-const stateField=(label,name)=>selectField(label,name,[['true','Sim'],['false','Não']]);
+const stateField=(label,name,value=null)=>'<label class="field"><span class="label">'+esc(label)+'</span><select required name="'+esc(name)+'">'+(value===null?'<option value="">Selecione</option>':'')+[['true','Sim'],['false','Não']].map(([v,l])=>'<option value="'+v+'"'+(String(value)===v?' selected':'')+'>'+l+'</option>').join('')+'</select></label>';
+const decimalCents=n=>Number.isSafeInteger(n)?(BigInt(n)/100n).toString()+','+(BigInt(n)%100n).toString().padStart(2,'0'):'';
+const numberField=(label,name,value,min,max)=>'<label class="field"><span class="label">'+esc(label)+'</span><input required name="'+esc(name)+'" type="number" min="'+min+'" max="'+max+'" step="1" value="'+esc(value)+'"></label>';
 const bucketField=()=>selectField('Classificação gerencial','bucket',Object.entries(buckets));
 function connectedView(view,d,w,account,snapshot,theme){
   if(view==='finance'){
@@ -241,7 +250,10 @@ function connectedView(view,d,w,account,snapshot,theme){
        action('real-account','Consultar permissões','btn','shield',a.id)+
        (d.effective.is_holder===true?financeForm('finance.account.update',hidden('account',a.id)+hidden('revision',a.revision)+
         '<label class="field"><span class="label">Nome</span><input name="name" required maxlength="100" value="'+esc(a.name)+'"></label>'+
-        optField('Instituição','institution',a.institution,100)+optField('Observação','note',a.note)+stateField('Arquivar conta','archived'),'Salvar metadados'):''));
+        optField('Instituição','institution',a.institution,100)+optField('Observação','note',a.note)+stateField('Arquivar conta','archived',Boolean(a.archived_at)),'Salvar metadados'):'' )+
+       (cc&&d.effective.is_holder===true&&!a.archived_at?financeForm('finance.card.update',hidden('account',a.id)+hidden('revision',a.revision)+
+        '<p class="muted">Configuração para ciclos futuros. Não altera datas de faturas existentes.</p>'+
+        numberField('Dia de fechamento','closing',cc.closing_day,1,31)+numberField('Dia de vencimento','due',cc.due_day,1,31)+optField('Limite em reais (opcional)','limit',decimalCents(cc.credit_limit_cents),24),'Salvar configuração do cartão'):''));
     }
     return body;
   }

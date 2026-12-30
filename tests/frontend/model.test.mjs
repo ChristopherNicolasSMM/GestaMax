@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fixtures,DEMO_MONTH,DEMO_TODAY} from '../../frontend/js/fixtures.mjs';
-import {balance,summary,filterEntries,shiftMonth,status,workspaceAccounts,workspaceEntries,monthlyChart} from '../../frontend/js/model.mjs';
-import {createStore,resolvedTheme} from '../../frontend/js/store.mjs';
-import {guardRoute,routeInfo,activeRoot,roots} from '../../frontend/js/router.mjs';
-import {esc,amount} from '../../frontend/js/ui.mjs';
-import * as pages from '../../frontend/js/pages.mjs';
+import {fixtures,DEMO_MONTH,DEMO_TODAY} from '../legacy-prototype/fixtures.mjs';
+import {balance,summary,filterEntries,shiftMonth,status,workspaceAccounts,workspaceEntries,monthlyChart} from '../legacy-prototype/model.mjs';
+import {createStore,resolvedTheme} from '../legacy-prototype/store.mjs';
+import {guardRoute,routeInfo,activeRoot,roots} from '../legacy-prototype/router.mjs';
+import {esc,amount} from '../legacy-prototype/ui.mjs';
+import * as pages from '../legacy-prototype/pages.mjs';
 const state=createStore();state.login();state.setWorkspace('family');
 const demo=state.get();
 test('fixtures are immutable, scoped and use positive integer cents',()=>{

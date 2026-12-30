@@ -19,6 +19,14 @@ class Foundation(unittest.TestCase):
         expected = gradle.split("val expected = listOf(",1)[1].split(")",1)[0]
         self.assertEqual(actual, set(re.findall(r'"([^"]+)"',expected)))
 
+    def test_no_local_demo_assets_or_login(self):
+        self.assertFalse((ROOT/"frontend/js/fixtures.mjs").exists())
+        source=(ROOT/"frontend/js/app.mjs").read_text()
+        self.assertNotIn("store.login()",source)
+        self.assertNotIn("fixtures",source)
+        self.assertIn("real.enter",source)
+        self.assertNotIn("Voltar à demonstração",(ROOT/"frontend/js/real.mjs").read_text())
+
     def test_manifest_native_https_and_xml_valid(self):
         ns = "{http://schemas.android.com/apk/res/android}"
         manifest = ET.parse(APP / "AndroidManifest.xml").getroot()

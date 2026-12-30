@@ -145,3 +145,19 @@ test('P06 finance revocation during load removes account and card config',async(
   c.enter(true);await settle();c.select(id);await c.page('finance',accountId);
   assert.equal(c.get().account,'');assert.deepEqual(c.get().data.financial,[]);assert.deepEqual(c.get().data.cards,[]);assert.equal(c.get().data.effective,undefined);
 });
+
+test('P06 holder edits active card, no edit of archived or others',()=>{
+ const a={id:accountId,name:'Cartão',kind:'credit_card',opening_cents:0,opening_date:'2026-12-30',revision:1,archived_at:null};
+ const data={financial:[a],cards:[{account_id:accountId,closing_day:25,due_day:5,credit_limit_cents:22222}],effective:{can_read:true,is_holder:true}};
+ const state=sanitizeSnapshot(snapshot);
+ const html=realPage({snapshot:state,selected:id,view:'finance',account:accountId,data});
+ assert.ok(html.includes('Salvar configuração do cartão'));
+ assert.ok(html.includes('value="222,22"'));
+ assert.ok(!realPage({snapshot:state,selected:id,view:'finance',account:accountId,data:{...data,financial:[{...a,archived_at:'2026-12-30'}]}}).includes('Salvar configuração do cartão'));
+ assert.ok(!realPage({snapshot:state,selected:id,view:'finance',account:accountId,data:{...data,effective:{can_read:true,is_holder:false}}}).includes('Salvar configuração do cartão'));
+});
+test('P06 no local demo link even when native transport unavailable',()=>{
+ const html=realPage({snapshot:{state:'unavailable'},selected:null,busy:false});
+ assert.match(html,/Nenhum dado local é simulado/);
+ assert.doesNotMatch(html,/Acessar demonstração|Voltar à demonstração|Financeiro familiar/);
+});

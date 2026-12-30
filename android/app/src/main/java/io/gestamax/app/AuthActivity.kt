@@ -63,7 +63,7 @@ class AuthActivity : Activity() {
             text = when (next) {
                 Mode.REGISTER -> "Use apenas um e-mail controlado por você neste ambiente de teste. Senha com pelo menos 8 caracteres."
                 Mode.CONFIRM,Mode.RESET -> "Se recebeu um link, copie o endereço original sem abri-lo. Códigos e links são de uso único."
-                else -> "Acesso ao GestaMax-dev. A demonstração não usa esta conta."
+                else -> "Acesso ao GestaMax-dev. A demonstração também exige login real."
             }
             setPadding(0,dp(12),0,dp(12))
             accessibilityLiveRegion = android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE

@@ -25,60 +25,17 @@ const server=createServer(async(req,res)=>{
    page.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:'))outside.push(r.url());});
    const origin='http://127.0.0.1:'+server.address().port;
    await page.goto(origin);
-   await page.getByRole('link',{name:'Acessar demonstração'}).click();
-   await page.getByRole('button',{name:'Entrar como usuário demo'}).click();
-   await page.getByRole('button',{name:/Financeiro familiar/}).click();
-   await page.getByRole('heading',{name:'Visão geral'}).waitFor();
-   const capture=async(label)=>{
-    if(!captureDir)return;
-    const name=viewport.width+'x'+viewport.height+'-'+label+'.png';
-    await page.screenshot({path:path.join(captureDir,name),fullPage:true});
-    captures.push({file:name,viewport,label});
-   };
-   if(viewport.width<=340){
-    const row=page.locator('.entry-link').first();
-    assert.equal(await row.evaluate(el=>getComputedStyle(el).display),'grid');
-    assert.ok(await row.locator('.item-main').evaluate(el=>el.getBoundingClientRect().width>=120));
+   // Sem bridge, nenhum hash abre uma sessão ou dados fictícios.
+   await page.getByRole('heading',{name:'Acesso conectado indisponível'}).waitFor();
+   for(const hash of ['/home','/accounts','/start','/real','/auth/login']){
+    await page.evaluate(h=>location.hash=h,hash);
+    await page.getByRole('heading',{name:'Acesso conectado indisponível'}).waitFor();
+    assert.equal(await page.getByText('Acessar demonstração',{exact:true}).count(),0);
+    assert.equal(await page.getByText('Financeiro familiar',{exact:true}).count(),0);
    }
-   await capture('dashboard-inicial');
-   const nav=page.locator(viewport.width<=760?'nav.bottom-nav':'nav.side-nav');
-   for(const [name,heading] of [['Movimentos','Movimentos'],['Contas','Contas'],['Relatórios','Relatórios'],['Mais','Mais'],['Início','Visão geral']]){
-    await nav.getByRole('link',{name,exact:true}).click();
-    await page.getByRole('heading',{name:heading,exact:true}).first().waitFor();
-    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'Horizontal overflow: '+name+' '+viewport.width);
-   }
-   await nav.getByRole('link',{name:'Movimentos',exact:true}).click();
-   await page.locator('select[name=status]').selectOption('overdue');
-   await page.getByRole('button',{name:'Aplicar'}).click();
-   await page.getByRole('link',{name:/Aluguel/}).click();
-   await page.getByRole('heading',{name:'Aluguel',exact:true}).waitFor();
-   await page.goBack();
-   await page.getByRole('heading',{name:'Movimentos',exact:true}).waitFor();
-   assert.equal(await page.locator('select[name=status]').inputValue(),'overdue');
-   await nav.getByRole('link',{name:'Mais',exact:true}).click();
-   await page.getByRole('link',{name:/Meu perfil e aparência/}).click();
-   await page.getByRole('button',{name:'Escuro',exact:true}).click();
-   assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
-   await nav.getByRole('link',{name:'Início',exact:true}).click();
-   await page.getByRole('heading',{name:'Visão geral'}).waitFor();
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-   await capture('dashboard-escuro');
-   await nav.getByRole('link',{name:'Mais',exact:true}).click();
-   await page.getByRole('link',{name:/Meu perfil e aparência/}).click();
-   await page.getByRole('button',{name:'Claro',exact:true}).click();
-   assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
-   await nav.getByRole('link',{name:'Início',exact:true}).click();
-   await page.getByRole('heading',{name:'Visão geral'}).waitFor();
-   await capture('dashboard-claro');
-   await page.getByRole('link',{name:'Trocar ambiente financeiro'}).click();
-   await page.getByRole('link',{name:'Criar ambiente demo'}).click();
-   await page.locator('input[name=name]').fill('Teste vazio');
-   await page.getByRole('button',{name:'Criar ambiente demo'}).click();
-   await page.getByRole('heading',{name:'Sem contas'}).waitFor();
-   await page.evaluate(()=>location.hash='/rota-invalida');
-   await page.getByRole('heading',{name:'Página não encontrada'}).waitFor();
    assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
-   await page.close();console.log('PASS '+viewport.width+'x'+viewport.height);
+   await page.close();console.log('PASS acesso sem bridge '+viewport.width+'x'+viewport.height);
    // Native bridge simulated; this only proves real-mode DOM/navigation, not physical Android.
    const connected=await browser.newPage({viewport});const realErrors=[];const realOutside=[];
    connected.on('pageerror',e=>realErrors.push(e.message));
@@ -88,7 +45,7 @@ const server=createServer(async(req,res)=>{
     const workspaces=[{id,name:'Ambiente sintético',kind:'family',role:'owner'}];
     window.GestaMaxNative={postMessage(raw){
      const {id:request,method,params}=JSON.parse(raw);let result={};
-     if(method==='app.info')result={platform:'android',mode:'demo',bridgeVersion:1,version:'test',authConfigured:true};
+     if(method==='app.info')result={platform:'android',mode:'connected',bridgeVersion:1,version:'test',authConfigured:true};
      if(method==='auth.open'){state='profileRequired';result={opened:true};setTimeout(()=>window.dispatchEvent(new Event('gestamax-auth-return')),100);}
      if(method==='auth.snapshot')result=state==='ready'?{state,displayName:'Pessoa sintética',workspaces,invites:[]}:{state};
      if(method==='profile.create'){state='ready';result={created:true};}
@@ -105,7 +62,6 @@ const server=createServer(async(req,res)=>{
     }};
    });
    await connected.goto(origin);
-   await connected.getByRole('button',{name:'GestaMax-dev'}).click();
    await connected.getByRole('button',{name:'Acessar conta'}).click();
    await connected.getByRole('heading',{name:'Complete seu perfil'}).waitFor();
    await connected.locator('#real-profile input').fill('Pessoa sintética');
@@ -141,8 +97,10 @@ const server=createServer(async(req,res)=>{
    await connected.getByRole('heading',{name:'Seus ambientes'}).waitFor();
    await connected.getByRole('button',{name:'Sair da conta'}).click();
    await connected.getByRole('button',{name:'Acessar conta'}).waitFor();
-   await connected.getByRole('link',{name:'Voltar à demonstração'}).click();
    assert.equal(await connected.getByText('Pessoa sintética').count(),0);
+   await connected.evaluate(()=>location.hash='/home');
+   await connected.getByRole('button',{name:'Acessar conta'}).waitFor();
+   assert.equal(await connected.getByText('Voltar à demonstração',{exact:true}).count(),0);
    assert.deepEqual(realErrors,[]);assert.deepEqual(realOutside,[]);
    await connected.close();console.log('PASS conectado (bridge simulada) '+viewport.width+'x'+viewport.height);
 

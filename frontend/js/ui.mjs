@@ -1,5 +1,3 @@
-import {money, typeLabel, status, statusLabel, dateLabel, monthLabel} from './model.mjs';
-import {roots, activeRoot} from './router.mjs';
 const paths={
   home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
   arrows:'<path d="M3 8h17m-4-4 4 4-4 4M21 16H4m4-4-4 4 4 4"/>',
@@ -43,29 +41,4 @@ export const link=(path,label,cls='btn',ico='')=>'<a class="'+cls+'" href="'+esc
 export const action=(name,label,cls='btn',ico='',value='')=>'<button type="button" class="'+cls+'" data-action="'+esc(name)+'" data-value="'+esc(value)+'">'+(ico?icon(ico):'')+esc(label)+'</button>';
 export const iconButton=(name,label,ico,value='')=>'<button type="button" class="icon-btn" data-action="'+esc(name)+'" data-value="'+esc(value)+'" aria-label="'+esc(label)+'" title="'+esc(label)+'">'+icon(ico)+'</button>';
 export const brand=()=>'<div class="brand"><img src="./assets/mark.svg" alt="" width="40" height="40"><span>GestaMax</span></div>';
-export const demoNotice=()=>'<div class="notice" role="note">'+icon('info')+'<span><strong>Demonstração P01.</strong> Todos os dados são fictícios. Sem conexão bancária ou armazenamento de movimentações reais.</span></div>';
-export const amount=(n,hidden=false)=>hidden?'••••••':money(n);
-export const badge=(statusValue)=>'<span class="badge '+esc(statusValue)+'">'+esc(statusLabel(statusValue))+'</span>';
-export const back=(to,label='Voltar')=>link(to,label,'back-link','left');
-export function nav(path){return roots.map(r=>'<a href="'+href(r.path)+'" class="nav-link" '+(activeRoot(path)===r.path?'aria-current="page"':'')+'>'+icon(r.icon)+'<span>'+esc(r.label)+'</span></a>').join('');}
-export function pageTitle(title,sub='',extra=''){return '<div class="page-title"><div><h1>'+esc(title)+'</h1>'+(sub?'<p>'+esc(sub)+'</p>':'')+'</div>'+extra+'</div>';}
-export function period(month){return '<div class="period" aria-label="Selecionar período">'+iconButton('month','Mês anterior','left','-1')+'<span class="period-value" aria-live="polite">'+esc(monthLabel(month))+'</span>'+iconButton('month','Próximo mês','chevron','1')+'</div>';}
 export function empty(title,text,actionHtml=''){return '<div class="empty">'+icon('folder')+'<h2>'+esc(title)+'</h2><p>'+esc(text)+'</p>'+actionHtml+'</div>';}
-export function entryRow(e,accounts,hidden=false){
-  const map=new Map(accounts.map(a=>[a.id,a.name]));
-  const account=e.type==='transfer'?[map.get(e.from),map.get(e.to)].join(' → '):map.get(e.from||e.to)||'Conta de demonstração';
-  const cls=e.type==='income'?'positive':e.type==='expense'?'negative':'info';
-  return '<li class="list-item"><a class="row-link entry-link" href="#/entries/'+esc(e.id)+'"><span class="tile-icon '+cls+'">'+icon(e.type==='transfer'?'arrows':e.type)+'</span><span class="item-main"><span class="item-name">'+esc(e.title)+'</span><span class="item-meta">'+esc(e.category)+' · '+esc(dateLabel(e.due))+'</span><span class="item-meta">'+esc(account)+'</span></span><span class="item-value"><strong class="'+cls+' number">'+(hidden?'':e.type==='income'?'+ ':e.type==='expense'?'− ':'')+esc(amount(e.amount,hidden))+'</strong>'+badge(status(e))+'</span></a></li>';
-}
-export function metric(label,n,ico,cls,hidden,sub=''){return '<div class="card metric"><span class="metric-icon '+(cls?cls+'-icon':'')+'">'+icon(ico)+'</span><span class="label">'+esc(label)+'</span><span class="number '+esc(cls||'')+'">'+esc(amount(n,hidden))+'</span>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</div>';}
-export function flowChart(data,hidden){
-  if(hidden)return empty('Valores ocultos','Exiba os valores no cartão de saldo para consultar o gráfico.');
-  const max=Math.max(1,...data.flatMap(x=>[x.income,x.expense]));
-  const y=n=>150-(n/max)*118;
-  const bars=data.map((d,i)=>{
-    const x=72+i*122;const h=n=>Math.max(0,150-y(n));
-    return '<g><title>'+esc(monthLabel(d.month))+': receitas '+esc(money(d.income))+', despesas '+esc(money(d.expense))+'</title><rect x="'+x+'" y="'+y(d.income)+'" width="31" height="'+h(d.income)+'" rx="4" fill="var(--positive)"/><rect x="'+(x+36)+'" y="'+y(d.expense)+'" width="31" height="'+h(d.expense)+'" rx="4" fill="var(--negative)"/><text x="'+(x+33)+'" y="172" text-anchor="middle" fill="currentColor" font-size="11">'+esc(monthLabel(d.month).split(' ')[0].slice(0,3))+'</text></g>';
-  }).join('');
-  const accessible=data.map(d=>monthLabel(d.month)+': receita '+money(d.income)+', despesa '+money(d.expense)).join('; ');
-  return '<div class="chart"><div class="legend"><span><i></i>Receitas</span><span><i class="out"></i>Despesas</span></div><svg viewBox="0 0 450 184" role="img" aria-label="'+esc(accessible)+'"><path d="M60 32h365M60 91h365M60 150h365" stroke="var(--line)" stroke-dasharray="3 4"/><text x="55" y="35" font-size="10" fill="currentColor" text-anchor="end">'+esc(Math.round(max/100).toLocaleString('pt-BR'))+'</text><text x="55" y="94" font-size="10" fill="currentColor" text-anchor="end">'+esc(Math.round(max/200).toLocaleString('pt-BR'))+'</text><text x="55" y="153" font-size="10" fill="currentColor" text-anchor="end">0</text>'+bars+'</svg><span class="chart-note">Em R$ · caixa realizado · valores simulados</span></div>';
-}

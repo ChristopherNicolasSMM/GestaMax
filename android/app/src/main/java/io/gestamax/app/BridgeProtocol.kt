@@ -65,7 +65,7 @@ class BridgeProtocol(
                 "app.info" -> {
                     if (params.length() != 0) failure(validId, "INVALID_PARAMS")
                     else success(validId, JSONObject().put("platform", "android")
-                        .put("version", appVersion).put("mode", "demo").put("bridgeVersion", VERSION).put("authConfigured",authConfigured))
+                        .put("version", appVersion).put("mode", "connected").put("bridgeVersion", VERSION).put("authConfigured",authConfigured))
                 }
                 "appearance.set" -> {
                     val theme = params.opt("theme")

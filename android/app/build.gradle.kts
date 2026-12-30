@@ -37,8 +37,7 @@ val verifyFrontend by tasks.registering {
     inputs.dir(frontend)
     doLast {
         val expected = listOf("index.html", "assets/mark.svg", "css/tokens.css", "css/base.css",
-            "css/components.css", "css/layout.css", "js/app.mjs", "js/model.mjs", "js/fixtures.mjs",
-            "js/store.mjs", "js/router.mjs", "js/ui.mjs", "js/pages.mjs", "js/native.mjs", "js/real.mjs")
+            "css/components.css", "css/layout.css", "js/app.mjs", "js/ui.mjs", "js/native.mjs", "js/real.mjs")
         expected.forEach { check(frontend.resolve(it).isFile) { "Frontend ausente: $it" } }
         val actual = frontend.walkTopDown().filter { it.isFile }
             .map { it.relativeTo(frontend).invariantSeparatorsPath }.toSet()

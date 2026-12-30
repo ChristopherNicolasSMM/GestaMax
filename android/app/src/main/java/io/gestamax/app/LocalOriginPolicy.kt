@@ -8,8 +8,8 @@ object LocalOriginPolicy {
     const val ENTRY_URL = "$ORIGIN/assets/index.html"
     val assets = setOf(
         "index.html", "assets/mark.svg", "css/tokens.css", "css/base.css", "css/components.css", "css/layout.css",
-        "js/app.mjs", "js/model.mjs", "js/fixtures.mjs", "js/store.mjs", "js/router.mjs", "js/ui.mjs",
-        "js/pages.mjs", "js/native.mjs", "js/real.mjs"
+        "js/app.mjs", "js/ui.mjs",
+        "js/native.mjs", "js/real.mjs"
     )
 
     private fun parse(value: String): URI? = try { URI(value) } catch (_: Exception) { null }

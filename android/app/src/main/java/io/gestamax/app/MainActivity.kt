@@ -57,7 +57,7 @@ class MainActivity : Activity() {
         WebView.setWebContentsDebuggingEnabled(false)
         view.settings.apply {
             javaScriptEnabled = true
-            domStorageEnabled = true // Somente tema; sessão e fixtures em memória.
+            domStorageEnabled = true // Somente tema; sessão nativa.
             allowFileAccess = false
             allowContentAccess = false
             allowFileAccessFromFileURLs = false
@@ -96,7 +96,7 @@ class MainActivity : Activity() {
             }
         }
 
-        // Sem fallback por addJavascriptInterface: se o motor não suporta a API, a demo continua sem bridge.
+        // Sem fallback por addJavascriptInterface: se o motor não suporta a API, o acesso conectado fica indisponível.
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             WebViewCompat.addWebMessageListener(view, "GestaMaxNative", setOf(LocalOriginPolicy.ORIGIN)) {
                 sourceView, message, sourceOrigin, isMainFrame, reply ->

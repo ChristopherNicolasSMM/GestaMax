@@ -25,6 +25,7 @@ export function createNativeClient(transport, timeoutMs=1500) {
       'profile.update':['name'], 'invite.cancel':['workspace','invite'],
       'access.list':['workspace','account','kind','cursor'],
       'finance.account.create':['workspace','holder','name','kind','cents','date','institution','note','closing','due','limit'],
+      'finance.card.update':['workspace','account','revision','closing','due','limit'],
       'finance.account.update':['workspace','account','revision','name','institution','note','archived'],
       'finance.category.create':['workspace','parent','direction','name','description','bucket','date'],
       'finance.category.version':['workspace','category','previous','name','description','bucket','date','enabled'],

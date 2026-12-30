@@ -10,6 +10,7 @@ internal object AccessContract {
         "invite.cancel" to setOf("workspace","invite"),
         "access.list" to setOf("workspace","account","kind","cursor"),
         "finance.account.create" to setOf("workspace","holder","name","kind","cents","date","institution","note","closing","due","limit"),
+        "finance.card.update" to setOf("workspace","account","revision","closing","due","limit"),
         "finance.account.update" to setOf("workspace","account","revision","name","institution","note","archived"),
         "finance.category.create" to setOf("workspace","parent","direction","name","description","bucket","date"),
         "finance.category.version" to setOf("workspace","category","previous","name","description","bucket","date","enabled"),
@@ -30,7 +31,7 @@ internal object AccessContract {
         "direct" to Table("account_user_grants","member_id,can_read,can_write,can_comment,revoked_at","member_id",true),
         "inherited" to Table("account_group_grants","group_id,approved_membership_revision,can_read,can_write,can_comment,revoked_at","group_id",true)
     )
-    private val financeRpcs = setOf("create_financial_account","update_financial_account","create_category","version_category").map{"/rest/v1/rpc/$it"}.toSet()
+    private val financeRpcs = setOf("create_financial_account","update_financial_account","update_card_configuration","create_category","version_category").map{"/rest/v1/rpc/$it"}.toSet()
     fun allowedPath(path:String,method:String):Boolean {
         if(method=="POST" && path in financeRpcs)return true
 
@@ -74,8 +75,7 @@ internal object AccessContract {
         val workspace=AuthInput.uuid(v("workspace"))
         if(method.startsWith("finance.")){
             val body=obj("p_workspace" to workspace)
-            val name=AuthInput.name(v("name"))
-            body.put("p_name",name)
+            if(method!="finance.card.update") body.put("p_name",AuthInput.name(v("name")))
             val endpoint=when(method){
                 "finance.account.create"->{
                     val kind=v("kind").takeIf{it in setOf("checking","digital","savings","investment","cash","personal","business","other","credit_card")}?:invalid()
@@ -88,6 +88,12 @@ internal object AccessContract {
                         if(v("limit").isNotEmpty())body.put("p_limit_cents",cents(v("limit")).takeIf{it>=0}?:invalid())
                     }else if(listOf("closing","due","limit").any{v(it).isNotEmpty()})invalid()
                     "create_financial_account"
+                }
+                "finance.card.update"->{
+                    body.put("p_account",AuthInput.uuid(v("account"))).put("p_revision",revision(v("revision")))
+                        .put("p_closing_day",day(v("closing"))).put("p_due_day",day(v("due")))
+                    if(v("limit").isNotEmpty())body.put("p_limit_cents",cents(v("limit")).takeIf{it>=0}?:invalid())
+                    "update_card_configuration"
                 }
                 "finance.account.update"->{
                     body.put("p_account",AuthInput.uuid(v("account"))).put("p_revision",revision(v("revision")))

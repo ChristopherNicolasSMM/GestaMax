@@ -64,4 +64,18 @@ class AccessContractTest {
         reject{AccessContract.execute("finance.account.create",p,subject){_,_,_->error("unexpected transport")}}
         assertFalse(AccessContract.allowedPath("/rest/v1/rpc/create_financial_account","GET"))
     }
+    @Test fun cardConfigurationClosedRpcAndExactCents(){
+        val p=JSONObject().put("workspace",workspace).put("account",account).put("revision","1").put("closing","20").put("due","7").put("limit","22222")
+        AccessContract.execute("finance.card.update",p,subject){path,method,body->
+            assertEquals("/rest/v1/rpc/update_card_configuration",path)
+            assertTrue(AccessContract.allowedPath(path,method))
+            assertEquals(22222L,body!!.getLong("p_limit_cents"))
+            assertEquals(20,body.getInt("p_closing_day"))
+            assertFalse(body.has("p_name"))
+            account
+        }
+        p.put("closing","32")
+        reject{AccessContract.execute("finance.card.update",p,subject){_,_,_->error("unexpected transport")}}
+        assertFalse(AccessContract.allowedPath("/rest/v1/rpc/update_card_configuration","GET"))
+    }
 }
