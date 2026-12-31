@@ -151,3 +151,7 @@ Base: `02b013f8f00d0dccac3154b5111c2f2327349295`. Somente GestaMax-dev. P05 clie
 - 12 assertivas SQL remotas com rollback; 9 verificações JS isoladas; demais gates pendentes por executor offline.
 
 - Cron P10 autorizado na main, job 1 ativo, primeira execução 18h13 BRT bem-sucedida; arquivo operacional preservado.
+
+### P13 — primeira candidata (31/12/2026)
+- Relatórios T21–T25, centavos exatos, segregação competência/caixa/pendências, filtros e ACL.
+- 10 SQL remoto rollback, 8 JS isolados; sem deploy, APK ou homologação.

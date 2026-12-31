@@ -389,3 +389,13 @@ test('P12 controller discards events on account revocation during paged load',as
  c.enter(true);await settle();c.select(id);await c.page('calendar','2026-12');
  assert.equal(c.get().data.scopeChanged,true);assert.equal(c.get().data.calendar,undefined);
 });
+
+test('P13 totals keep competence, due and cash separate, transfer nets only in both accounts',async()=>{
+ const {reportTotals}=await import('../../frontend/js/real.mjs');
+ const base={account_id:accountId,kind:'expense',origin:'competence',planned_cents:'1000',principal_cents:'400',remaining_cents:'600',cash_cents:'0'};
+ const rows=[base,{...base,origin:'due'},{...base,origin:'opening',cash_cents:'10000',kind:'balance'},{...base,origin:'cash',cash_cents:'-415'},{...base,origin:'cash',kind:'transfer',cash_cents:'-300'},{...base,origin:'cash',kind:'transfer',account_id:memberId,cash_cents:'300'}];
+ assert.equal(reportTotals(rows).closing,9585n);
+ assert.equal(reportTotals(rows).payable,600n);
+ assert.equal(reportTotals(rows,{account:accountId}).closing,9285n);
+ assert.equal(reportTotals(rows,{category:'other'}).closing,9585n);
+});

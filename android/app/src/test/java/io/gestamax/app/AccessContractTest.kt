@@ -175,4 +175,12 @@ class AccessContractTest {
         reject{AccessContract.execute("access.list",read("calendar_events","2026-13"),subject){_,_,_->error("unexpected transport")}}
         assertFalse(AccessContract.allowedPath("/rest/v1/rpc/calendar_events","GET"))
     }
+    @Test fun reportOnlyUsesFixedBoundedRpc(){
+        AccessContract.execute("access.list",read("report_rows","2026-01-01|2026-12-31"),subject){path,method,body->
+            assertEquals("/rest/v1/rpc/report_rows",path);assertTrue(AccessContract.allowedPath(path,method))
+            assertEquals("2026-01-01",body!!.getString("p_from"))
+            assertEquals("2026-12-31",body.getString("p_to"));JSONArray()
+        }
+        reject{AccessContract.execute("access.list",read("report_rows","2026-01-01|2028-12-31"),subject){_,_,_->error("unexpected transport")}}
+    }
 }

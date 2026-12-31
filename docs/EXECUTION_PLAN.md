@@ -212,3 +212,5 @@ Cliente em desenvolvimento integrado às RPCs dev: membros/convites, grupos, ACL
 
 
 **P12 — candidata iniciada:** calendário mensal/semana/lista, vencimentos, caixa efetivo e projeções virtuais não duplicadas; 12 assertivas SQL remotas com rollback conjunto P11/P12 e 9 verificações JS isoladas aprovadas. Pendentes executor/CI Android, JWT real, cleanup P10 e regressão cumulativa antes do deploy. P13–P26 permanecem no escopo oficial acima.
+
+**P13 — primeira fatia candidata (31/12/2026):** central de relatórios, DRE, gastos, caixa, pendências; 10 SQL dev rollback e 8 verificações JS isoladas. Comparação/hierarquia e gates Android/JWT/CI pendentes; promoção P11/P12 condicionada ao encerramento de P10 QA e gates técnicos.

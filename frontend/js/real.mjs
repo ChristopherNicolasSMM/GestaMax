@@ -44,7 +44,7 @@ const errors={
   INVALID_PARAMS:'Verifique os dados informados.',BRIDGE_UNAVAILABLE:'O acesso conectado está disponível no Android.'
 };
 export function createRealController(native,update){
-  let active=false, generation=0, snapshot=cleanState('idle'), selected=null, busy=false, message='', view='home', data={}, account='', resumeSelection=null, entryFilters={}, calendarFilters={}, pendingMutation=null;
+  let active=false, generation=0, snapshot=cleanState('idle'), selected=null, busy=false, message='', view='home', data={}, account='', resumeSelection=null, entryFilters={}, calendarFilters={}, reportFilters={}, pendingMutation=null;
   const notify=()=>update();
   const clear=state=>{snapshot=cleanState(state);selected=null;data={};account='';view='home';};
   const apply=(raw,preferred)=>{snapshot=sanitizeSnapshot(raw);selected=snapshot.workspaces.some(w=>w.id===preferred)?preferred:null;};
@@ -210,6 +210,21 @@ export function createRealController(native,update){
         data.financial=(await rows('financial_accounts',workspace)).filter(a=>a.kind!=='credit_card');
         if(!data.financial.some(a=>a.id===account)){account='';delete data.statement;}
       }else account='';
+    }else if(view==='reports'){
+      const year=new Date().getFullYear();
+      account=account||year+'-01-01|'+year+'-12-31';
+      const dates=account.split('|');
+      if(dates.length!==2||!dates.every(v=>/^\d{4}-\d{2}-\d{2}$/.test(v))||dates[0]>dates[1]||Date.parse(dates[1])-Date.parse(dates[0])>366*86400000)throw Error('INVALID_PARAMS');
+      const initial=await rows('financial_accounts',workspace);
+      const records=await rows('report_rows',workspace,account);
+      if(admin)data.members=await rows('members',workspace);
+      data.financial=await rows('financial_accounts',workspace);
+      if(!sameAccountScope(initial,data.financial))data.scopeChanged=true;
+      else{
+        const allowed=new Set(data.financial.map(a=>a.id));
+        data.report=records.filter(r=>allowed.has(r.account_id)&&[r.source_id,r.destination_id].filter(Boolean).every(id=>allowed.has(id)));
+      }
+      data.reportFilters={...reportFilters};
     }else if(view==='summary'){
       account=account||new Date().toLocaleDateString('sv-SE').slice(0,7);
       if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(account))throw Error('INVALID_PARAMS');
@@ -262,9 +277,13 @@ export function createRealController(native,update){
       const result=await request('auth.logout');
       return {snapshot:{state:'signedOut'},message:result.remoteRevoked===true?'Sessão encerrada.':'Sessão local encerrada. Não foi possível confirmar a revogação remota.'};
     });},
-    select(id){if(!busy&&snapshot.workspaces.some(w=>w.id===id)){selected=id;entryFilters={};calendarFilters={};view='home';data={};account='';message='';notify();}},
+    select(id){if(!busy&&snapshot.workspaces.some(w=>w.id===id)){selected=id;entryFilters={};calendarFilters={};reportFilters={};view='home';data={};account='';message='';notify();}},
     back(){selected=null;view='home';data={};account='';message='';notify();},
     page(target,scope=''){const workspace=selected;if(workspace)return run(()=>load(target,workspace,scope),workspace);},
+    reportFilter(filters){
+      if(view!=='reports'||busy)return;
+      reportFilters={...data.reportFilters,...filters};data={...data,reportFilters};notify();
+    },
     calendarFilter(filters){
       if(view!=='calendar'||busy)return;
       calendarFilters={...data.calendarFilters,...filters};
@@ -365,7 +384,7 @@ export function realPage({snapshot,selected,busy,message,view='home',data={},acc
 
 const roots=[['home','Início','home'],['entries','Movimentos','arrows'],['finance','Contas','wallet'],['summary','Relatórios','chart'],['more','Mais','menu']];
 function connectedShell(w,view,data,account,snapshot,theme,message){
-  const root=view==='statement'?'finance':['series','calendar'].includes(view)?'entries':roots.some(([k])=>k===view)?view:'more';
+  const root=view==='reports'?'summary':view==='statement'?'finance':['series','calendar'].includes(view)?'entries':roots.some(([k])=>k===view)?view:'more';
   const nav=roots.map(([k,l,i])=>'<button type="button" class="nav-link" data-action="real-page" data-value="'+k+'"'+(root===k?' aria-current="page"':'')+'>'+icon(i)+esc(l)+'</button>').join('');
   const title=roots.find(([k])=>k===root)[1];
   return '<div class="app-shell connected-shell"><aside class="sidebar">'+brand()+'<span class="side-caption">Ambiente financeiro</span><nav class="side-nav" aria-label="Navegação principal">'+nav+'</nav><div class="sidebar-foot">'+action('real-logout','Sair da conta','btn ghost','logout')+'</div></aside><div class="shell-body"><header class="topbar"><button class="workspace-link" data-action="real-back" aria-label="Trocar ambiente"><img class="brand-mobile" src="./assets/mark.svg" alt=""><span class="workspace-title"><small>'+esc(types[w.kind])+' · '+esc(roles[w.role])+'</small><strong>'+esc(w.name)+'</strong></span>'+icon('down')+'</button><div class="topbar-actions">'+action('real-refresh','Atualizar','btn ghost','')+'</div></header><main id="main-content" class="content" tabindex="-1"><div class="page-title"><div><h1>'+esc(view==='home'?w.name:title)+'</h1>'+(view==='home'?'<p>Visão financeira integrada · dados do servidor</p>':'')+'</div></div>'+(message?'<div class="notice info" role="status">'+icon('info')+esc(message)+'</div>':'')+connectedView(view,data,w,account,snapshot,theme)+'</main></div><nav class="bottom-nav" aria-label="Navegação principal">'+nav+'</nav></div>';
@@ -588,6 +607,57 @@ function calendarView(d,month){
     (grouped||empty('Sem eventos','Nenhum evento autorizado para o período e filtros selecionados.')));
 }
 
+
+const reportModes=[['dre','DRE gerencial'],['expenses','Gastos por categoria'],['cash','Fluxo de caixa'],['due','Contas a pagar / receber']];
+export function reportTotals(records,filters={}){
+ const selected=records.filter(r=>!filters.account||r.account_id===filters.account);
+ const detail=selected.filter(r=>(!filters.category||r.category_id===filters.category)&&(!filters.responsible||r.responsible_id===filters.responsible)&&(!filters.status||r.status===filters.status));
+ const sum=(rows,k)=>rows.reduce((a,r)=>a+BigInt(r[k]),0n);
+ const comp=detail.filter(r=>r.origin==='competence'),due=detail.filter(r=>r.origin==='due');
+ const cash=selected.filter(r=>r.origin==='cash'),opening=sum(selected.filter(r=>r.origin==='opening'),'cash_cents'),base=sum(selected.filter(r=>r.origin==='base'),'cash_cents');
+ const inc=sum(cash.filter(r=>r.kind==='income'),'cash_cents'),exp=-sum(cash.filter(r=>r.kind==='expense'),'cash_cents'),transfer=sum(cash.filter(r=>r.kind==='transfer'),'cash_cents');
+ return {comp,due,cash,opening,base,inc,exp,transfer,closing:opening+base+inc-exp+transfer,receivable:sum(due.filter(r=>r.kind==='income'),'remaining_cents'),payable:sum(due.filter(r=>r.kind==='expense'),'remaining_cents')};
+}
+function reportView(d,period){
+ if(d.scopeChanged)return scopeChangedNotice();
+ const f=d.reportFilters||{},mode=f.mode||'dre',records=d.report||[],[from,to]=(period||'|').split('|');
+ const money=v=>esc(centsLabel(v.toString()));
+ const totals=reportTotals(records,mode==='cash'?{account:f.account}:f);
+ const sum=(rows,k)=>rows.reduce((a,r)=>a+BigInt(r[k]),0n);
+ const group=(rows,key)=>[...new Set(rows.map(key))].sort().map(v=>[v,rows.filter(r=>key(r)===v)]);
+ const periodForm='<form class="fields" data-report-period="true">'+dateField('De','from',from)+dateField('Até','to',to)+submit('Consultar período')+'</form>';
+ const cats=[...new Map(records.filter(r=>r.category_id).map(r=>[r.category_id,r.category_name]))];
+ const members=(d.members||[]).map(m=>[m.id||m.member_id,m.display_name]).filter(x=>x[0]&&x[1]);
+ const filters='<form class="fields" data-report-filter="true">'+optionalSelect('Conta','account',(d.financial||[]).map(a=>[a.id,a.name]),f.account)+
+ (mode==='cash'?'':optionalSelect('Categoria','category',cats,f.category)+(members.length?optionalSelect('Responsável','responsible',members,f.responsible):'')+
+ optionalSelect('Situação','status',Object.entries(calendarStatus).filter(([k])=>['planned','partial','overdue','paid'].includes(k)),f.status))+
+ (mode==='cash'?optionalSelect('Granularidade','grain',[['day','Dia'],['week','Semana'],['month','Mês']],f.grain):'')+submit('Aplicar filtros')+'</form>';
+ const buttons='<div class="fields">'+reportModes.map(([v,l])=>action('real-report-mode',l,mode===v?'btn primary':'btn','',v)).join('')+'</div>';
+ const line=(label,val)=>'<div class="list-item"><div class="item-main">'+esc(label)+'</div><strong>'+money(val)+'</strong></div>';
+ const comp=totals.comp,detail=rows=>listCards(rows,r=>item(r.description,'<p>'+esc(r.report_date)+' · '+esc(r.category_name||entryTypes[r.kind]||'')+' · '+money(BigInt(r.origin==='cash'?r.cash_cents:r.origin==='due'?r.remaining_cents:r.planned_cents))+'</p>'+
+ (r.entry_id?action('real-entry-detail','Ver lançamento','btn','notebook',r.entry_id):'')),'Sem lançamentos');
+ const dreRows=rows=>{const income=rows.filter(r=>r.kind==='income'),expenses=rows.filter(r=>r.kind==='expense');const p=sum(income,'planned_cents')-sum(expenses,'planned_cents'),e=sum(income,'principal_cents')-sum(expenses,'principal_cents');
+ return line('Receitas previstas',sum(income,'planned_cents'))+line('Receitas liquidadas (principal)',sum(income,'principal_cents'))+line('Despesas previstas',sum(expenses,'planned_cents'))+line('Despesas liquidadas (principal)',sum(expenses,'principal_cents'))+line('Resultado previsto',p)+line('Resultado liquidado',e);};
+ let body='';
+ if(mode==='dre'){
+  body=card('DRE gerencial', '<p>Competência dos lançamentos; principal liquidado até o momento da consulta. Transferências e saldo inicial excluídos. Não é demonstração contábil certificada.</p>'+dreRows(comp)+
+  group(comp,r=>r.report_date.slice(0,7)).map(([month,rows])=>'<details><summary>'+esc(month)+'</summary>'+dreRows(rows)+group(rows,r=>r.bucket||'Sem classificação').map(([bucket,rs])=>'<details><summary>'+esc(buckets[bucket]||bucket)+'</summary>'+dreRows(rs)+detail(rs)+'</details>').join('')+'</details>').join(''));
+ }else if(mode==='expenses'){
+  const rows=comp.filter(r=>r.kind==='expense'),total=sum(rows,'planned_cents');
+  body=card('Gastos por categoria',line('Total previsto',total)+line('Principal liquidado',sum(rows,'principal_cents'))+
+  group(rows,r=>r.category_id||'').map(([id,rs])=>{const planned=sum(rs,'planned_cents'),percent=total>0n?planned*1000n/total:0n;return '<details><summary>'+esc(rs[0].category_name||'Sem categoria')+' · '+money(planned)+'</summary><p>Participação: '+(Number(percent)/10).toLocaleString('pt-BR')+'%</p><progress max="1000" value="'+percent+'" aria-label="Participação na despesa"></progress>'+line('Principal liquidado',sum(rs,'principal_cents'))+detail(rs)+'</details>';}).join(''));
+ }else if(mode==='cash'){
+  const grain=f.grain||'month',key=r=>{if(grain==='day')return r.report_date;if(grain==='week'){const dt=new Date(r.report_date+'T00:00:00Z');dt.setUTCDate(dt.getUTCDate()-((dt.getUTCDay()+6)%7));return dt.toISOString().slice(0,10);}return r.report_date.slice(0,7);};
+  body=card('Fluxo de caixa', '<p>Saldo por contas autorizadas; estornos têm sinal inverso. Transferência interna compensa quando ambas as contas fazem parte do filtro. Categoria, responsável e situação não filtram o saldo.</p>'+
+  line('Saldo inicial',totals.opening)+line('Aberturas no período',totals.base)+line('Entradas efetivas',totals.inc)+line('Saídas efetivas',totals.exp)+line('Transferências líquidas',totals.transfer)+line('Saldo final efetivo',totals.closing)+
+  line('Projeção simples (pendências materializadas)',totals.closing+totals.receivable-totals.payable)+'<p class="muted">Hipótese: liquidação integral das receitas/despesas em aberto no período; não inclui transferências previstas nem projeções virtuais.</p>'+
+  group(totals.cash,key).map(([date,rows])=>'<details><summary>'+esc(date)+' · '+money(sum(rows,'cash_cents'))+'</summary>'+detail(rows)+'</details>').join(''));
+ }else{
+  body=card('Contas a pagar',line('Principal em aberto',totals.payable)+detail(totals.due.filter(r=>r.kind==='expense')))+card('Contas a receber',line('Principal em aberto',totals.receivable)+detail(totals.due.filter(r=>r.kind==='income')))+action('real-page','Abrir calendário','btn','calendar','calendar');
+ }
+ return card('Relatórios financeiros',periodForm+buttons+'<details><summary>Filtros</summary>'+filters+'</details>')+body;
+}
+
 function connectedView(view,d,w,account,snapshot,theme){
   if(view==='home')return dashboard(d,w);
   if(view==='more')return moreView(w);
@@ -598,11 +668,12 @@ function connectedView(view,d,w,account,snapshot,theme){
     return card('Extrato por conta',listCards(d.financial,x=>item(x.name,action('real-statement',x.id===account?'Atualizar extrato':'Ver extrato','btn','wallet',x.id)),'Nenhuma conta autorizada'))+
       (a?card(a.name,'<p>Valores efetivos, saldo acumulado por data. Previsões não aparecem no extrato.</p>'+listCards(d.statement,r=>item(r.description,'<p>'+esc(r.effective_date)+' · '+esc(({opening:'Abertura',settle:'Liquidação',reverse:'Estorno'})[r.action]||r.action)+'</p><p>Movimento: '+esc(centsLabel(r.delta_cents))+' · Saldo: '+esc(centsLabel(r.balance_cents))+'</p>'+(r.entry_id?action('real-entry-detail','Ver lançamento','btn','notebook',r.entry_id):'')),'Nenhum movimento')):'');
   }
+  if(view==='reports')return reportView(d,account);
   if(view==='summary'){
     if(d.scopeChanged)return scopeChangedNotice();
     const m=d.summary;
     const period='<form class="fields" data-month-filter="true"><label class="field">Mês<input type="month" required name="month" value="'+esc(account||'')+'"></label>'+submit('Consultar mês')+'</form>';
-    return card('Resumo mensal',period+(m&&Number(m.accounts_count)>0?
+    return card('Central de relatórios',action('real-page','DRE, despesas, fluxo de caixa e contas a pagar/receber','btn primary','chart','reports'))+card('Resumo mensal',period+(m&&Number(m.accounts_count)>0?
       '<p>Contas autorizadas: '+esc(m.accounts_count)+'</p><p>Saldo inicial: '+esc(centsLabel(m.opening_cents))+'</p><p>Receitas efetivas: '+esc(centsLabel(m.income_cents))+'</p><p>Despesas efetivas: '+esc(centsLabel(m.expense_cents))+'</p><p>Transferências líquidas: '+esc(centsLabel(m.transfer_cents))+'</p><p>Aberturas de contas no mês: '+esc(centsLabel(m.opening_changes_cents))+'</p><p><strong>Saldo final: '+esc(centsLabel(m.closing_cents))+'</strong></p><p>Valores efetivos por data de liquidação/estorno; transferências só compensam quando as duas contas estão autorizadas.</p>'+
       cashChart(m)+'<h3>Totais por competência</h3><p>Receitas: '+esc(centsLabel(m.expected_income_cents))+' · Despesas: '+esc(centsLabel(m.expected_expense_cents))+'</p><p>Valores integrais dos lançamentos, inclusive liquidados; cancelados excluídos. Não somados ao caixa.</p>':empty('Sem dados autorizados','Consulte um mês com contas financeiras autorizadas.')));
   }
