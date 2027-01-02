@@ -399,3 +399,44 @@ test('P13 totals keep competence, due and cash separate, transfer nets only in b
  assert.equal(reportTotals(rows,{account:accountId}).closing,9285n);
  assert.equal(reportTotals(rows,{category:'other'}).closing,9585n);
 });
+
+test('P13 period comparison uses civil months and equal days for custom ranges',async()=>{
+ const {previousReportPeriod}=await import('../../frontend/js/real.mjs');
+ assert.equal(previousReportPeriod('2024-02-01|2024-02-29'),'2024-01-01|2024-01-31');
+ assert.equal(previousReportPeriod('2027-01-01|2027-12-31'),'2026-01-01|2026-12-31');
+ assert.equal(previousReportPeriod('2026-12-29|2027-01-02'),'2026-12-24|2026-12-28');
+ assert.equal(previousReportPeriod('1901-01-01|1901-01-31'),null);
+ assert.throws(()=>previousReportPeriod('2026-02-30|2026-03-02'));
+});
+test('P13 tree rolls up ancestors without counting the same expense twice',async()=>{
+ const {reportCategoryTree,categoryDescendants,reportTotals}=await import('../../frontend/js/real.mjs');
+ const cats=[{id:'root',parent_id:null},{id:'child',parent_id:'root'},{id:'sub',parent_id:'child'}];
+ const vs=[{category_id:'root',name:'Casa',valid_from:'2020-01-01',valid_until:null},{category_id:'child',name:'Mercado',valid_from:'2020-01-01',valid_until:null}];
+ const base={origin:'competence',kind:'expense',planned_cents:'100',principal_cents:'0',remaining_cents:'100',cash_cents:'0'};
+ const rows=[{...base,category_id:'root'},{...base,category_id:'child'},{...base,category_id:'sub'}];
+ const old=[{...base,category_id:'sub'}];
+ const tree=reportCategoryTree(rows,old,cats,vs,'2027-01-02');
+ assert.equal(tree.length,1);assert.equal(tree[0].rows.length,3);assert.equal(tree[0].direct.length,1);
+ assert.equal(tree[0].children[0].rows.length,2);assert.equal(tree[0].prior.length,1);
+ assert.equal(tree[0].name,'Casa');
+ assert.equal(reportTotals(rows,{category:'child',categoryIds:categoryDescendants(cats,'child')}).comp.length,2);
+ const cycle=reportCategoryTree(rows,old,[{id:'root',parent_id:'child'},{id:'child',parent_id:'root'}],vs,'2027-01-02');
+ assert.equal(cycle.flatMap(n=>n.rows).length,3);
+});
+test('P13 comparison and hierarchical totals render and escape labels',()=>{
+ const base={origin:'competence',kind:'expense',planned_cents:'100',principal_cents:'0',remaining_cents:'100',cash_cents:'0',category_id:'child',category_name:'Mercado',description:'Teste',report_date:'2027-01-02'};
+ const html=realPage({snapshot:sanitizeSnapshot(snapshot),selected:id,view:'reports',account:'2027-01-01|2027-01-31',data:{financial:[{id:accountId,kind:'cash',name:'Conta'}],report:[base],previousReport:[{...base,planned_cents:'50'}],previousPeriod:'2026-12-01|2026-12-31',reportFilters:{mode:'expenses'},categories:[{id:'root',parent_id:null},{id:'child',parent_id:'root'}],versions:[{category_id:'root',name:'<b>Casa</b>',valid_from:'2020-01-01',valid_until:null}]}});
+ assert.match(html,/&lt;b&gt;Casa&lt;\/b&gt;/);assert.match(html,/Mercado/);assert.match(html,/2026-12-01 a 2026-12-31/);assert.match(html,/Total previsto · variação/);assert.match(html,/R\$ 0,50/);
+});
+test('P13 controller discards both periods after account revocation',async()=>{
+ let reads=0, periods=[];
+ const c=createRealController({request:async(m,p)=>{
+  if(m==='auth.snapshot')return snapshot;
+  if(p.kind==='financial_accounts')return {rows:++reads===1?[{id:accountId}]:[],next:''};
+  if(p.kind==='report_rows'){periods.push(p.account);return {rows:[{account_id:accountId,description:'Stale'}],next:''};}
+  return {rows:[],next:''};
+ }},()=>{});
+ c.enter(true);await settle();c.select(id);await c.page('reports','2027-01-01|2027-01-31');
+ assert.deepEqual(periods.sort(),['2026-12-01|2026-12-31','2027-01-01|2027-01-31']);
+ assert.equal(c.get().data.scopeChanged,true);assert.equal(c.get().data.report,undefined);assert.equal(c.get().data.previousReport,undefined);
+});

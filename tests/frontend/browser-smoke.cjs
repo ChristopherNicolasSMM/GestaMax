@@ -61,10 +61,15 @@ const server=createServer(async(req,res)=>{
        const a='30000000-0000-4000-8000-000000000001';
        const member={member_id:'20000000-0000-4000-8000-000000000001',display_name:'Pessoa sintética',member_role:'owner',member_status:'active'};
        const amounts=entries.map(e=>{const settle=events.filter(x=>x.action==='settle'&&!x.reversed);const principal=settle.reduce((a,x)=>a+x.principal_cents,0);return {entry_id:e.id,revision:e.revision,settled_cents:principal,remaining_cents:e.status==='canceled'?0:e.amount_cents-principal,cash_cents:String(settle.reduce((a,x)=>a+x.cash_cents,0)),has_history:events.length>0};});
-       const lists={entries,entry_amounts:amounts,entry_events:events,entry_comments:comments,
+       const rootCat='40000000-0000-4000-8000-000000000003',childCat='40000000-0000-4000-8000-000000000004';
+       const reportDate=(params.account||'2027-01-01').split('|')[0];
+       const reportValue=reportDate==='2026-12-01'?'500':'1000';
+       const categoryMeta=[{id:'40000000-0000-4000-8000-000000000002',parent_id:null,direction:'income'},{id:rootCat,parent_id:null,direction:'expense'},{id:childCat,parent_id:rootCat,direction:'expense'}];
+       const reports=[{row_id:'expense',origin:'competence',report_date:reportDate,kind:'expense',entry_id:null,account_id:a,source_id:a,destination_id:null,category_id:childCat,category_name:'Mercado',bucket:'variable_expense',responsible_id:member.member_id,description:'Despesa sintética',status:'planned',planned_cents:reportValue,principal_cents:'0',cash_cents:'0',remaining_cents:reportValue}];
+       const lists={entries,entry_amounts:amounts,entry_events:events,entry_comments:comments,report_rows:reports,categories:categoryMeta,calendar_events:[],
         financial_audit:entries.map(e=>({entry_id:e.id,action:'create',author:'Pessoa sintética',occurred_at:e.created_at,before_row:null,after_row:e})),
         account_statement:[{id:'opening',entry_id:null,effective_date:'2026-12-30',action:'opening',description:'Saldo de abertura',kind:'opening',delta_cents:'12345',balance_cents:'12345'}],
-        month_summary:[{accounts_count:1,opening_cents:'0',closing_cents:'12345',income_cents:'0',expense_cents:'0',transfer_cents:'0',opening_changes_cents:'12345',expected_income_cents:'0',expected_expense_cents:'0'}],account_balances:[{account_id:a,balance_cents:String(12345+amounts.reduce((n,x)=>n+Number(x.cash_cents),0))}],category_versions:[{id:'40000000-0000-4000-8000-000000000001',category_id:'40000000-0000-4000-8000-000000000002',direction:'income',name:'Salário',valid_from:'2026-01-01',valid_until:null,enabled:true}],members:[member],financial_accounts:[{id:a,name:'Conta sintética',kind:'checking',currency_code:'BRL',opening_cents:12345,opening_date:'2026-12-30',institution:'',note:'',archived_at:null,revision:1}],effective:[{can_read:true,can_write:true,can_comment:true,is_holder:true}]};
+        month_summary:[{accounts_count:1,opening_cents:'0',closing_cents:'12345',income_cents:'0',expense_cents:'0',transfer_cents:'0',opening_changes_cents:'12345',expected_income_cents:'0',expected_expense_cents:'0'}],account_balances:[{account_id:a,balance_cents:String(12345+amounts.reduce((n,x)=>n+Number(x.cash_cents),0))}],category_versions:[{id:'40000000-0000-4000-8000-000000000001',category_id:'40000000-0000-4000-8000-000000000002',direction:'income',name:'Salário',valid_from:'2026-01-01',valid_until:null,enabled:true},{id:'40000000-0000-4000-8000-000000000005',category_id:rootCat,direction:'expense',name:'Casa',valid_from:'2026-01-01',valid_until:null,enabled:true},{id:'40000000-0000-4000-8000-000000000006',category_id:childCat,direction:'expense',name:'Mercado',valid_from:'2026-01-01',valid_until:null,enabled:true}],members:[member],financial_accounts:[{id:a,name:'Conta sintética',kind:'checking',currency_code:'BRL',opening_cents:12345,opening_date:'2026-12-30',institution:'',note:'',archived_at:null,revision:1}],effective:[{can_read:true,can_write:true,can_comment:true,is_holder:true}]};
        result={rows:lists[params.kind]||[],next:''};
      }
      if(method==='finance.entry.save'){
@@ -173,6 +178,25 @@ const server=createServer(async(req,res)=>{
    await connected.getByRole('button',{name:'Relatórios',exact:true}).click();
    await connected.getByText('Saldo final: R$ 123,45').waitFor();
    await capture(connected,viewport,'relatorios');
+   await connected.getByRole('button',{name:'DRE, despesas, fluxo de caixa e contas a pagar/receber'}).click();
+   await connected.getByRole('heading',{name:'Relatórios financeiros'}).waitFor();
+   const rp=connected.locator('[data-report-period]');
+   await rp.locator('[name=from]').fill('2027-01-01');
+   await rp.locator('[name=to]').fill('2027-01-31');
+   await rp.getByRole('button',{name:'Consultar período'}).click();
+   await connected.getByText(/Comparação: 2026-12-01 a 2026-12-31/).waitFor();
+   await connected.getByRole('button',{name:'Gastos por categoria'}).click();
+   await connected.getByText('Casa · R$ 10,00',{exact:true}).click();
+   await connected.getByText('Mercado · R$ 10,00',{exact:true}).click();
+   await connected.getByText('Despesa sintética',{exact:true}).waitFor();
+   await capture(connected,viewport,'relatorio-hierarquia');
+   await connected.getByRole('button',{name:'Fluxo de caixa',exact:true}).click();
+   await connected.getByText('Saldo final efetivo',{exact:true}).waitFor();
+   await capture(connected,viewport,'relatorio-caixa');
+   await connected.getByRole('button',{name:'Movimentos',exact:true}).click();
+   await connected.getByRole('button',{name:'Calendário',exact:true}).click();
+   await connected.getByRole('heading',{name:'Calendário financeiro'}).waitFor();
+   await capture(connected,viewport,'calendario');
    await connected.getByRole('button',{name:'Mais',exact:true}).click();
    await capture(connected,viewport,'mais');
    await connected.getByRole('button',{name:'Auditoria',exact:true}).click();

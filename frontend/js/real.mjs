@@ -216,13 +216,20 @@ export function createRealController(native,update){
       const dates=account.split('|');
       if(dates.length!==2||!dates.every(v=>/^\d{4}-\d{2}-\d{2}$/.test(v))||dates[0]>dates[1]||Date.parse(dates[1])-Date.parse(dates[0])>366*86400000)throw Error('INVALID_PARAMS');
       const initial=await rows('financial_accounts',workspace);
-      const records=await rows('report_rows',workspace,account);
+      const previousPeriod=previousReportPeriod(account);
+      const [records,previous,categories,versions]=await Promise.all([
+        rows('report_rows',workspace,account),
+        previousPeriod?rows('report_rows',workspace,previousPeriod):Promise.resolve([]),
+        rows('categories',workspace),rows('category_versions',workspace)]);
       if(admin)data.members=await rows('members',workspace);
       data.financial=await rows('financial_accounts',workspace);
       if(!sameAccountScope(initial,data.financial))data.scopeChanged=true;
       else{
         const allowed=new Set(data.financial.map(a=>a.id));
-        data.report=records.filter(r=>allowed.has(r.account_id)&&[r.source_id,r.destination_id].filter(Boolean).every(id=>allowed.has(id)));
+        const scoped=r=>allowed.has(r.account_id)&&[r.source_id,r.destination_id].filter(Boolean).every(id=>allowed.has(id));
+        data.report=records.filter(scoped);
+        data.previousReport=previous.filter(scoped);data.previousPeriod=previousPeriod;
+        data.categories=categories;data.versions=versions;
       }
       data.reportFilters={...reportFilters};
     }else if(view==='summary'){
@@ -609,9 +616,51 @@ function calendarView(d,month){
 
 
 const reportModes=[['dre','DRE gerencial'],['expenses','Gastos por categoria'],['cash','Fluxo de caixa'],['due','Contas a pagar / receber']];
+// Full civil months compare to the preceding equal number of months; other ranges use equal days.
+export function previousReportPeriod(period){
+ const [from,to,...rest]=String(period).split('|'),valid=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'')&&Number.isFinite(Date.parse(v+'T00:00:00Z'))&&new Date(v+'T00:00:00Z').toISOString().slice(0,10)===v;
+ if(rest.length||!valid(from)||!valid(to)||from>to||from<'1901-01-01'||to>'9998-12-31')throw Error('INVALID_PARAMS');
+ const a=new Date(from+'T00:00:00Z'),b=new Date(to+'T00:00:00Z'),day=86400000,n=(b-a)/day+1;
+ if(n>367)throw Error('INVALID_PARAMS');
+ const end=new Date(a-day);let start=new Date(a-n*day);
+ const after=new Date(b.getTime()+day);
+ if(a.getUTCDate()===1&&after.getUTCDate()===1){
+   const months=(after.getUTCFullYear()-a.getUTCFullYear())*12+after.getUTCMonth()-a.getUTCMonth();
+   start=new Date(a);start.setUTCMonth(start.getUTCMonth()-months);
+ }
+ const lo=start.toISOString().slice(0,10),hi=end.toISOString().slice(0,10);
+ return lo<'1901-01-01'?null:lo+'|'+hi;
+}
+export function categoryDescendants(categories,id){
+ if(!id)return null;
+ const ids=new Set([id]);let changed=true;
+ while(changed){changed=false;for(const c of categories)if(ids.has(c.parent_id)&&!ids.has(c.id)){ids.add(c.id);changed=true;}}
+ return ids;
+}
+// Each entry resides only in its own category; subtree totals are presentation, not additive rows.
+export function reportCategoryTree(current,previous,categories,versions,asOf){
+ const byId=new Map(categories.map(c=>[c.id,c])), active=new Set();
+ for(const r of [...current,...previous]){
+   let id=r.category_id||'',seen=new Set();
+   while(!seen.has(id)){active.add(id);seen.add(id);const parent=byId.get(id)?.parent_id;if(!parent||!byId.has(parent))break;id=parent;}
+ }
+ const label=id=>{
+   const v=versions.filter(v=>v.category_id===id&&v.valid_from<=asOf&&(!v.valid_until||asOf<v.valid_until)).sort((a,b)=>b.valid_from.localeCompare(a.valid_from))[0];
+   return v?.name||current.find(r=>(r.category_id||'')===id)?.category_name||previous.find(r=>(r.category_id||'')===id)?.category_name||'Sem categoria identificada';
+ };
+ const parent=new Map([...active].map(id=>[id,byId.get(id)?.parent_id||null]));
+ // Guard malformed graphs: break a cycle deterministically and never double-count.
+ for(const id of active){const seen=new Set([id]);let x=parent.get(id);while(x&&active.has(x)){if(seen.has(x)){parent.set(id,null);break;}seen.add(x);x=parent.get(x);}}
+ const walk=id=>{
+   const direct=current.filter(r=>(r.category_id||'')===id),priorDirect=previous.filter(r=>(r.category_id||'')===id);
+   const children=[...active].filter(x=>parent.get(x)===id).map(walk).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+   return {id,name:label(id),direct,priorDirect,children,rows:[...direct,...children.flatMap(c=>c.rows)],prior:[...priorDirect,...children.flatMap(c=>c.prior)]};
+ };
+ return [...active].filter(id=>!active.has(parent.get(id))).map(walk).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+}
 export function reportTotals(records,filters={}){
  const selected=records.filter(r=>!filters.account||r.account_id===filters.account);
- const detail=selected.filter(r=>(!filters.category||r.category_id===filters.category)&&(!filters.responsible||r.responsible_id===filters.responsible)&&(!filters.status||r.status===filters.status));
+ const detail=selected.filter(r=>(!filters.category|| (filters.categoryIds?filters.categoryIds.has(r.category_id):r.category_id===filters.category))&&(!filters.responsible||r.responsible_id===filters.responsible)&&(!filters.status||r.status===filters.status));
  const sum=(rows,k)=>rows.reduce((a,r)=>a+BigInt(r[k]),0n);
  const comp=detail.filter(r=>r.origin==='competence'),due=detail.filter(r=>r.origin==='due');
  const cash=selected.filter(r=>r.origin==='cash'),opening=sum(selected.filter(r=>r.origin==='opening'),'cash_cents'),base=sum(selected.filter(r=>r.origin==='base'),'cash_cents');
@@ -622,11 +671,20 @@ function reportView(d,period){
  if(d.scopeChanged)return scopeChangedNotice();
  const f=d.reportFilters||{},mode=f.mode||'dre',records=d.report||[],[from,to]=(period||'|').split('|');
  const money=v=>esc(centsLabel(v.toString()));
- const totals=reportTotals(records,mode==='cash'?{account:f.account}:f);
+ const scopedFilter={...f,categoryIds:categoryDescendants(d.categories||[],f.category)};
+ const applied=mode==='cash'?{account:f.account}:scopedFilter;
+ const totals=reportTotals(records,applied),prior=reportTotals(d.previousReport||[],applied);
+ const comparisonAvailable=Boolean(d.previousPeriod);
+ const financial=(d.financial||[]).filter(a=>a.kind!=='credit_card');
+ if(!financial.length)return card('Relatórios financeiros',empty('Sem contas autorizadas','Nenhum saldo ou relatório disponível.'));
  const sum=(rows,k)=>rows.reduce((a,r)=>a+BigInt(r[k]),0n);
  const group=(rows,key)=>[...new Set(rows.map(key))].sort().map(v=>[v,rows.filter(r=>key(r)===v)]);
  const periodForm='<form class="fields" data-report-period="true">'+dateField('De','from',from)+dateField('Até','to',to)+submit('Consultar período')+'</form>';
- const cats=[...new Map(records.filter(r=>r.category_id).map(r=>[r.category_id,r.category_name]))];
+ const categories=d.categories||[],versions=d.versions||[];
+ const allComp=[...records,...(d.previousReport||[])].filter(r=>r.origin==='competence');
+ const fullTree=reportCategoryTree(allComp,[],categories,versions,to);
+ const flatten=(nodes,depth=0)=>nodes.flatMap(n=>[[n.id,'— '.repeat(depth)+n.name],...flatten(n.children,depth+1)]);
+ const cats=flatten(fullTree).filter(([id])=>id);
  const members=(d.members||[]).map(m=>[m.id||m.member_id,m.display_name]).filter(x=>x[0]&&x[1]);
  const filters='<form class="fields" data-report-filter="true">'+optionalSelect('Conta','account',(d.financial||[]).map(a=>[a.id,a.name]),f.account)+
  (mode==='cash'?'':optionalSelect('Categoria','category',cats,f.category)+(members.length?optionalSelect('Responsável','responsible',members,f.responsible):'')+
@@ -634,28 +692,39 @@ function reportView(d,period){
  (mode==='cash'?optionalSelect('Granularidade','grain',[['day','Dia'],['week','Semana'],['month','Mês']],f.grain):'')+submit('Aplicar filtros')+'</form>';
  const buttons='<div class="fields">'+reportModes.map(([v,l])=>action('real-report-mode',l,mode===v?'btn primary':'btn','',v)).join('')+'</div>';
  const line=(label,val)=>'<div class="list-item"><div class="item-main">'+esc(label)+'</div><strong>'+money(val)+'</strong></div>';
+ const delta=(label,current,previous)=>comparisonAvailable?line(label+' · anterior',previous)+line(label+' · variação',current-previous):'';
  const comp=totals.comp,detail=rows=>listCards(rows,r=>item(r.description,'<p>'+esc(r.report_date)+' · '+esc(r.category_name||entryTypes[r.kind]||'')+' · '+money(BigInt(r.origin==='cash'?r.cash_cents:r.origin==='due'?r.remaining_cents:r.planned_cents))+'</p>'+
  (r.entry_id?action('real-entry-detail','Ver lançamento','btn','notebook',r.entry_id):'')),'Sem lançamentos');
  const dreRows=rows=>{const income=rows.filter(r=>r.kind==='income'),expenses=rows.filter(r=>r.kind==='expense');const p=sum(income,'planned_cents')-sum(expenses,'planned_cents'),e=sum(income,'principal_cents')-sum(expenses,'principal_cents');
  return line('Receitas previstas',sum(income,'planned_cents'))+line('Receitas liquidadas (principal)',sum(income,'principal_cents'))+line('Despesas previstas',sum(expenses,'planned_cents'))+line('Despesas liquidadas (principal)',sum(expenses,'principal_cents'))+line('Resultado previsto',p)+line('Resultado liquidado',e);};
+ const result=(rows,key)=>sum(rows.filter(r=>r.kind==='income'),key)-sum(rows.filter(r=>r.kind==='expense'),key);
+ const renderCategory=(node,total)=>{
+   const planned=sum(node.rows,'planned_cents'),paid=sum(node.rows,'principal_cents'),previous=sum(node.prior,'planned_cents'),previousPaid=sum(node.prior,'principal_cents');
+   const percent=total>0n?planned*1000n/total:0n;
+   return '<details><summary>'+esc(node.name)+' · '+money(planned)+'</summary><p>Participação: '+(Number(percent)/10).toLocaleString('pt-BR')+'%</p><progress max="1000" value="'+percent+'" aria-label="Participação na despesa"></progress>'+
+     line('Principal liquidado',paid)+delta('Previsto',planned,previous)+delta('Liquidado',paid,previousPaid)+
+     (node.direct.length?'<h4>Lançamentos diretos</h4>'+detail(node.direct):'')+node.children.map(c=>renderCategory(c,total)).join('')+'</details>';
+ };
  let body='';
  if(mode==='dre'){
-  body=card('DRE gerencial', '<p>Competência dos lançamentos; principal liquidado até o momento da consulta. Transferências e saldo inicial excluídos. Não é demonstração contábil certificada.</p>'+dreRows(comp)+
+  body=card('DRE gerencial', '<p>Competência dos lançamentos; principal liquidado até o momento da consulta. Transferências e saldo inicial excluídos. Não é demonstração contábil certificada.</p>'+dreRows(comp)+delta('Resultado previsto',result(comp,'planned_cents'),result(prior.comp,'planned_cents'))+delta('Resultado liquidado',result(comp,'principal_cents'),result(prior.comp,'principal_cents'))+
   group(comp,r=>r.report_date.slice(0,7)).map(([month,rows])=>'<details><summary>'+esc(month)+'</summary>'+dreRows(rows)+group(rows,r=>r.bucket||'Sem classificação').map(([bucket,rs])=>'<details><summary>'+esc(buckets[bucket]||bucket)+'</summary>'+dreRows(rs)+detail(rs)+'</details>').join('')+'</details>').join(''));
  }else if(mode==='expenses'){
   const rows=comp.filter(r=>r.kind==='expense'),total=sum(rows,'planned_cents');
   body=card('Gastos por categoria',line('Total previsto',total)+line('Principal liquidado',sum(rows,'principal_cents'))+
-  group(rows,r=>r.category_id||'').map(([id,rs])=>{const planned=sum(rs,'planned_cents'),percent=total>0n?planned*1000n/total:0n;return '<details><summary>'+esc(rs[0].category_name||'Sem categoria')+' · '+money(planned)+'</summary><p>Participação: '+(Number(percent)/10).toLocaleString('pt-BR')+'%</p><progress max="1000" value="'+percent+'" aria-label="Participação na despesa"></progress>'+line('Principal liquidado',sum(rs,'principal_cents'))+detail(rs)+'</details>';}).join(''));
+  delta('Total previsto',total,sum(prior.comp.filter(r=>r.kind==='expense'),'planned_cents'))+
+  delta('Principal liquidado',sum(rows,'principal_cents'),sum(prior.comp.filter(r=>r.kind==='expense'),'principal_cents'))+
+  reportCategoryTree(rows,prior.comp.filter(r=>r.kind==='expense'),categories,versions,to).map(n=>renderCategory(n,total)).join(''));
  }else if(mode==='cash'){
   const grain=f.grain||'month',key=r=>{if(grain==='day')return r.report_date;if(grain==='week'){const dt=new Date(r.report_date+'T00:00:00Z');dt.setUTCDate(dt.getUTCDate()-((dt.getUTCDay()+6)%7));return dt.toISOString().slice(0,10);}return r.report_date.slice(0,7);};
   body=card('Fluxo de caixa', '<p>Saldo por contas autorizadas; estornos têm sinal inverso. Transferência interna compensa quando ambas as contas fazem parte do filtro. Categoria, responsável e situação não filtram o saldo.</p>'+
-  line('Saldo inicial',totals.opening)+line('Aberturas no período',totals.base)+line('Entradas efetivas',totals.inc)+line('Saídas efetivas',totals.exp)+line('Transferências líquidas',totals.transfer)+line('Saldo final efetivo',totals.closing)+
+  line('Saldo inicial',totals.opening)+line('Aberturas no período',totals.base)+line('Entradas efetivas',totals.inc)+line('Saídas efetivas',totals.exp)+line('Transferências líquidas',totals.transfer)+line('Saldo final efetivo',totals.closing)+delta('Fluxo líquido',totals.inc-totals.exp+totals.transfer,prior.inc-prior.exp+prior.transfer)+
   line('Projeção simples (pendências materializadas)',totals.closing+totals.receivable-totals.payable)+'<p class="muted">Hipótese: liquidação integral das receitas/despesas em aberto no período; não inclui transferências previstas nem projeções virtuais.</p>'+
   group(totals.cash,key).map(([date,rows])=>'<details><summary>'+esc(date)+' · '+money(sum(rows,'cash_cents'))+'</summary>'+detail(rows)+'</details>').join(''));
  }else{
   body=card('Contas a pagar',line('Principal em aberto',totals.payable)+detail(totals.due.filter(r=>r.kind==='expense')))+card('Contas a receber',line('Principal em aberto',totals.receivable)+detail(totals.due.filter(r=>r.kind==='income')))+action('real-page','Abrir calendário','btn','calendar','calendar');
  }
- return card('Relatórios financeiros',periodForm+buttons+'<details><summary>Filtros</summary>'+filters+'</details>')+body;
+ return card('Relatórios financeiros',periodForm+(comparisonAvailable?'<p class="muted">Comparação: '+esc(d.previousPeriod.replace('|',' a '))+' · mesmas contas e filtros. Valores por competência refletem liquidações até a consulta.</p>':'<p class="muted">Período anterior indisponível.</p>')+buttons+'<details><summary>Filtros</summary>'+filters+'</details>')+body;
 }
 
 function connectedView(view,d,w,account,snapshot,theme){

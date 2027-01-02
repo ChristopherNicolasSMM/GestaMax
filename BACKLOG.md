@@ -169,3 +169,5 @@ Cliente em desenvolvimento integrado às RPCs dev: membros/convites, grupos, ACL
 **P10 cron ativo:** migration operacional 20261230202312 de main preservada; primeira execução realizada com sucesso às 18h13 BRT. Limpeza fixture P10 e CI Android ainda pendentes.
 
 **31/12/2026 — P13 primeira candidata:** central, DRE, despesas por categoria, caixa e pagar/receber; 10 SQL remoto rollback e 8 verificações JS isoladas. P11/P12 não promovidas; limpeza P10 exige confirmação do conector, executor offline. Comparação anual/anterior, hierarquia, UX/CI/JWT e homologação pendentes.
+
+**02/01/2027 — P13:** comparação por período civil, hierarquia de categorias com filtro de descendentes e subtotal sem duplicação concluídos na candidata; 347 SQL cumulativos, 65 JS, 7 estáticos aprovados localmente. Fixture P10 ainda presente: 2 usuários, 1 ambiente e 3 lançamentos exclusivamente sintéticos. Promoção P11/P12/P13/CI Android/JWT real ainda pendente; P14 próxima após gates.

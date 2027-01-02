@@ -155,3 +155,6 @@ Base: `02b013f8f00d0dccac3154b5111c2f2327349295`. Somente GestaMax-dev. P05 clie
 ### P13 — primeira candidata (31/12/2026)
 - Relatórios T21–T25, centavos exatos, segregação competência/caixa/pendências, filtros e ACL.
 - 10 SQL remoto rollback, 8 JS isolados; sem deploy, APK ou homologação.
+
+### P13 — Comparativos e hierarquia (02/01/2027)
+- Comparação de períodos equivalentes e hierarquia de categorias com subtotais e drill-down seguros; 347 SQL, 65 JS, 7 verificações estáticas.
